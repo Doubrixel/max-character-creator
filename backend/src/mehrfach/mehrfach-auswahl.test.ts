@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import {
+  alleCreationStaerkenAuswahlen,
   anzahlStaerkenKarten,
+  buildFinalCharacter,
   displayNameWithCount,
   filterVerfuegbareMeisterschaften,
   istMeisterschaftNochWaehlbar,
@@ -22,6 +24,7 @@ import {
   zaehleMeisterschaftAuswahlen,
   zaehleStaerkenAuswahlen,
   type StaerkenWahlEintrag,
+  type StepDeltas,
 } from '@mcc/shared';
 
 test('INT-000023: die Obergrenze akzeptiert nur ganze positive Zahlen', () => {
@@ -306,3 +309,83 @@ test('INT-000029: identische, auswählbare Karten je Auswahl plus eine weitere K
   assert.equal(anzahlStaerkenKarten(zaeh, [], 0), 1)
   assert.equal(anzahlStaerkenKarten(zaeh, ['zaeh-1'], 1), 1)
 });
+
+test('INT-000030: Auswahl-Obergrenze wird über alle Creation-Schritte kumuliert', () => {
+  // Synthetische Fixtures: „Flink" mehrfach wählbar mit Obergrenze 2, „Zäh"
+  // nicht mehrfach wählbar. Die Steps entsprechen dem Ablauf aus MCC-030-01.
+  const flink: StaerkenWahlEintrag = { id: 'flink-1', kosten: 1, mehrfach: true, max: 2 }
+  const zaeh: StaerkenWahlEintrag = { id: 'zaeh-1', kosten: 1, mehrfach: false, max: null }
+  const steps: StepDeltas = {
+    kindheit: { skills: {}, staerke: 'zaeh-1', staerken: ['zaeh-1'] },
+    ausbildung: { skills: {}, staerken: ['flink-1', 'flink-1'], ressourcen: {} },
+    Hobbybedarf: { skills: {}, staerken: [], ressourcen: {} },
+  }
+
+  const alle = alleCreationStaerkenAuswahlen(steps)
+  assert.equal(zaehleStaerkenAuswahlen(alle, 'flink-1'), 2, 'zwei Auswahlen aus Schritt 6 zählen mit')
+  assert.equal(zaehleStaerkenAuswahlen(alle, 'zaeh-1'), 1)
+  // Die Zählung deckt sich mit dem späteren Charakterbogen (keine Regression).
+  assert.deepEqual(buildFinalCharacter('Synthetisch', steps).staerken, alle)
+
+  // Schritt 8: kein lokales „Flink", aber 3 Punkte Budget. Die charaktersweite
+  // Obergrenze 2 ist erreicht ⇒ keine auswählbare Karte (MCC-030-01).
+  assert.equal(istStaerkeNochWaehlbar(flink, [], 3, 2), false)
+  assert.equal(anzahlStaerkenKarten(flink, [], 3, 2), 1, 'nur eine deaktivierte Karte')
+  // Ohne charaktersweite Zahl greift weiterhin das alte, schrittbezogene
+  // Verhalten – belegt, dass die neue Zahl die Ursache der Änderung ist.
+  assert.equal(istStaerkeNochWaehlbar(flink, [], 3), true)
+
+  // Nicht mehrfach wählbare Stärken dürfen nicht charaktersweit blockiert
+  // werden; sie behalten die schrittbezogene Zählung (Keine Regression).
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3, 5), true)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, ['zaeh-1'], 3, 5), false)
+})
+
+test('INT-000030: Kindheit zählt mit, Abwählen gibt die charaktersweite Auswahl frei', () => {
+  const flink: StaerkenWahlEintrag = { id: 'flink-1', kosten: 1, mehrfach: true, max: 2 }
+  const steps: StepDeltas = {
+    kindheit: { skills: {}, staerke: 'flink-1', staerken: ['flink-1'] },
+    ausbildung: { skills: {}, staerken: ['flink-1'], ressourcen: {} },
+  }
+
+  // MCC-030-02: die Kindheits-Auswahl zählt in Schritt 6 mit; dort ist nur
+  // noch eine weitere Auswahl möglich.
+  const alle = alleCreationStaerkenAuswahlen(steps)
+  assert.equal(zaehleStaerkenAuswahlen(alle, 'flink-1'), 2)
+  assert.equal(istStaerkeNochWaehlbar(flink, ['flink-1'], 1, 2), false)
+
+  // MCC-030-03: eine Abwahl in Schritt 6 senkt die charaktersweite Zahl; die
+  // Stärke wird im erneut geöffneten Schritt wieder angeboten.
+  const nachAbwahl: StepDeltas = {
+    ...steps,
+    ausbildung: { skills: {}, staerken: [], ressourcen: {} },
+  }
+  const alleNachAbwahl = alleCreationStaerkenAuswahlen(nachAbwahl)
+  assert.equal(zaehleStaerkenAuswahlen(alleNachAbwahl, 'flink-1'), 1)
+  assert.equal(istStaerkeNochWaehlbar(flink, [], 2, 1), true)
+  assert.equal(anzahlStaerkenKarten(flink, [], 2, 1), 1)
+  assert.equal(istStaerkeNochWaehlbar(flink, [], 2, 2), false)
+})
+
+test('INT-000030: Altbestand und Kultur-Gewährungen zählen charaktersweit mit', () => {
+  // Altbestand mit nur `staerke` (ohne `staerken`) bleibt erhalten.
+  const alt: StepDeltas = { kindheit: { skills: {}, staerke: 'flink-1' } }
+  assert.equal(zaehleStaerkenAuswahlen(alleCreationStaerkenAuswahlen(alt), 'flink-1'), 1)
+
+  // Eine von der Kultur gewährte Stärke ist ebenfalls eine Creation-Auswahl
+  // und zählt in dieselbe charaktersweite Obergrenze.
+  const mitKultur: StepDeltas = {
+    kultur: {
+      kulturId: 'kultur-1',
+      kulturName: 'Synthetische Kultur',
+      kulturDescription: null,
+      kulturConfig: {
+        staerken: JSON.stringify([{ id: 'flink-1', name: 'Flink', anzahl: 1 }]),
+      },
+    },
+  }
+  assert.equal(
+    zaehleStaerkenAuswahlen(alleCreationStaerkenAuswahlen(mitKultur), 'flink-1'),
+    1,
+  )
+})

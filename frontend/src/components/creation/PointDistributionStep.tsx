@@ -4,6 +4,7 @@ import { useStepFill } from '../../context/TestModeContext'
 import { distributePoints, pickExactCostSubset, pickRandom } from '../../testmode/random'
 import {
   ALL_RESOURCES,
+  alleCreationStaerkenAuswahlen,
   readMehrfachConfig,
   anzahlStaerkenKarten,
   staerkenPunkteVerbrauch,
@@ -152,6 +153,12 @@ export default function PointDistributionStep({
   const countOf = (id: string): number => zaehleStaerkenAuswahlen(staerken, id)
   const maxOf = (s: { mehrfach: boolean; max: number | null }): number =>
     maxAuswahlVonEintrag(s)
+  // INT-000030: Die Auswahl-Obergrenze gilt charaktersweit, nicht je Schritt.
+  // `stepDeltas` enthält die Auswahlen aller Creation-Schritte; eine in einem
+  // früheren Schritt erreichte Obergrenze zählt daher auch hier mit.
+  const characterWeiteAuswahlen = alleCreationStaerkenAuswahlen(stepDeltas)
+  const characterWeiteZahl = (id: string): number =>
+    zaehleStaerkenAuswahlen(characterWeiteAuswahlen, id)
   // INT-000029: Mehrfach wählbare Stärken bleiben auch nach Erreichen der
   // Obergrenze im Abschnitt, damit ihre gewählten Karten abwählbar bleiben.
   // Wie viele identische Karten je Stärke erscheinen, entscheidet
@@ -263,7 +270,9 @@ export default function PointDistributionStep({
       removeOneStaerke(s.id)
       return
     }
-    if (!istStaerkeNochWaehlbar(s, staerken, staerkenAvailable)) return
+    // INT-000030: Auch das Akzeptieren einer weiteren Auswahl folgt der
+    // charaktersweiten Obergrenze (nicht nur das Angebot der Karten).
+    if (!istStaerkeNochWaehlbar(s, staerken, staerkenAvailable, characterWeiteZahl(s.id))) return
     const next = [...staerken, s.id]
     setStaerken(next)
     persist(skills, next, resourceLevels)
@@ -304,7 +313,12 @@ export default function PointDistributionStep({
     // Budget, das nur durch Wiederholungen exakt aufgeht, gefüllt werden kann.
     const staerkenKandidaten = eligibleStaerken.flatMap((s) => {
       if (!s.mehrfach && countOf(s.id) > 0) return []
-      const verbleibend = s.mehrfach ? maxOf(s) - countOf(s.id) : 1
+      // INT-000030: bei mehrfach wählbaren Stärken zählt die charaktersweite
+      // Auswahlzahl, damit der Zufallsmodus keine Obergrenze überschreitet,
+      // die in einem früheren Schritt bereits erreicht wurde.
+      const verbleibend = s.mehrfach
+        ? maxOf(s) - characterWeiteZahl(s.id)
+        : 1
       return Array.from({ length: Math.max(0, verbleibend) }, () => ({
         id: s.id, kosten: s.kosten,
       }))
@@ -465,8 +479,14 @@ export default function PointDistributionStep({
             // Budget eine Auswahl erlauben. Alle Karten tragen denselben
             // sichtbaren Namen; „Flink II" bleibt die Ergebnisdarstellung.
             const ausgewaehlt = countOf(s.id)
-            const karten = anzahlStaerkenKarten(s, staerken, staerkenAvailable)
-            const kannHinzufuegen = istStaerkeNochWaehlbar(s, staerken, staerkenAvailable)
+            // INT-000030: `ausgewaehlt` bleibt schrittbezogen (die hier
+            // abwählbaren Karten); Angebot und Zähler folgen der charakters-
+            // weiten Obergrenze.
+            const characterWeit = characterWeiteZahl(s.id)
+            const karten = anzahlStaerkenKarten(s, staerken, staerkenAvailable, characterWeit)
+            const kannHinzufuegen = istStaerkeNochWaehlbar(
+              s, staerken, staerkenAvailable, characterWeit,
+            )
             return Array.from({ length: karten }, (_, index) => {
               const isSelected = index < ausgewaehlt
               const isDisabled = !isSelected && !kannHinzufuegen
@@ -487,7 +507,7 @@ export default function PointDistributionStep({
                     <span style={styles.staerkeCost}>{s.kosten} Punkt{s.kosten > 1 ? 'e' : ''}</span>
                   </div>
                   {s.mehrfach && (
-                    <span style={styles.staerkeCount}>Auswahl {ausgewaehlt} / {maxOf(s)}</span>
+                    <span style={styles.staerkeCount}>Auswahl {characterWeit} / {maxOf(s)}</span>
                   )}
                   <span style={styles.staerkeDesc}>{s.desc}</span>
                 </button>

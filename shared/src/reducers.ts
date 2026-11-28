@@ -257,6 +257,44 @@ export function recalculateStatsUpTo(
   return stats;
 }
 
+/**
+ * INT-000023: Die Kindheit kann eine mehrfach wählbare Stärke mehrfach
+ * vergeben. `staerke` bleibt für Altbestand erhalten, `staerken` enthält
+ * alle Auswahlen (und hat Vorrang, wenn vorhanden).
+ *
+ * INT-000030: Dieselbe Zusammenstellung wird von `alleCreationStaerkenAuswahlen`
+ * für die charaktersweite Obergrenzenprüfung während der Erstellung genutzt.
+ * Beide Wege müssen identisch zählen, sonst weicht die Verfügbarkeit im Wizard
+ * vom späteren Charakterbogen ab.
+ */
+function staerkenAusDeltas(deltas: StepDeltas, state: CharacterState): string[] {
+  const kindheitStaerken = deltas.kindheit?.staerken?.length
+    ? deltas.kindheit.staerken
+    : deltas.kindheit?.staerke
+      ? [deltas.kindheit.staerke]
+      : []
+  return [
+    ...kindheitStaerken,
+    ...(state.staerken ?? []),
+  ]
+}
+
+/**
+ * INT-000030 (SF-000014): Alle Stärken-Auswahlen des gerade erstellten
+ * Charakters über alle Creation-Schritte hinweg – charaktersweit, nicht pro
+ * Schritt. Enthalten sind Kultur-Gewährungen, „5. Kindheit“ (inkl.
+ * Altbestand `staerke`), „6. Ausbildung“ und „8. Hobbybedarf“.
+ *
+ * Die Liste ist die Grundlage dafür, ob eine mehrfach wählbare Stärke in einem
+ * (auch späteren) Schritt noch angeboten und akzeptiert werden darf. Sie
+ * spiegelt exakt `buildFinalCharacter` wider: `recalculateStats` liefert
+ * Kultur-, Ausbildungs- und Hobbybedarf-Auswahlen, die Kindheit wird darüber
+ * hinaus ergänzt (ihr Reducer schreibt nur das Altbestandsfeld `staerke`).
+ */
+export function alleCreationStaerkenAuswahlen(deltas: StepDeltas): string[] {
+  return staerkenAusDeltas(deltas, recalculateStats(deltas))
+}
+
 const ZERO_DERIVED: DerivedValues = { LP: 0, FK: 0, SP: 0, VTD: 0, KW: 0, GW: 0, SS: 0, INI: 0, GES: 0 }
 
 export function buildFinalCharacter(name: string, steps: StepDeltas): FinalCharacter {
@@ -265,18 +303,7 @@ export function buildFinalCharacter(name: string, steps: StepDeltas): FinalChara
   const rassenVorteile = steps.rasse?.statblock.vorteile ?? []
   const rassenNachteile = steps.rasse?.statblock.nachteile ?? []
 
-  // INT-000023: Die Kindheit kann eine mehrfach wählbare Stärke mehrfach
-  // vergeben. `staerke` bleibt für Altbestand erhalten, `staerken` enthält
-  // alle Auswahlen (und hat Vorrang, wenn vorhanden).
-  const kindheitStaerken = steps.kindheit?.staerken?.length
-    ? steps.kindheit.staerken
-    : steps.kindheit?.staerke
-      ? [steps.kindheit.staerke]
-      : []
-  const staerken = [
-    ...kindheitStaerken,
-    ...(state.staerken ?? []),
-  ]
+  const staerken = staerkenAusDeltas(steps, state)
 
   return {
     version: FINAL_CHARACTER_VERSION,
