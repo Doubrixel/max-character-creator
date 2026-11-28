@@ -14,6 +14,7 @@ Inhalt:
 - Vorteile und Meisterschaften mehrfach wählen (INT-000023 / SF-000014)
 - Kosten und Punktbudget bei mehrfach gewählten Stärken in der Creation (INT-000027 / SF-000014)
 - 1 Punkt für Stärken in „5. Kindheit" (INT-000028 / SF-000014)
+- Charakterweite Obergrenze über alle Creation-Schritte (INT-000030 / SF-000014)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -567,6 +568,8 @@ ebenfalls je Auswahl addiert: Gibt „Flink" **KON +1**, ergibt „Flink II" **K
 
 Hinweis: In den Punkteschritten **„6. Ausbildung"** und **„8. Hobbybedarf"** kostet jede weitere Auswahl einer mehrfach wählbaren Stärke erneut Punkte; das Punktbudget begrenzt die Auswahl zusätzlich zur Obergrenze. Auch **„5. Kindheit"** hat inzwischen ein Punktbudget (1 Punkt) — siehe die Abschnitte „Mehrfach wählbar: Kosten und Punktbudget in der Creation" und „1 Punkt für Stärken in ‚5. Kindheit'" unten.
 
+Hinweis: Seit INT-000030 gilt die Obergrenze für mehrfach wählbare **Stärken** charaktersweit über alle Creation-Schritte hinweg: Was Sie in einem Schritt gewählt haben, zählt auch in allen späteren Schritten mit. Ist die Obergrenze erreicht, wird die Stärke dort nicht mehr als auswählbare Karte angeboten — auch wenn noch Punkte übrig sind. Siehe Abschnitt „Charakterweite Obergrenze über alle Creation-Schritte" unten. Für Meisterschaften galt diese characterweite Zählung bereits.
+
 ### Darstellung und Boni im Charakterbogen
 
 - Unter **„Stärken"** bzw. **„Meisterschaften"** steht genau **ein** Eintrag mit
@@ -613,8 +616,9 @@ Hinweis: In den Punkteschritten **„6. Ausbildung"** und **„8. Hobbybedarf"**
 
 ### Grenzen
 
-- Die Obergrenze gilt pro Eintrag. Bei Meisterschaften im Schritt „9. Meisterschaften"
-  wird sie characterweit über alle Fertigkeiten hinweg gezählt.
+- Die Obergrenze gilt pro Eintrag und — seit INT-000030 — für Stärken charaktersweit
+  über alle Creation-Schritte hinweg, für Meisterschaften im Schritt „9. Meisterschaften"
+  über alle Fertigkeiten hinweg.
 - Es sind ausschließlich ganze positive Zahlen erlaubt; 0, negative und dezimale
   Werte sowie Text werden abgewiesen.
 - Einträge ohne „mehrfach wählbar" behalten das bisherige Verhalten: Nach einem
@@ -629,6 +633,8 @@ Hinweis: In den Punkteschritten **„6. Ausbildung"** und **„8. Hobbybedarf"**
 ## Mehrfach wählbar: Kosten und Punktbudget in der Creation (INT-000027 / SF-000014)
 
 Anwenderhandbuch für die Punkteschritte der Charaktererstellung (Stand: 28.11.2026). Wählen Sie eine mehrfach wählbare Stärke in einem Schritt mit Punktbudget erneut, kostet das jedes Mal den regulären Preis. Das verbleibende Punktbudget und die maximale Auswahl-Obergrenze begrenzen die Auswahl gemeinsam. Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+Hinweis: Die maximale Auswahl-Obergrenze wird dabei seit INT-000030 **charaktersweit** gezählt: Auswahlen aus „5. Kindheit" und früheren Punkteschritten zählen in späteren Schritten mit (siehe Abschnitt „Charakterweite Obergrenze über alle Creation-Schritte" unten). Das Punktbudget bleibt zusätzlich wirksam.
 
 Hinweis: „5. Kindheit" hat inzwischen ebenfalls ein Punktbudget, aber nur 1 Punkt — siehe Abschnitt „1 Punkt für Stärken in ‚5. Kindheit'" unten. Die Schritte 6 und 8 bleiben wie hier beschrieben (2 bzw. 3 Punkte).
 
@@ -690,6 +696,8 @@ kostet ihren regulären Preis; bei einer Stärke mit Kosten 1 können Sie daher 
 **eine** Stärke wählen — auch wenn sie mehrfach wählbar ist und eine Obergrenze
 von 2 oder mehr hat. Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
+
+Hinweis: Seit INT-000030 zählt die Auswahl aus Schritt 5 auch in die charaktersweite Obergrenze der späteren Schritte mit; umgekehrt kann eine in einem späteren Schritt erreichte Obergrenze die Karte beim erneuten Öffnen von Schritt 5 sperren (siehe Abschnitt „Charakterweite Obergrenze über alle Creation-Schritte" unten). Am 1-Punkt-Budget in Schritt 5 ändert sich dadurch nichts.
 
 ### Worum es geht
 
@@ -759,3 +767,54 @@ andere. Der vorherige Text „Stärken gewählt" gibt es in diesem Schritt nicht
   dem in der Bibliothek konfigurierten Kostenwert.
 - Die Schritte **„6. Ausbildung"** (2 Punkte) und **„8. Hobbybedarf"** (3 Punkte)
   sowie Chronik-Käufe, römische Zählung und summierte Boni bleiben unverändert.
+
+---
+
+## Charakterweite Obergrenze über alle Creation-Schritte (INT-000030 / SF-000014)
+
+Anwenderhandbuch für die Charaktererstellung (Stand: 28.11.2026). Die **maximale Auswahl-Obergrenze** einer mehrfach wählbaren Stärke ist ein **globales Limit für den ganzen Charakter**, kein Limit je Schritt. Was Sie in einem Schritt gewählt haben, zählt in allen späteren Schritten mit. Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Eine mehrfach wählbare Stärke (z. B. „Flink", Kosten 1, Obergrenze 2) bleibt nur so lange auswählbar, wie die charaktersweite Auswahlzahl unter der Obergrenze liegt. Haben Sie die Obergrenze — etwa in „6. Ausbildung" — erreicht, wird „Flink" in „8. Hobbybedarf" nicht mehr als auswählbare Karte angeboten, **auch wenn dort noch Stärken-Punkte übrig sind**. Die Karte kann dann nur noch als deaktivierte Karte sichtbar sein; anklicken lässt sie sich nicht. Das Punktbudget jedes Schritts (1/2/3 Punkte) gilt weiterhin zusätzlich.
+
+### Voraussetzungen
+
+- Eine Stärke ist in **Bibliothek → Stärken** als **„mehrfach wählbar"** mit positiver Obergrenze angelegt (siehe Abschnitt „Vorteile und Meisterschaften mehrfach wählen").
+- Sie führen einen Erstellvorgang durch die Schritte **„5. Kindheit"**, **„6. Ausbildung"** und **„8. Hobbybedarf"**; die Zähler **„Stärken Punkte:"** bzw. **„Stärken-Punkte:"** und der Bereich **„N Stärken wählen"** sind sichtbar.
+
+### Schritt für Schritt: Auswahlen zählen über alle Schritte
+
+1. Wählen Sie „Flink" in „6. Ausbildung" zweimal. Die Anzeige **„Auswahl 2 / 2"** zeigt, dass die charaktersweite Obergrenze erreicht ist; der Zähler „Stärken-Punkte" sinkt auf 0.
+2. Klicken Sie auf **„Weiter"** und durchlaufen Sie „7. Attribute" bis **„8. Hobbybedarf"**. Dort stehen z. B. wieder „Stärken-Punkte: 3" und „3 Stärken wählen" zur Verfügung.
+3. Suchen Sie nach „Flink": Es gibt **keine aktivierbare Karte** mehr. „Flink" ist höchstens als deaktivierte Karte mit „Auswahl 2 / 2" sichtbar. Ein Klick wird nicht angenommen — die Obergrenze gilt für den ganzen Charakter, nicht nur für den aktuellen Schritt.
+4. Hätten Sie „Flink" stattdessen schon in „5. Kindheit" einmal gewählt (dort reicht der 1 Punkt nur für eine Auswahl), zählt diese Auswahl in „6. Ausbildung" mit: Dort ist nur noch **eine** weitere Auswahl möglich, bevor „Auswahl 2 / 2" erreicht ist.
+5. Möchten Sie eine Auswahl zurücknehmen, klicken Sie die betreffende gewählte Karte erneut an (Toggle). Die charaktersweite Auswahlzahl sinkt; die Stärke wird in einem späteren oder erneut geöffneten früheren Schritt wieder als auswählbare Karte angeboten, sofern Obergrenze und Punktbudget es zulassen.
+
+### Erwartete Rückmeldungen
+
+- Die Anzeige **„Auswahl N / M"** zählt N über alle Creation-Schritte hinweg (charaktersweit), nicht nur im aktuellen Schritt.
+- Nach Erreichen der Obergrenze in einem Schritt wird die Stärke in jedem weiteren Schritt mit Stärkenwahl nicht mehr auswählbar angeboten — unabhängig vom dort verfügbaren Punktbudget.
+- Das Punktbudget wirkt zusätzlich: Sind die Punkte eines Schritts aufgebraucht, endet die Auswahl auch dann, wenn die Obergrenze noch nicht erreicht ist.
+- Nach dem Abwählen steigt der Zähler „Stärken-Punkte"/„Stärken Punkte" um den regulären Preis, und die Karte ist wieder auswählbar.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| „Flink" fehlt in einem späteren Schritt, obwohl Punkte übrig sind | Die charaktersweite Obergrenze ist bereits in einem früheren Schritt erreicht. Wählen Sie eine Auswahl in einem beliebigen Schritt ab, um die Obergrenze wieder freizugeben. |
+| Eine Karte lässt sich nicht anklicken | Entweder ist die charaktersweite Obergrenze erreicht oder das Punktbudget des Schritts aufgebraucht. Prüfen Sie „Auswahl N / M" und den Zähler. |
+| Die Obergrenze scheint nicht zu zählen | Prüfen Sie im Bibliothekseintrag, ob „mehrfach wählbar" aktiv und die Obergrenze eine positive ganze Zahl ist. |
+| Beim erneuten Öffnen eines früheren Schritts ist die Karte gesperrt | Eine Auswahl in einem späteren Schritt zählt ebenfalls in das charaktersweite Limit; heben Sie dort eine Auswahl auf. |
+
+### Speicherung
+
+- Die Auswahlen werden wie zuvor in den einzelnen Creation-Schritten gespeichert und mit **„Charakter fertigstellen"** in den Charakter übernommen. Es gibt keinen gesonderten Obergrenzen-Eintrag.
+- Die Zusammenfassung zu „Flink II" betrifft nur die Anzeige; die einzelnen Auswahlen bleiben erhalten, und passive Boni werden weiterhin pro Auswahl addiert.
+
+### Grenzen
+
+- Die charaktersweite Zählung betrifft mehrfach wählbare **Stärken** in den Creation-Schritten („5. Kindheit", „6. Ausbildung", „8. Hobbybedarf" sowie über die Kultur gewährte Stärken). Nicht mehrfach wählbare Stärken behalten ihr bisheriges Verhalten.
+- Für **Meisterschaften** in „9. Meisterschaften" galt die characterweite Obergrenze bereits; sie bleibt unverändert.
+- Das Punktbudget je Schritt (1/2/3 Punkte), der Kostenabzug, die römische Zählung, die summierten Boni und Chronik-Käufe bleiben unverändert.
+- Bereits fertig erstellte Charaktere werden nicht nachträglich verändert.

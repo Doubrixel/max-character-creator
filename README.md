@@ -17,6 +17,10 @@
   It also covers the 1-point strength budget in creation step „5. Kindheit"
   („Stärken Punkte: 1", at most one strength even if multi-selectable): each
   selection costs its configured price and removing it refunds the point.
+  It also covers the character-wide, cross-step cumulative selection limit for
+  multi-selectable strengths (INT-000030): the configured limit applies across
+  all creation steps, so a strength maxed in one step is no longer offered in
+  later steps even with budget left, while each step's point budget still applies.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -27,7 +31,10 @@
   and summed bonuses; it also explains the per-selection point cost and the shared
   budget/limit when choosing a multi-selectable strength again in the creation
   point steps, including the 1-point budget in „5. Kindheit" that allows only one
-  strength („Stärken Punkte:").
+  strength („Stärken Punkte:"). It also explains that this selection limit is
+  character-wide across creation steps (INT-000030): a strength chosen or maxed
+  in one step counts in later ones, is no longer selectable there, and toggling
+  a selection frees it again.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

@@ -16,6 +16,7 @@ Inhalt:
 - Mehrfach wählbare Vorteile und Meisterschaften (INT-000023 / SF-000014)
 - Kostenabzug bei wiederholter Auswahl mehrfach wählbare Stärken im Creation-Punkteschritt (INT-000027 / SF-000014)
 - 1-Punkt-Budget für Stärken in „5. Kindheit" (INT-000028 / SF-000014)
+- Charakterweite, über alle Creation-Schritte kumulierte Auswahl-Obergrenze für mehrfach wählbare Stärken (INT-000030 / SF-000014)
 
 ---
 
@@ -719,6 +720,8 @@ Dateiimport der Mehrfach-Konfiguration.
 
 Hinweis: In den Creation-Schritten mit Stärken-Punktbudget begrenzt zusätzlich das Punktbudget die wiederholte Auswahl — in „5. Kindheit" mit 1 Punkt (INT-000028), in „6. Ausbildung" mit 2 und in „8. Hobbybedarf" mit 3 Punkten (INT-000027); siehe die beiden Abschnitte unten.
 
+**Stand INT-000030 (28.11.2026):** Die Auswahl-Obergrenze für mehrfach wählbare **Stärken** ist nicht mehr schrittbezogen, sondern gilt charaktersweit über alle Creation-Schritte hinweg (siehe Abschnitt „Charakterweite Auswahl-Obergrenze über alle Creation-Schritte (INT-000030)" am Ende dieses Dokuments). Eine in einem früheren Schritt erreichte Obergrenze blockiert die Stärke auch in späteren Schritten, in denen noch Punktbudget verfügbar ist. Die bereits characterweite Meisterschaftsobergrenze in Schritt 9 bleibt unverändert.
+
 ### Komponenten
 
 | Komponente | Aufgabe |
@@ -783,6 +786,8 @@ Ziel-Ticket INT-000027 (SF-000014): In Creation-Schritten mit einem Stärken-Pun
 Nicht im Umfang: neue Konfigurationsfelder oder Datenbankspalten, eine Änderung der Preise selbst und eine nachträgliche Änderung fertiger Charaktere. Der Kostenabzug in „5. Kindheit" mit 1 Punkt ist Gegenstand von INT-000028 (nächster Abschnitt); er verwendet dieselben geteilten Helper.
 
 **Stand INT-000029 (28.11.2026):** Die fachliche Kosten-, Budget- und Obergrenzenlogik dieses Abschnitts bleibt unverändert. Die im Folgenden beschriebene UI-Sondermechanik (Eintrag mit römischem Suffix und Entfernen-Schaltfläche über dem Auswahlbereich) wurde im Creation-Auswahlbereich durch das Toggle-Muster identischer, per erneutem Klick abwählbarer Karten ersetzt (siehe Abschnitt „Toggle-Auswahl mehrfach wählbaren Stärken … (INT-000029)" am Ende dieses Dokuments).
+
+**Stand INT-000030 (28.11.2026):** Zusätzlich zur schrittbezogenen Zählung wird die Auswahlzahl einer mehrfach wählbaren Stärke nun über alle Creation-Schritte hinweg kumuliert (siehe Abschnitt „Charakterweite Auswahl-Obergrenze … (INT-000030)" am Ende dieses Dokuments). Die Obergrenze blockiert die Stärke damit auch in späteren Schritten, in denen noch Punktbudget verfügbar ist; die Kostenlogik und das Punktbudget je Schritt bleiben unverändert.
 
 ### Zweck und Geltungsbereich
 
@@ -866,6 +871,8 @@ Nicht im Umfang: Änderungen an Konfiguration, Preisen, römischer Zählung,
 summierten Boni, Chronik-Kauflogik oder den Punkteschritten 6 und 8; keine
 neuen Datenbankspalten und keine nachträgliche Änderung fertiger Charaktere.
 
+**Stand INT-000030 (28.11.2026):** Die charaktersweite Kumulation der Auswahl-Obergrenze (eigener Abschnitt am Ende dieses Dokuments) ergänzt das 1-Punkt-Budget dieses Schritts: Sowohl eine hier als auch eine in einem späteren Schritt getroffene Auswahl zählt in das globale Limit, und eine dort erreichte Obergrenze sperrt die Karte beim erneuten Öffnen von Schritt 5. Am 1-Punkt-Budget selbst ändert sich nichts.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
@@ -932,6 +939,8 @@ neuen Datenbankspalten und keine nachträgliche Änderung fertiger Charaktere.
 
 Ziel-Ticket INT-000029 (SF-000014): Die Auswahl mehrfach wählbaren Stärken in den Creation-Punkteschritten folgt demselben Toggle-Muster wie bei allen anderen Stärken — einmal anklicken = auswählen, erneut anklicken = genau eine Auswahl abwählen. Die bisherige Sondermechanik (rote Hervorhebung, gesonderter Bereich „über dem Fenster", Kreuz bzw. Schaltfläche „<Name> entfernen") ist entfernt. Die fachliche Kosten-, Budget- und Obergrenzenlogik aus INT-000027/INT-000028 sowie die Ergebnisdarstellung mit römischer Zählung und summierten Boni aus INT-000023 bleiben unverändert. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
 
+**Stand INT-000030 (28.11.2026):** Das Toggle-Muster bleibt unverändert; lediglich die Frage, ob eine weitere Karte angeboten wird und welchen Wert die Anzeige „Auswahl N / M" zeigt, folgt nun der charaktersweiten Obergrenze aus INT-000030. Die im aktuellen Schritt abwählbaren Karten (`ausgewaehlt`) bleiben schrittbezogen (siehe Abschnitt „Charakterweite Auswahl-Obergrenze über alle Creation-Schritte (INT-000030)" am Ende dieses Dokuments).
+
 ### Geltungsbereich
 
 | Bereich | Verhalten |
@@ -955,3 +964,74 @@ Ziel-Ticket INT-000029 (SF-000014): Die Auswahl mehrfach wählbaren Stärken in 
 
 - `npm test`, `npm run typecheck --workspace=backend` und `npm run build --workspace=frontend` laut Projektprofil grün.
 - Manuelle UI-Abnahme über MCC-029-01 bis -10: identische Karten, Toggle-Abwahl mit Erstattung und Zähler, keine Entfernen-Schaltfläche, kein „Flink II" und keine rote Hervorhebung im Auswahlbereich, Obergrenze/Budget gemeinsam, Schritt 5 mit 1 Punkt, nicht mehrfach wählbare Regression sowie Chronik-Ergebnis mit „Flink II" und KON 16.
+
+---
+
+## Charakterweite Auswahl-Obergrenze über alle Creation-Schritte (INT-000030 / SF-000014)
+
+Ziel-Ticket INT-000030 (SF-000014): Die „maximale Auswahl-Obergrenze" einer mehrfach wählbaren Stärke gilt als globales, **charaktersweites Limit**. Auswahlen werden über alle Creation-Schritte hinweg kumuliert, nicht je Schritt neu gezählt. Ist die Obergrenze in einem Schritt erreicht, wird die Stärke in allen weiteren Schritten mit Stärkenwahl nicht mehr als auswählbare Option angeboten und eine weitere Auswahl nicht akzeptiert — auch wenn dort noch Punktbudget verfügbar ist. Das Punktbudget je Schritt (INT-000027/INT-000028) bleibt zusätzlich wirksam. Stand: 28.11.2026. Dokumentiert ist ausschließlich das implementierte und QA-geprüfte Verhalten (PR #29, gemergt 28.11.2026; automatisierte Tests grün; manuelle QA MCC-030-01 bis -05 bestanden). Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg: [`../README.md`](../README.md).
+
+Nicht im Umfang: Änderungen an Konfiguration, Preisen, römischer Zählung, summierten Boni, Meisterschafts- und Chroniklogik oder den Punktbudgets selbst; keine neuen Datenbankspalten und keine nachträgliche Änderung fertiger Charaktere.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Kumulation | Die Auswahlzahl einer mehrfach wählbaren Stärke wird über „5. Kindheit" (inkl. Altbestand `staerke`), „6. Ausbildung", „8. Hobbybedarf" und Kultur-Gewährungen hinweg gezählt — charaktersweit, nicht pro Schritt. |
+| Obergrenze | Eine weitere Auswahl wird nur angeboten und akzeptiert, wenn die charaktersweite Auswahlzahl die Obergrenze noch nicht erreicht hat **und** im aktuellen Schritt noch Punktbudget für den regulären Preis verfügbar ist. |
+| Folgeschritte | Nach Erreichen der charaktersweiten Obergrenze in einem Schritt wird die Stärke in allen weiteren Schritten mit Stärkenwahl nicht mehr als auswählbare Karte angeboten — auch bei verbleibendem Punktbudget. Sie bleibt als deaktivierte Karte sichtbar. |
+| Abwählen | Ein Toggle in einem Schritt senkt die charaktersweite Auswahlzahl; die Stärke wird in späteren oder erneut geöffneten früheren Schritten wieder angeboten, sofern Obergrenze und Punktbudget es zulassen. |
+| Anzeige | „Auswahl N / M" zeigt die charaktersweite Zahl N; die im aktuellen Schritt abwählbaren Karten bleiben schrittbezogen. |
+| Keine Regression | Punktbudgets (1/2/3), Kostenabzug, römische Zählung („Flink II"), summierte Boni, das Toggle-Muster identischer Karten, die characterweite Meisterschaftsobergrenze und die Chronik-XP-Kauflogik bleiben unverändert. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/reducers.ts` | Neu: `alleCreationStaerkenAuswahlen(deltas)` fasst alle Stärken-Auswahlen des erstellten Charakters über alle Schritte zusammen (Kultur-Gewährungen über `recalculateStats`, Kindheit inkl. Altbestand `staerke` über `staerkenAusDeltas`, Ausbildung/Hobbybedarf). Nutzt exakt denselben Zusammenstellungsweg wie `buildFinalCharacter`, sodass Wizard-Verfügbarkeit und Charakterbogen identisch zählen. |
+| `shared/src/mehrfachAuswahl.ts` | `istStaerkeNochWaehlbar` und `anzahlStaerkenKarten` erhalten einen optionalen charaktersweiten Zähler. Für mehrfach wählbare Stärken ersetzt er die schrittbezogene Zählung bei Obergrenzenprüfung und Kartenangebot; `ausgewaehlt` (abwählbare Karten) bleibt schrittbezogen. Nicht mehrfach wählbare Stärken behalten unverändert die lokale Zählung; ohne Angabe bleibt das bisherige Verhalten (Rückwärtskompatibilität). |
+| `shared/src/index.ts` | Exportiert `alleCreationStaerkenAuswahlen` (über `export * from './reducers'`) sowie die geänderten Helper aus `@mcc/shared`. |
+| `frontend/src/components/creation/KindheitStep.tsx`, `PointDistributionStep.tsx` | Berechnen `characterWeiteAuswahlen = alleCreationStaerkenAuswahlen(stepDeltas)` und `characterWeiteZahl(id)`. Übergeben den Wert an `istStaerkeNochWaehlbar` (Angebot, Akzeptieren der Auswahl, Anzeige „Auswahl N / M") und `anzahlStaerkenKarten`; `fillRandomly` begrenzt Wiederholungen auf `max − characterWeiteZahl`. `ausgewaehlt` und das Punktbudget bleiben schrittbezogen. |
+| `backend/src/mehrfach/mehrfach-auswahl.test.ts` | Neue Unit-Tests (siehe „Prüfungen"). |
+
+### Datenfluss
+
+1. **Sammlung:** `alleCreationStaerkenAuswahlen(stepDeltas)` ruft `recalculateStats` (Kultur-, Ausbildungs- und Hobbybedarf-Auswahlen) auf und ergänzt die Kindheit über `staerkenAusDeltas` (Liste `staerken`, sonst Altbestand `staerke`). Der `kindheitReducer` schreibt nur das Altbestandsfeld `staerke`, daher gibt es keine Doppelzählung.
+2. **Angebot:** Beim Rendern von Schritt 5 bzw. 6/8 zählt `characterWeiteZahl(id)` die charaktersweiten Auswahlen. `anzahlStaerkenKarten` liefert eine Karte je im Schritt abwählbarer Auswahl plus eine weitere, solange `istStaerkeNochWaehlbar(…, characterWeiteZahl)` wahr ist; bei erreichter Obergrenze bleibt nur die bereits gewählte Karte (bzw. eine deaktivierte Karte, wenn im Schritt noch keine gewählt wurde).
+3. **Akzeptieren:** `handleStaerke` ruft `istStaerkeNochWaehlbar` mit dem charaktersweiten Zähler auf; eine Auswahl wird nur bei nicht erreichter Obergrenze **und** ausreichendem Restbudget in die Step-Delta-Liste aufgenommen. Andernfalls bleibt die Karte deaktiviert und ein Klick wird nicht angenommen.
+4. **Zufallsmodus:** `fillRandomly` berechnet die verbleibenden Wiederholungen als `max − characterWeiteZahl` und verhindert so, dass der Zufallsmodus eine in einem früheren Schritt bereits erreichte Obergrenze überschreitet.
+5. **Abwählen:** Ein erneuter Klick auf eine gewählte Karte entfernt genau eine Auswahl aus dem Step-Delta und erstattet den Punkt. Damit sinkt auch die charaktersweite Zahl; beim erneuten Öffnen des Schritts (Schrittanzeige) wird die Stärke wieder angeboten (MCC-030-03).
+6. **Konsistenz:** Dieselbe `staerkenAusDeltas`-Logik speist `buildFinalCharacter`. Verfügbarkeit im Wizard und Zusammensetzung des Charakterbogens stimmen damit überein — einschließlich Kultur-Gewährungen und Altbestand.
+
+### Validierung
+
+- `istStaerkeNochWaehlbar` verlangt weiterhin gleichzeitig `anzahl < maxAuswahlVonEintrag` und `verfuegbarePunkte >= kosten`; für mehrfach wählbare Stärken ist `anzahl` nun die charaktersweite Auswahlzahl (sofern übergeben), für alle anderen die schrittbezogene. Ohne optionalen Zähler greift unverändert die schrittbezogene Logik.
+- Die charaktersweite Zählung erfolgt über Ids und — im Altbestand — normalisierte Namen (dieselbe Normalisierung wie in `zaehleAuswahlen`), sodass Bestandsauswahlen korrekt mitzählen.
+- Das Punktbudget je Schritt bleibt eine zweite, unabhängige Bedingung: Eine Auswahl wird nur bei ausreichendem Restbudget **und** nicht erreichter charaktersweiter Obergrenze angeboten bzw. akzeptiert.
+- `onValid` der Punkteschritte ist unverändert („Weiter" erst bei aufgebrauchten Budgets).
+
+### Fehlerverhalten
+
+- **Obergrenze in späterem Schritt erreicht:** Die Stärke wird nicht als aktivierbare Karte angeboten, selbst wenn der Zähler „Stärken-Punkte" noch Punkte zeigt; sie kann als deaktivierte Karte mit „Auswahl N / M" sichtbar bleiben. Ein Klick wird nicht angenommen, eine Fehlermeldung erscheint nicht (MCC-030-01).
+- **Auswahl aus früherem Schritt zählt mit:** War die Stärke bereits in „5. Kindheit" gewählt, ist in „6. Ausbildung" nur noch eine weitere Auswahl bis zur Obergrenze möglich (MCC-030-02).
+- **Abwählen:** Senkt die charaktersweite Zahl, erhöht den Punktzähler und stellt die auswählbare Karte wieder her — auch nach erneutem Öffnen eines früheren Schritts über die Schrittanzeige (MCC-030-03).
+- **Budget aufgebraucht vor Obergrenze:** Verhindert jede weitere Auswahl oder aktivierbare Karte, unabhängig von der charaktersweiten Zahl (MCC-030-04).
+- **Regression:** Nicht mehrfach wählbare Stärken behalten die schrittbezogene Zählung und Toggle-Abwahl; Zähler laufen nach jeder Auswahl/Abwahl korrekt (MCC-030-05).
+
+### Persistenz
+
+- Keine neuen Datenbankspalten und keine Migration. Die charaktersweite Zahl wird nicht gespeichert, sondern bei jedem Render aus den Step-Deltas aller Creation-Schritte neu berechnet (`alleCreationStaerkenAuswahlen`).
+- Die Step-Deltas bleiben unverändert: `kindheit` mit `staerke`/`staerken`, `ausbildung`/`Hobbybedarf` mit `staerken`; `saveDelta`/`updateStepDelta` schreiben ausschließlich die Auswahllisten des jeweiligen Schritts.
+- Die Zusammenfassung zu „Flink II" bleibt eine Anzeige; die Rohauswahlen und die daraus summierten passiven Boni werden wie zuvor mit „Charakter fertigstellen" persistiert. Fertig erstellte Charaktere und der Chronik-XP-Verlauf werden nicht verändert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; Bibliotheks- und Charakterrouten bleiben unverändert.
+- Kumulation und Begrenzung sind reine Client-/`@mcc/shared`-Logik; sie ändern keine Preise serverseitig und führen keine privilegierten Operationen aus. Die Zählung ist tolerant gegenüber Altbestand (Ids und normalisierte Namen) und erzeugt keinen Fehler.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/mehrfach/mehrfach-auswahl.test.ts` (in `backend/package.json` registriert): drei neue INT-000030-Tests — Kumulation über alle Schritte inkl. Übereinstimmung mit `buildFinalCharacter`, Kindheits-Auswahl zählt mit und Abwählen gibt die charaktersweite Auswahl frei, Altbestand (`staerke`) und Kultur-Gewährungen zählen charaktersweit mit; jeweils inkl. Negativprüfung, dass ohne charaktersweiten Zähler die alte schrittbezogene Logik greift und nicht mehrfach wählbare Stärken unverändert bleiben.
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend` und `npm run build --workspace=frontend` — grün (automatisierte Tests grün seit 28.11.2026 22:12 UTC).
+- Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt über MCC-030-01 bis -05 (Obergrenze in Schritt 6 erreicht und in Schritt 8 trotz 3 Punkten gesperrt; Kindheits-Auswahl zählt mit; Abwählen und erneutes Öffnen über die Schrittanzeige; Budget blockiert vor Obergrenze; Toggle-Muster und Zähler korrekt) — am 28.11.2026 auf QA-Commit `e425ccba` alle bestanden.
