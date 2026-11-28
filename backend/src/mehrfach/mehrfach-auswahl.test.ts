@@ -335,10 +335,14 @@ test('INT-000030: Auswahl-Obergrenze wird über alle Creation-Schritte kumuliert
   // Verhalten – belegt, dass die neue Zahl die Ursache der Änderung ist.
   assert.equal(istStaerkeNochWaehlbar(flink, [], 3), true)
 
-  // Nicht mehrfach wählbare Stärken dürfen nicht charaktersweit blockiert
-  // werden; sie behalten die schrittbezogene Zählung (Keine Regression).
-  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3, 5), true)
-  assert.equal(istStaerkeNochWaehlbar(zaeh, ['zaeh-1'], 3, 5), false)
+  // INT-000031: Die charaktersweite Zahl gilt nun auch für nicht mehrfach
+  // wählbare Stärken – eine Auswahl in einem früheren Schritt blockiert jede
+  // weitere. Ohne charaktersweite Zahl bleibt die schrittbezogene Zählung
+  // erhalten (Rückwärtskompatibilität für Alt-Aufrufer).
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3, 1), false)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3, 0), true)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3), true)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, ['zaeh-1'], 3), false)
 })
 
 test('INT-000030: Kindheit zählt mit, Abwählen gibt die charaktersweite Auswahl frei', () => {
@@ -388,4 +392,91 @@ test('INT-000030: Altbestand und Kultur-Gewährungen zählen charaktersweit mit'
     zaehleStaerkenAuswahlen(alleCreationStaerkenAuswahlen(mitKultur), 'flink-1'),
     1,
   )
+})
+
+// INT-000031 (SF-000014): Nicht mehrfach wählbare Stärken sind charaktersweit
+// genau einmal wählbar und werden in Folge-Schritten nicht erneut akzeptiert.
+// Alle Daten sind synthetisch; „Zäh" ist nicht mehrfach wählbar (Kosten 1).
+test('INT-000031 / MCC-031-01: Auswahl in „5. Kindheit" blockiert Schritt 6 und 8', () => {
+  const zaeh: StaerkenWahlEintrag = { id: 'zaeh-1', kosten: 1, mehrfach: false, max: null }
+  const steps: StepDeltas = {
+    kindheit: { skills: {}, staerke: 'zaeh-1', staerken: ['zaeh-1'] },
+    ausbildung: { skills: {}, staerken: [], ressourcen: {} },
+    Hobbybedarf: { skills: {}, staerken: [], ressourcen: {} },
+  }
+
+  const characterWeit = zaehleStaerkenAuswahlen(
+    alleCreationStaerkenAuswahlen(steps), 'zaeh-1',
+  )
+  assert.equal(characterWeit, 1)
+
+  // In Schritt 6 (2 Punkte) und 8 (3 Punkte) ist weiterhin Budget frei, aber
+  // die charaktersweite Auswahl blockiert jede weitere Auswahl. Es erscheint
+  // genau eine Karte, die nicht aktivierbar ist.
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 2, characterWeit), false)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3, characterWeit), false)
+  assert.equal(anzahlStaerkenKarten(zaeh, [], 3, characterWeit), 1)
+  // Ohne charaktersweite Zahl greift weiterhin die schrittbezogene Zählung.
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3), true)
+})
+
+test('INT-000031 / MCC-031-02: Auswahl in „6. Ausbildung" blockiert Schritt 8', () => {
+  const zaeh: StaerkenWahlEintrag = { id: 'zaeh-1', kosten: 1, mehrfach: false, max: null }
+  const steps: StepDeltas = {
+    ausbildung: { skills: {}, staerken: ['zaeh-1'], ressourcen: {} },
+    Hobbybedarf: { skills: {}, staerken: [], ressourcen: {} },
+  }
+
+  const characterWeit = zaehleStaerkenAuswahlen(
+    alleCreationStaerkenAuswahlen(steps), 'zaeh-1',
+  )
+  assert.equal(characterWeit, 1)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 3, characterWeit), false)
+  assert.equal(anzahlStaerkenKarten(zaeh, [], 3, characterWeit), 1)
+})
+
+test('INT-000031 / MCC-031-03/04: Abwählen im Ursprungsschritt gibt die Stärke frei', () => {
+  const zaeh: StaerkenWahlEintrag = { id: 'zaeh-1', kosten: 1, mehrfach: false, max: null }
+  const gewaehlt: StepDeltas = {
+    kindheit: { skills: {}, staerke: 'zaeh-1', staerken: ['zaeh-1'] },
+    ausbildung: { skills: {}, staerken: [], ressourcen: {} },
+  }
+  const vorher = zaehleStaerkenAuswahlen(
+    alleCreationStaerkenAuswahlen(gewaehlt), 'zaeh-1',
+  )
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 2, vorher), false)
+
+  // Toggle im Ursprungsschritt entfernt die Auswahl; charaktersweit zählt sie
+  // nicht mehr, sodass ein späterer oder erneut geöffneter Schritt sie wieder
+  // anbieten und akzeptieren darf.
+  const abgewaehlt: StepDeltas = {
+    ...gewaehlt,
+    kindheit: { skills: {}, staerke: '', staerken: [] },
+  }
+  const nachher = zaehleStaerkenAuswahlen(
+    alleCreationStaerkenAuswahlen(abgewaehlt), 'zaeh-1',
+  )
+  assert.equal(nachher, 0)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 2, nachher), true)
+  assert.equal(anzahlStaerkenKarten(zaeh, [], 2, nachher), 1)
+})
+
+test('INT-000031: Punktbudget, Kostenabzug und Zähler bleiben unverändert', () => {
+  const zaeh: StaerkenWahlEintrag = { id: 'zaeh-1', kosten: 1, mehrfach: false, max: null }
+
+  // Genau eine Auswahl, ihr regulärer Preis 1, unveränderter Zähler.
+  assert.equal(zaehleStaerkenAuswahlen(['zaeh-1'], 'zaeh-1'), 1)
+  assert.equal(staerkenPunkteVerbrauch(['zaeh-1'], (id) => id === 'zaeh-1' ? 1 : 9), 1)
+  assert.equal(staerkenPunkteVerbrauch([], () => 1), 0)
+  // Ein 1-Punkt-Budget reicht für die Auswahl, 0 Punkte nicht.
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 1, 0), true)
+  assert.equal(istStaerkeNochWaehlbar(zaeh, [], 0, 0), false)
+})
+
+test('INT-000031 / MCC-031-06: mehrfach wählbare Stärken bleiben unverändert', () => {
+  const flink: StaerkenWahlEintrag = { id: 'flink-1', kosten: 1, mehrfach: true, max: 2 }
+  assert.equal(istStaerkeNochWaehlbar(flink, [], 3, 0), true)
+  assert.equal(istStaerkeNochWaehlbar(flink, [], 3, 1), true)
+  assert.equal(istStaerkeNochWaehlbar(flink, [], 3, 2), false)
+  assert.equal(displayNameWithCount('Flink', 2), 'Flink II')
 })

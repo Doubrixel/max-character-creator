@@ -259,13 +259,19 @@ export function maxAuswahlVonEintrag(
  * Punktbudget für den regulären Preis der Stärke ausreicht. Ist eine der
  * beiden Bedingungen verletzt, gibt diese Funktion false zurück.
  *
- * INT-000030: `auswahlen` ist die Auswahlliste des aktuellen Schritts. Für
- * mehrfach wählbare Stärken kann zusätzlich die charaktersweite Auswahlzahl
- * übergeben werden (aus `alleCreationStaerkenAuswahlen`); sie ersetzt dann die
- * schrittbezogene Zählung, damit eine Obergrenze, die in einem früheren Schritt
- * erreicht wurde, auch in späteren Schritten blockiert. Nicht mehrfach
- * wählbare Stärken behalten unverändert die schrittbezogene Zählung. Ohne
- * Angabe bleibt das bisherige Verhalten (Rückwärtskompatibilität).
+ * INT-000030: `auswahlen` ist die Auswahlliste des aktuellen Schritts. Zusätzlich
+ * kann die charaktersweite Auswahlzahl (aus `alleCreationStaerkenAuswahlen`)
+ * übergeben werden; sie ersetzt dann die schrittbezogene Zählung, damit eine
+ * Obergrenze, die in einem früheren Schritt erreicht wurde, auch in späteren
+ * Schritten blockiert.
+ *
+ * INT-000031: Die charaktersweite Zahl gilt für ALLE Stärken – auch für nicht
+ * mehrfach wählbare. Eine solche Stärke ist pro Charakter genau einmal wählbar;
+ * wurde sie in einem beliebigen Creation-Schritt gewählt, blockiert sie jede
+ * weitere Auswahl in allen Folge-Schritten. Wird sie im Ursprungsschritt per
+ * Toggle abgewählt, sinkt die charaktersweite Zahl und sie ist wieder anbietbar.
+ * Ohne Angabe der charaktersweiten Zahl bleibt das schrittbezogene Verhalten
+ * (Rückwärtskompatibilität für Alt-Aufrufer).
  */
 export function istStaerkeNochWaehlbar(
   eintrag: StaerkenWahlEintrag,
@@ -273,7 +279,7 @@ export function istStaerkeNochWaehlbar(
   verfuegbarePunkte: number,
   characterWeiteAnzahl?: number,
 ): boolean {
-  const anzahl = eintrag.mehrfach && characterWeiteAnzahl !== undefined
+  const anzahl = characterWeiteAnzahl !== undefined
     ? characterWeiteAnzahl
     : zaehleStaerkenAuswahlen(auswahlen, eintrag.id)
   if (anzahl >= maxAuswahlVonEintrag(eintrag)) {
