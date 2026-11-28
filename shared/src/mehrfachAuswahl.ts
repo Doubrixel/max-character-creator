@@ -258,16 +258,25 @@ export function maxAuswahlVonEintrag(
  * die maximale Auswahl-Obergrenze noch nicht erreicht ist UND das verbleibende
  * Punktbudget für den regulären Preis der Stärke ausreicht. Ist eine der
  * beiden Bedingungen verletzt, gibt diese Funktion false zurück.
+ *
+ * INT-000030: `auswahlen` ist die Auswahlliste des aktuellen Schritts. Für
+ * mehrfach wählbare Stärken kann zusätzlich die charaktersweite Auswahlzahl
+ * übergeben werden (aus `alleCreationStaerkenAuswahlen`); sie ersetzt dann die
+ * schrittbezogene Zählung, damit eine Obergrenze, die in einem früheren Schritt
+ * erreicht wurde, auch in späteren Schritten blockiert. Nicht mehrfach
+ * wählbare Stärken behalten unverändert die schrittbezogene Zählung. Ohne
+ * Angabe bleibt das bisherige Verhalten (Rückwärtskompatibilität).
  */
 export function istStaerkeNochWaehlbar(
   eintrag: StaerkenWahlEintrag,
   auswahlen: readonly string[],
   verfuegbarePunkte: number,
+  characterWeiteAnzahl?: number,
 ): boolean {
-  if (
-    zaehleStaerkenAuswahlen(auswahlen, eintrag.id) >=
-    maxAuswahlVonEintrag(eintrag)
-  ) {
+  const anzahl = eintrag.mehrfach && characterWeiteAnzahl !== undefined
+    ? characterWeiteAnzahl
+    : zaehleStaerkenAuswahlen(auswahlen, eintrag.id)
+  if (anzahl >= maxAuswahlVonEintrag(eintrag)) {
     return false
   }
   const kosten = Number.isFinite(eintrag.kosten) && eintrag.kosten > 0
@@ -295,9 +304,15 @@ export function anzahlStaerkenKarten(
   eintrag: StaerkenWahlEintrag,
   auswahlen: readonly string[],
   verfuegbarePunkte: number,
+  characterWeiteAnzahl?: number,
 ): number {
   if (!eintrag.mehrfach) return 1
+  // `ausgewaehlt` bleibt schrittbezogen: nur die im aktuellen Schritt getroffenen
+  // Auswahlen ergeben die hier abwählbaren Karten. Die Frage, ob eine weitere
+  // Karte angeboten wird, folgt dagegen der charaktersweiten Obergrenze.
   const ausgewaehlt = zaehleStaerkenAuswahlen(auswahlen, eintrag.id)
-  const weitere = istStaerkeNochWaehlbar(eintrag, auswahlen, verfuegbarePunkte)
+  const weitere = istStaerkeNochWaehlbar(
+    eintrag, auswahlen, verfuegbarePunkte, characterWeiteAnzahl,
+  )
   return ausgewaehlt + (weitere ? 1 : ausgewaehlt === 0 ? 1 : 0)
 }

@@ -3,6 +3,7 @@ import { useAppContext } from '../../context/AppContext'
 import { useStepFill } from '../../context/TestModeContext'
 import { distributePoints, pickRandom } from '../../testmode/random'
 import {
+  alleCreationStaerkenAuswahlen,
   readMehrfachConfig,
   anzahlStaerkenKarten,
   staerkenPunkteVerbrauch,
@@ -135,6 +136,13 @@ export default function KulturStep({ onValid }: KulturStepProps) {
   const countOf = (id: string): number => zaehleStaerkenAuswahlen(staerken, id)
   const maxOf = (s: { mehrfach: boolean; max: number | null }): number =>
     maxAuswahlVonEintrag(s)
+  // INT-000030: Die Auswahl-Obergrenze gilt charaktersweit, nicht je Schritt.
+  // `stepDeltas` enthält die Auswahlen aller Creation-Schritte; eine in einem
+  // späteren Schritt erreichte Obergrenze zählt beim erneuten Öffnen dieses
+  // Schritts daher ebenfalls mit.
+  const characterWeiteAuswahlen = alleCreationStaerkenAuswahlen(stepDeltas)
+  const characterWeiteZahl = (id: string): number =>
+    zaehleStaerkenAuswahlen(characterWeiteAuswahlen, id)
 
   // INT-000027: Jede Auswahl – auch die zweite einer mehrfach wählbaren
   // Stärke – zieht ihren regulären Preis vom Budget ab.
@@ -199,7 +207,9 @@ export default function KulturStep({ onValid }: KulturStepProps) {
       removeOneStaerke(s.id)
       return
     }
-    if (!istStaerkeNochWaehlbar(s, staerken, staerkenAvailable)) return
+    // INT-000030: Auch das Akzeptieren einer weiteren Auswahl folgt der
+    // charaktersweiten Obergrenze (nicht nur das Angebot der Karten).
+    if (!istStaerkeNochWaehlbar(s, staerken, staerkenAvailable, characterWeiteZahl(s.id))) return
     const next = [...staerken, s.id]
     setStaerken(next)
     saveDelta(skillDelta, next)
@@ -219,7 +229,12 @@ export default function KulturStep({ onValid }: KulturStepProps) {
   // im späteren Zauber-Schritt Zauberauswahlen erzwingen, für die die
   // Bibliothek keine passenden Einträge bereithält.
   const fillRandomly = () => {
-    const staerkeId = pickRandom(eligibleStaerken)?.id
+    // INT-000030: nur Stärken anbieten, deren charaktersweite Obergrenze noch
+    // nicht erreicht ist (z. B. beim erneuten Öffnen der Kindheit).
+    const nochWaehlbar = eligibleStaerken.filter((s) =>
+      istStaerkeNochWaehlbar(s, staerken, staerkenAvailable, characterWeiteZahl(s.id)),
+    )
+    const staerkeId = pickRandom(nochWaehlbar)?.id
     if (!staerkeId) return
     const skillIds = [...talents, ...weapons].map((s) => s.id)
     const next = distributePoints(
@@ -313,8 +328,14 @@ export default function KulturStep({ onValid }: KulturStepProps) {
             // 1-Punkt-Budget eine Auswahl erlauben. Alle Karten tragen denselben
             // sichtbaren Namen; „Flink II" bleibt die Ergebnisdarstellung.
             const ausgewaehlt = countOf(s.id)
-            const karten = anzahlStaerkenKarten(s, staerken, staerkenAvailable)
-            const kannHinzufuegen = istStaerkeNochWaehlbar(s, staerken, staerkenAvailable)
+            // INT-000030: `ausgewaehlt` bleibt schrittbezogen (die hier
+            // abwählbaren Karten); Angebot und Zähler folgen der charakters-
+            // weiten Obergrenze.
+            const characterWeit = characterWeiteZahl(s.id)
+            const karten = anzahlStaerkenKarten(s, staerken, staerkenAvailable, characterWeit)
+            const kannHinzufuegen = istStaerkeNochWaehlbar(
+              s, staerken, staerkenAvailable, characterWeit,
+            )
             return Array.from({ length: karten }, (_, index) => {
               const isSelected = index < ausgewaehlt
               const isDisabled = !isSelected && !kannHinzufuegen
@@ -335,7 +356,7 @@ export default function KulturStep({ onValid }: KulturStepProps) {
                     <span style={styles.staerkeCost}>{s.kosten} Punkt{s.kosten > 1 ? 'e' : ''}</span>
                   </div>
                   {s.mehrfach && (
-                    <span style={styles.staerkeCount}>Auswahl {ausgewaehlt} / {maxOf(s)}</span>
+                    <span style={styles.staerkeCount}>Auswahl {characterWeit} / {maxOf(s)}</span>
                   )}
                   <span style={styles.staerkeDesc}>{s.desc}</span>
                 </button>
