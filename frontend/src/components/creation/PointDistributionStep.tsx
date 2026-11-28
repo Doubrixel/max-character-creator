@@ -312,13 +312,10 @@ export default function PointDistributionStep({
     // ihrer Obergrenze mehrfach in die Auswahlliste aufnehmen, damit auch ein
     // Budget, das nur durch Wiederholungen exakt aufgeht, gefüllt werden kann.
     const staerkenKandidaten = eligibleStaerken.flatMap((s) => {
-      if (!s.mehrfach && countOf(s.id) > 0) return []
-      // INT-000030: bei mehrfach wählbaren Stärken zählt die charaktersweite
-      // Auswahlzahl, damit der Zufallsmodus keine Obergrenze überschreitet,
-      // die in einem früheren Schritt bereits erreicht wurde.
-      const verbleibend = s.mehrfach
-        ? maxOf(s) - characterWeiteZahl(s.id)
-        : 1
+      // INT-000030/INT-000031: Die charaktersweite Auswahlzahl gilt für alle
+      // Stärken – auch für nicht mehrfach wählbare. Eine Auswahl in einem
+      // früheren Schritt blockiert damit den Zufallsmodus in diesem Schritt.
+      const verbleibend = maxOf(s) - characterWeiteZahl(s.id)
       return Array.from({ length: Math.max(0, verbleibend) }, () => ({
         id: s.id, kosten: s.kosten,
       }))
