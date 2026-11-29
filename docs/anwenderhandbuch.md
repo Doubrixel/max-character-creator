@@ -15,6 +15,7 @@ Inhalt:
 - Kosten und Punktbudget bei mehrfach gewählten Stärken in der Creation (INT-000027 / SF-000014)
 - 1 Punkt für Stärken in „5. Kindheit" (INT-000028 / SF-000014)
 - Charakterweite Obergrenze über alle Creation-Schritte (INT-000030 / SF-000014)
+- Nicht mehrfach wählbare Stärken nur einmal pro Charakter (INT-000031 / SF-000014)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -774,6 +775,8 @@ andere. Der vorherige Text „Stärken gewählt" gibt es in diesem Schritt nicht
 
 Anwenderhandbuch für die Charaktererstellung (Stand: 28.11.2026). Die **maximale Auswahl-Obergrenze** einer mehrfach wählbaren Stärke ist ein **globales Limit für den ganzen Charakter**, kein Limit je Schritt. Was Sie in einem Schritt gewählt haben, zählt in allen späteren Schritten mit. Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
+Hinweis: Seit INT-000031 gilt die charaktersweite Zählung auch für Stärken **ohne** „mehrfach wählbar": Diese sind pro Charakter nur einmal wählbar und werden in Folge-Schritten nicht mehr angeboten (siehe Abschnitt „Nicht mehrfach wählbare Stärken nur einmal pro Charakter" unten). Die hier beschriebene Obergrenze für mehrfach wählbare Stärken bleibt unverändert.
+
 ### Worum es geht
 
 Eine mehrfach wählbare Stärke (z. B. „Flink", Kosten 1, Obergrenze 2) bleibt nur so lange auswählbar, wie die charaktersweite Auswahlzahl unter der Obergrenze liegt. Haben Sie die Obergrenze — etwa in „6. Ausbildung" — erreicht, wird „Flink" in „8. Hobbybedarf" nicht mehr als auswählbare Karte angeboten, **auch wenn dort noch Stärken-Punkte übrig sind**. Die Karte kann dann nur noch als deaktivierte Karte sichtbar sein; anklicken lässt sie sich nicht. Das Punktbudget jedes Schritts (1/2/3 Punkte) gilt weiterhin zusätzlich.
@@ -814,7 +817,99 @@ Eine mehrfach wählbare Stärke (z. B. „Flink", Kosten 1, Obergrenze 2) bleibt
 
 ### Grenzen
 
-- Die charaktersweite Zählung betrifft mehrfach wählbare **Stärken** in den Creation-Schritten („5. Kindheit", „6. Ausbildung", „8. Hobbybedarf" sowie über die Kultur gewährte Stärken). Nicht mehrfach wählbare Stärken behalten ihr bisheriges Verhalten.
+- Die charaktersweite Zählung betrifft mehrfach wählbare **Stärken** in den Creation-Schritten („5. Kindheit", „6. Ausbildung", „8. Hobbybedarf" sowie über die Kultur gewährte Stärken) mit ihrer jeweiligen Obergrenze. Nicht mehrfach wählbare Stärken sind seit INT-000031 ebenfalls charaktersweit auf eine Auswahl begrenzt (siehe Abschnitt „Nicht mehrfach wählbare Stärken nur einmal pro Charakter" unten).
 - Für **Meisterschaften** in „9. Meisterschaften" galt die characterweite Obergrenze bereits; sie bleibt unverändert.
 - Das Punktbudget je Schritt (1/2/3 Punkte), der Kostenabzug, die römische Zählung, die summierten Boni und Chronik-Käufe bleiben unverändert.
 - Bereits fertig erstellte Charaktere werden nicht nachträglich verändert.
+
+---
+
+## Nicht mehrfach wählbare Stärken nur einmal pro Charakter (INT-000031 / SF-000014)
+
+Anwenderhandbuch für die Charaktererstellung (Stand: 29.11.2026). Eine Stärke,
+bei der in der Bibliothek die Checkbox **„mehrfach wählbar"** nicht gesetzt ist,
+können Sie für Ihren Charakter **nur ein einziges Mal** wählen. Haben Sie sie in
+einem Schritt gewählt, wird sie in allen späteren Schritten mit Stärkenwahl nicht
+mehr als anklickbare Karte angeboten — auch wenn dort noch Punkte übrig sind.
+Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Schon innerhalb eines Schritts war eine nicht mehrfach wählbare Stärke nach der
+Auswahl nicht erneut anklickbar. Seit INT-000031 gilt das **für den ganzen
+Charakter**: Eine Auswahl in „5. Kindheit" sperrt dieselbe Stärke auch in
+„6. Ausbildung" und „8. Hobbybedarf" — und umgekehrt eine Auswahl in
+„6. Ausbildung" in „8. Hobbybedarf". Die Karte bleibt höchstens als deaktivierte
+Karte sichtbar; ein Klick hat keine Wirkung. Wichtig: Das Punktbudget der
+Schritte (1/2/3 Punkte), der Kostenabzug und die Zähler ändern sich dadurch nicht.
+
+### Voraussetzungen
+
+- Sie führen einen Erstellvorgang durch die Schritte **„5. Kindheit"**,
+  **„6. Ausbildung"** und **„8. Hobbybedarf"**; die Zähler **„Stärken Punkte:"**
+  bzw. **„Stärken-Punkte:"** sind sichtbar.
+- In **Bibliothek → Stärken** ist mindestens eine Stärke ohne „mehrfach
+  wählbar" mit einem Kostenwert angelegt (Beispiel: **„Zäh"**, 1 Punkt).
+
+### Schritt für Schritt: einmal wählen und gesperrt finden
+
+1. Wählen Sie in **„5. Kindheit"** die Stärke **„Zäh"** (Kosten 1). Der Zähler
+   **„Stärken Punkte: 1"** sinkt auf **0**; die Karte ist als gewählt markiert.
+2. Klicken Sie auf **„Weiter"** und durchlaufen Sie die Zwischenschritte bis
+   **„6. Ausbildung"**. Dort stehen z. B. „Stärken-Punkte: 2" und weitere
+   Stärken zur Auswahl.
+3. Suchen Sie nach „Zäh": Die Karte ist **nicht anklickbar** (deaktiviert) bzw.
+   wird nicht mehr angeboten. Ein Klick wird nicht angenommen, der Zähler
+   bleibt bei 2. Eine zweite Auswahl entsteht nicht.
+4. In **„8. Hobbybedarf"** („Stärken-Punkte: 3") ist „Zäh" ebenfalls gesperrt —
+   trotz verfügbarer Punkte.
+5. Hätten Sie „Zäh" zuerst in „6. Ausbildung" gewählt, wäre sie in
+   „8. Hobbybedarf" nicht mehr auswählbar.
+6. Möchten Sie die Auswahl zurücknehmen, klicken Sie die gewählte Karte in dem
+   Schritt erneut an, in dem Sie sie gewählt haben (Toggle). Der Punkt wird
+   erstattet und die Stärke ist in späteren oder erneut geöffneten Schritten
+   wieder auswählbar, sofern das Punktbudget reicht. Es bleibt weiterhin genau
+   eine Auswahl.
+
+### Erwartete Rückmeldungen
+
+- Nach der Auswahl zeigt der Zähler des Ursprungsschritts den um den Preis
+  verringerten Wert.
+- In Folge-Schritten bleibt der Zähler unverändert (z. B. 2 bzw. 3), obwohl die
+  Stärke nicht mehr auswählbar ist; eine Fehlermeldung erscheint nicht.
+- Es gibt genau **eine** Auswahl der Stärke — auch nach erneutem Öffnen eines
+  früheren Schritts.
+- Nach dem Abwählen ist die Karte wieder aktivierbar und der Zähler um den
+  regulären Preis höher.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Die Stärke fehlt oder ist deaktiviert, obwohl Punkte übrig sind | Sie wurde bereits in einem anderen Creation-Schritt gewählt und ist charaktersweit gesperrt. Klicken Sie die gewählte Karte im Ursprungsschritt erneut an, um sie freizugeben. |
+| Ein Klick auf die Karte wird nicht angenommen | Die Stärke ist nicht mehrfach wählbar und bereits einmal ausgewählt, oder das Punktbudget des Schritts ist aufgebraucht. |
+| Ich möchte die Stärke in einem späteren Schritt erneut wählen | Das ist nicht möglich; wählen Sie eine andere Stärke oder heben Sie die bestehende Auswahl auf. |
+| Der Zähler ist nach dem Abwählen noch 0 | Klicken Sie die betreffende gewählte Karte erneut an; pro Klick wird genau eine Auswahl abgewählt und ein Punkt erstattet. |
+
+### Speicherung
+
+- Die Auswahl wird im jeweiligen Creation-Schritt gespeichert und mit
+  **„Charakter fertigstellen"** in den Charakter übernommen. Es gibt keinen
+  gesonderten Sperr-Eintrag; die Sperre wird bei jedem Öffnen aus den Auswahlen
+  aller Schritte neu bestimmt.
+- Bereits fertig erstellte Charaktere werden nicht nachträglich verändert.
+
+### Grenzen
+
+- Die charaktersweite Einmal-Regel gilt für **nicht mehrfach wählbare** Stärken
+  in den Creation-Schritten („5. Kindheit", „6. Ausbildung", „8. Hobbybedarf"
+  sowie über die Kultur gewährte Stärken).
+- Stärken mit aktivierter Checkbox **„mehrfach wählbar"** behalten ihre
+  Obergrenze, die über alle Schritte gemeinsam zählt (INT-000030) — siehe
+  Abschnitt „Charakterweite Obergrenze über alle Creation-Schritte".
+- Für **Meisterschaften** in „9. Meisterschaften" und für Chronik-XP-Käufe
+  bleibt das bisherige Verhalten unverändert.
+- Punktbudget (1/2/3 Punkte), Kostenabzug, römische Zählung („Flink II"),
+  summierte passive Boni und das Toggle-Muster mit identischen Karten bleiben
+  unverändert. Passive Boni werden weiterhin numerisch auf die Attributwerte
+  angerechnet; eine Textanzeige wie „GES +2" gibt es nicht.

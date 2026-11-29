@@ -21,6 +21,10 @@
   multi-selectable strengths (INT-000030): the configured limit applies across
   all creation steps, so a strength maxed in one step is no longer offered in
   later steps even with budget left, while each step's point budget still applies.
+  It also covers the character-wide lock for non-multi-selectable strengths
+  (INT-000031): such a strength is selectable only once per character and is no
+  longer offered in later creation steps even with budget left, while toggling
+  it off in its origin step frees it again.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -34,7 +38,9 @@
   strength („Stärken Punkte:"). It also explains that this selection limit is
   character-wide across creation steps (INT-000030): a strength chosen or maxed
   in one step counts in later ones, is no longer selectable there, and toggling
-  a selection frees it again.
+  a selection frees it again. It also explains that strengths without
+  „mehrfach wählbar" are limited to one selection per character and are no
+  longer offered in later creation steps (INT-000031).
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
