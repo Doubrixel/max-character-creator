@@ -16,6 +16,7 @@ Inhalt:
 - 1 Punkt für Stärken in „5. Kindheit" (INT-000028 / SF-000014)
 - Charakterweite Obergrenze über alle Creation-Schritte (INT-000030 / SF-000014)
 - Nicht mehrfach wählbare Stärken nur einmal pro Charakter (INT-000031 / SF-000014)
+- Bonus-Felder direkt hinter dem Kürzel anordnen (INT-000032 / SF-000014)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -321,6 +322,11 @@ müssen den Bonus nicht selbst im Charakterbogen eintragen.
    Bonus, negative Werte wirken als Malus.
 5. Klicken Sie auf **„Erstellen"** bzw. **„Speichern"**. Öffnen Sie den Eintrag
    erneut mit **„Bearbeiten"**, stehen Aktivierung und Werte wieder im Formular.
+
+Hinweis: Seit INT-000032 steht jedes Textfeld direkt hinter seinem Kürzel, mit
+einer größeren Lücke zum nächsten Paar (siehe Abschnitt „Bonus-Felder direkt
+hinter dem Kürzel anordnen" unten). Die Kürzel, die Werte und die Bedienung
+bleiben unverändert.
 
 ### Bonus bei der Charaktererstellung erhalten
 
@@ -913,3 +919,94 @@ Schritte (1/2/3 Punkte), der Kostenabzug und die Zähler ändern sich dadurch ni
   summierte passive Boni und das Toggle-Muster mit identischen Karten bleiben
   unverändert. Passive Boni werden weiterhin numerisch auf die Attributwerte
   angerechnet; eine Textanzeige wie „GES +2" gibt es nicht.
+
+---
+
+## Bonus-Felder direkt hinter dem Kürzel anordnen (INT-000032 / SF-000014)
+
+Anwenderhandbuch für die Bibliothek (Stand: 29.11.2026). Beim Erstellen und
+Bearbeiten einer Stärke — und ebenso einer Meisterschaft — steht im Fenster
+**„Passive Boni"** jedes Eingabefeld direkt hinter dem Kürzel, zu dem es gehört.
+Zwischen zwei Paaren ist der Abstand deutlich größer. Die Kürzel, die Werte und
+die Bedienung der Boni bleiben unverändert. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Früher stand zwischen einem Kürzel und seinem Textfeld eine große Lücke, sodass
+nicht sofort erkennbar war, welches Feld zu welchem Kürzel gehört. Jetzt gilt
+durchgehend das Muster **„Kürzel, Textfeld, große Lücke, nächstes Kürzel"**:
+Das Textfeld steht unmittelbar rechts neben seinem Kürzel, und erst nach dem
+Paar folgt der größere Abstand zum nächsten Kürzel. Betroffen sind alle 20
+Kürzel und beide Formulare (Stärken und Meisterschaften), die dasselbe Fenster
+verwenden.
+
+### Voraussetzungen
+
+- Sie erreichen in der Seitenleiste **„Bibliothek"** die Unterreiter
+  **„Stärken"** und **„Meisterschaften"**.
+- Sie öffnen **„+ Neu"** oder wählen eine Karte und klicken auf
+  **„Bearbeiten"**.
+- Die Checkbox **„Passiver Bonus"** ist aktiviert; nur dann ist das Fenster
+  **„Passive Boni"** sichtbar.
+
+### So erkennen Sie die Zuordnung
+
+1. Aktivieren Sie im Formular die Checkbox **„Passiver Bonus"**. Unten klappt
+   das Fenster **„Passive Boni"** auf.
+2. Lesen Sie die Kürzel in der bekannten Reihenfolge: **MUT, KLU, INT, CHA,
+   HIN, MYS, FF, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES**.
+3. Jedes Kürzel hat **direkt rechts daneben sein eigenes Textfeld**, z. B.
+   „MUT [ 2 ]". Der Abstand zum nächsten Paar („KLU …") ist deutlich größer.
+4. Tragen Sie den Bonus in das Textfeld hinter dem gewünschten Kürzel ein,
+   z. B. **2** bei MUT. Nur ganze Zahlen sind möglich; ein leeres Feld oder 0
+   bedeutet keinen Bonus, negative Werte wirken als Malus.
+5. Klicken Sie auf **„Erstellen"** bzw. **„Speichern"** und öffnen Sie den
+   Eintrag mit **„Bearbeiten"** erneut: Aktivierung und Werte stehen wieder an
+   derselben Stelle.
+
+### Erwartete Rückmeldungen
+
+- Das Bonusfenster erscheint nur bei aktivierter Checkbox „Passiver Bonus";
+  ohne Haken ist es nicht sichtbar.
+- Alle 20 Paare sind gleich aufgebaut: Kürzel, zugehöriges Textfeld, größere
+  Lücke, nächstes Kürzel. Es gibt keine zusätzliche unbenannte Feld-Kombination
+  und kein Textfeld ohne Kürzel.
+- Die Kürzel und ihre zugänglichen Namen sind unverändert; Screenreader lesen
+  jedes Paar als eine Gruppe, die nach dem Kürzel benannt ist und genau ein
+  Textfeld enthält.
+- Ein eingetragener Wert bleibt genau in dem Feld, in das Sie ihn getippt
+  haben — ein benachbartes Kürzel erhält ihn nicht. Beim erneuten Öffnen
+  erscheinen dieselben Werte.
+- Die Konfiguration „mehrfach wählbar"/„maximale Auswahl-Obergrenze", das
+  Speichern und die Bonuswirkung in Erstellung und Chronik verhalten sich wie
+  zuvor.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Das Textfeld scheint zum falschen Kürzel zu gehören | Lesen Sie das Kürzel direkt links neben dem Feld; genau dieses Kürzel gehört zum Wert. Der größere Abstand steht erst nach dem Paar. |
+| Das Bonusfenster fehlt | Aktivieren Sie die Checkbox „Passiver Bonus". Ohne Haken werden keine Felder angezeigt und keine Boni gespeichert. |
+| Der Bonus wirkt nicht im Charakter | Prüfen Sie, ob „Passiver Bonus" aktiv ist und hinter dem Kürzel eine ganze Zahl steht; nur aktive Einträge mit Werten wirken. |
+| Die Obergrenze wird nicht übernommen | „mehrfach wählbar" muss aktiv sein; die Obergrenze muss eine positive ganze Zahl sein (z. B. 3). Andernfalls erscheint „Maximale Auswahl-Obergrenze: bitte eine positive ganze Zahl eingeben (z. B. 3)." |
+
+### Speicherung
+
+- Die Anordnung betrifft nur die Darstellung im Formular. Gespeichert werden
+  wie zuvor Kürzel → ganze Zahl im Bibliothekseintrag.
+- Beim „Bearbeiten" werden Aktivierung und Werte in denselben Feldern
+  wiederhergestellt; bereits fertig erstellte Charaktere ändern sich nicht.
+
+### Grenzen
+
+- Die Anordnung ist eine rein visuelle bzw. strukturelle Änderung des
+  Bonusfensters: Sie fügt keine neuen Felder, Kürzel oder Pflichtangaben
+  hinzu und ändert keine Werte.
+- Die genaue Größe der „großen Lücke" ist Gestaltungsentscheidung; maßgeblich
+  ist, dass das Textfeld direkt hinter dem Kürzel steht und die Paare
+  voneinander getrennt sind.
+- Die Anordnung gilt für alle 20 Paare und für Stärken wie für Meisterschaften,
+  weil beide dasselbe Fenster verwenden.
+- Eingabe, Speichern, Laden, mehrfach wählbare Konfiguration und die
+  Anrechnung der Boni in Creation und Chronik bleiben unverändert.
