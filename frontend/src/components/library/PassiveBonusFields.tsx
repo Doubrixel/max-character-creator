@@ -60,7 +60,10 @@ function IntegerField({
   }
 
   return (
-    <div style={styles.statRow}>
+    // INT-000032: Jedes Kürzel-Feld-Paar ist eine eigene benannte Gruppe.
+    // Der zugängliche Name der Gruppe ist das Kürzel; die Gruppe enthält
+    // genau ein Textfeld (dessen zugänglicher Name ebenfalls das Kürzel ist).
+    <div role="group" aria-label={label} style={styles.statRow}>
       <label htmlFor={id} style={styles.statLabel}>{label}</label>
       <input
         id={id}
@@ -160,9 +163,14 @@ const styles: Record<string, React.CSSProperties> = {
     color: 'var(--text-secondary)',
   },
   grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-    gap: 8,
+    // INT-000032: Paare nebeneinander legen. Der Abstand *zwischen* den
+    // Paaren (columnGap) ist deutlich größer als der Abstand *innerhalb*
+    // eines Paars (statRow.gap) → „Kürzel, Textfeld, große Lücke, nächstes
+    // Kürzel“ statt „Kürzel, große Lücke, Textfeld“.
+    display: 'flex',
+    flexWrap: 'wrap',
+    columnGap: 24,
+    rowGap: 10,
   },
   statRow: {
     display: 'flex',
@@ -170,9 +178,11 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 8,
   },
   statLabel: {
-    flex: 1,
+    // Kein flex:1 mehr: das Label soll nur so breit wie sein Kürzel sein,
+    // damit das Textfeld unmittelbar dahinter steht.
     fontSize: 13,
     color: 'var(--text-primary)',
+    whiteSpace: 'nowrap',
   },
   statInput: {
     width: 80,
