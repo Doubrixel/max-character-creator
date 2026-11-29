@@ -18,6 +18,7 @@ Inhalt:
 - 1-Punkt-Budget für Stärken in „5. Kindheit" (INT-000028 / SF-000014)
 - Charakterweite, über alle Creation-Schritte kumulierte Auswahl-Obergrenze für mehrfach wählbare Stärken (INT-000030 / SF-000014)
 - Charakterweite Sperre nicht mehrfach wählbare Stärken: nur einmal pro Charakter, in Folge-Schritten nicht mehr angeboten (INT-000031 / SF-000014)
+- Anordnung der Bonus-Eingabefelder im Passiv-Bonus-Editor (INT-000032 / SF-000014)
 
 ---
 
@@ -501,6 +502,12 @@ INT-000020 auf; die Bonilogik selbst ist unverändert. Anwendersicht:
 
 Nicht im Umfang: neue oder geänderte Kürzel, Änderungen an Eingabe, Speicherung
 oder Anrechnung der Boni sowie Änderungen an Anzeigen außerhalb der Bonus-Ansicht.
+
+**Stand INT-000032 (29.11.2026):** Die Anordnung der Paare im Passiv-Bonus-Editor
+wurde geändert (Textfeld direkt hinter dem zugehörigen Kürzel, größere Lücke
+zwischen den Paaren). Die zugänglichen Namen bleiben die Kürzel; jedes Paar ist
+zusätzlich eine eigene benannte Gruppe. Siehe Abschnitt „Anordnung der
+Bonus-Eingabefelder im Passiv-Bonus-Editor (INT-000032)" am Ende dieses Dokuments.
 
 ### Zweck und Geltungsbereich
 
@@ -1120,3 +1127,83 @@ nicht mehrfach wählbare Stärken an.
 - `backend/src/mehrfach/mehrfach-auswahl.test.ts` (in `backend/package.json` registriert): neue INT-000031-Tests zur charaktersweiten Sperre nicht mehrfach wählbare Stärken, zur Freigabe nach Toggle, zu Budget/Kosten/Zähler sowie zur Rückwärtskompatibilität ohne charaktersweiten Zähler; mehrfach wählbare Stärken bleiben unverändert.
 - Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend` und `npm run build --workspace=frontend` — grün (98/98 automatisierte Tests).
 - Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt über MCC-031-01 bis -06 (Sperre in Folge-Schritten, umgekehrte Reihenfolge, Toggle-Freigabe, Budgets/Zähler, Negativfall trotz verfügbarem Budget, unveränderte „Flink II"-Darstellung mit numerischer Bonus-Anrechnung) — am 29.11.2026 auf QA-Commit `046b563` alle bestanden.
+
+---
+
+## Anordnung der Bonus-Eingabefelder im Passiv-Bonus-Editor (INT-000032 / SF-000014)
+
+Ziel-Ticket INT-000032 (SF-000014): Im Bibliotheksformular von Stärken/Vorteilen
+und Meisterschaften steht im Fenster für passive Boni jedes Wert-Textfeld
+unmittelbar hinter dem zugehörigen Kürzel; zwischen den Paaren bleibt eine
+größere Lücke („Kürzel, Textfeld, große Lücke, nächstes Kürzel" statt
+„Kürzel, große Lücke, Textfeld"). Stand: 29.11.2026. Dokumentiert ist
+ausschließlich das implementierte und QA-geprüfte Verhalten (PR #33, Review ohne
+Findings, gemergt 29.11.2026; automatisierte Tests grün, Typecheck und Build
+erfolgreich; manuelle QA MCC-032-01 bis -08 bestanden). Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: neue oder geänderte Kürzel, Änderungen an Beschriftung,
+Eingabe, Speicherung, Validierung oder Anrechnung der Boni sowie Änderungen an
+Creation-, Chronik- oder Mehrfachauswahl-Logik (INT-000023 bis INT-000031).
+Die exakte CSS-Ausprägung der „großen Lücke" ist Gestaltungsentscheidung und
+nicht verbindliche Abnahmegröße.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Stärken/Vorteile | Bibliothek → Stärken, Erstellen und Bearbeiten: Im Abschnitt „Passive Boni" steht jedes Textfeld direkt hinter dem Label seines Kürzels. |
+| Meisterschaften | Bibliothek → Meisterschaften nutzt dieselbe Komponente und zeigt dieselbe Anordnung. |
+| Paare | Alle 20 Kürzel-Feld-Paare sind konsistent aufgebaut: MUT, KLU, INT, CHA, HIN, MYS, FF, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES — in dieser Lesereihenfolge. |
+| Struktur | Innerhalb der Gruppe „Passive Boni" ist jedes Paar eine eigene benannte Gruppe (zugänglicher Name = Kürzel) mit genau einem Textfeld (zugänglicher Name = Kürzel). |
+| Unverändert | Zugängliche Namen der Felder, Kürzel→Wert-Zuordnung, Konfiguration „mehrfach wählbar"/„maximale Auswahl-Obergrenze", Speichern/Laden der Boni und Bonusauswertung in Creation/Chronik. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/library/PassiveBonusFields.tsx` | Geteilte Komponente für Stärken und Meisterschaften. Checkbox „Passiver Bonus" blendet die Gruppe „Passive Boni" ein; `STATS` liefert die 20 Kürzel in fester Reihenfolge; `IntegerField` rendert je Paar. |
+| `IntegerField` (in derselben Datei) | Neu: `<div role="group" aria-label={label}>` je Paar mit genau einem `<input>`; `<label htmlFor>` und `aria-label` des Eingabefelds bleiben das Kürzel. Der Entwurfszustand „-" bleibt erhalten. |
+| Styles in `PassiveBonusFields.tsx` | `grid`: `display:flex`, `flexWrap:wrap`, `columnGap:24`, `rowGap:10` — Abstand zwischen den Paaren. `statRow`: `gap:8` — Abstand zwischen Kürzel und Textfeld. `statLabel` ohne `flex:1`, `whiteSpace:nowrap`; `statInput` `width:80`. |
+| `shared/src/passiveBonus.ts` | Unverändert: `passiveStatFieldLabel()` liefert weiterhin den Stat-Key als Bezeichnung; Lese-/Anwendungslogik der Boni bleibt dieselbe. |
+| `frontend/src/components/library/StrengthsView.tsx`, `MasteriesView.tsx` | Unverändert; sie verwenden die geteilte Komponente und damit die neue Anordnung in beiden Ansichten. |
+
+### Datenfluss
+
+1. Beim Aktivieren von „Passiver Bonus" rendert `PassiveBonusFields` die Gruppe „Passive Boni" (`role="group"`, `aria-label="Passive Boni"`) und darin die 20 `IntegerField`-Paare in der Reihenfolge der `STATS`-Liste.
+2. Je Paar erzeugt `IntegerField` eine benannte Gruppe mit dem Kürzel als zugänglichem Namen; das enthaltene Textfeld trägt denselben zugänglichen Namen. Der neue Gruppenrahmen ist rein strukturell und visuell; er speichert nichts.
+3. Die Eingabe läuft unverändert über `setValue(stat.key, …)` in das `werte`-Objekt; gespeichert wird Stat-Key → ganze Zahl. Die Anordnung verändert weder Schlüssel noch Wert.
+4. Beim „Bearbeiten" lädt `readPassiveBonusConfig` Aktivierung und Werte wie zuvor; die Paar-Gruppen und ihre Lesereihenfolge sind im Erstellungs- und Bearbeitungsformular identisch (MCC-032-01/-02/-03).
+5. Die Bonusauswertung in Creation und Chronik verwendet weiterhin `collectPassiveBonuses`/`applyPassiveBonuses` aus `shared/src/passiveBonus.ts`; die Layout-Änderung hat keinen Einfluss auf die zusammengefassten Boni (MCC-032-05).
+
+### Validierung
+
+- Die Anordnung ändert keine Validierung: `isIntegerInput`, `sanitizeIntegerInput`, `readPassiveBonusConfig` und `validateMehrfachConfig` bleiben unverändert (Nur-Ganzzahl-Eingabe, Whitelist bekannter Stat-Keys, positive ganze Zahl für die Obergrenze).
+- Der Strukturvertrag ist baum-verifizierbar: genau 20 Untergruppen je Kürzel mit genau einem Textfeld; zugängliche Namen und Lesereihenfolge bleiben erhalten (PO-Klärung 29.11.2026). Es gibt keine unbenannte zusätzliche Kürzel-Feld-Kombination.
+- Die Checkbox „Passiver Bonus" ist weiterhin die Bedingung für das Bonusfenster: ohne Haken ist die Gruppe samt Feldern nicht im Accessibility Tree (MCC-032-06).
+
+### Fehlerverhalten
+
+- Keine vertauschte Zuordnung: Wird ein Wert in das Textfeld eines Kürzels eingetragen, steht genau dort der Wert und in keinem Nachbarfeld — auch in der Bearbeitung (MCC-032-08). Die Eins-zu-eins-Zuordnung von benannter Gruppe und Textfeld bleibt erhalten.
+- Defekte oder unlesbare Bonus-Configs werden wie zuvor tolerant als „kein Bonus" behandelt; die Anzeige bleibt eingabebereit, ohne Fehlermeldung durch das Layout.
+- Die Validierung der „maximalen Auswahl-Obergrenze" ist unverändert: Bei `0` oder `2a` erscheint weiterhin der Alert „Maximale Auswahl-Obergrenze: bitte eine positive ganze Zahl eingeben (z. B. 3)." und nichts wird gespeichert (MCC-032-07).
+- Die Konfiguration „mehrfach wählbar" erscheint unverändert erst nach Aktivierung der Checkbox; das Bonusfenster zeigt dieselben 20 Paar-Gruppen (MCC-032-05).
+
+### Persistenz
+
+- Keine Änderung: Boni liegen weiter im `config`-JSON von `masteries`/`strengths` als Stat-Key → ganze Zahl; die Struktur der benannten Gruppen ist eine reine Darstellungs- und Zugänglichkeitsmaßnahme und wird nicht gespeichert.
+- Die gespeicherten Werte werden beim „Bearbeiten" in denselben Feldern wiederhergestellt (MCC-032-02/-03); bereits fertig erstellte Charaktere werden nicht verändert.
+- Keine neuen Datenbankspalten, keine Migration, keine Änderung an `character_steps.delta`.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Bibliotheks- und Charakterrouten bleiben unverändert.
+- Die Anordnung verwendet ausschließlich fest definierte Kürzel ohne externe Daten; es gibt keine clientseitige Möglichkeit, Bonuswerte oder abgeleitete Werte direkt zu setzen.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- Das Frontend besitzt keine Unit-Test-Infrastruktur. Die UI-Abnahme erfolgt über die a11y-basierten Testfälle MCC-032-01 bis -08 (Strukturvertrag im Accessibility Tree beim Erstellen und Bearbeiten von Stärken, gleiche Struktur im Meisterschafts-Formular, unveränderte Werte-Zuordnung, Checkbox-Sichtbarkeit, unveränderte Obergrenzen-Validierung und „mehrfach wählbar"-Konfiguration) — am 29.11.2026 auf QA-Commit `c1929c43` alle bestanden.
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend` und `npm run build --workspace=frontend` — grün (automatisierte Tests seit 29.11.2026 06:27 UTC; PR #33 ohne Review-Findings gemergt 29.11.2026 06:29 UTC).
+- Der Arbeitsauftrag verlangt, dass die früheren Fälle MCC-001 bis -010, MCC-027-01 bis -11, MCC-028-01 bis -08, MCC-029-01 bis -10, MCC-030-01 bis -05 und MCC-031-01 bis -06 grün bleiben; Review und QA dieses Tickets meldeten keine Regression.

@@ -24,7 +24,11 @@
   It also covers the character-wide lock for non-multi-selectable strengths
   (INT-000031): such a strength is selectable only once per character and is no
   longer offered in later creation steps even with budget left, while toggling
-  it off in its origin step frees it again.
+  it off in its origin step frees it again. It also covers the passive-bonus
+  editor layout (INT-000032): each abbreviation/text-field pair is a named
+  accessibility group with the input directly behind its abbreviation and a
+  larger gap between pairs, in both strengths and masteries; labels, values,
+  validation and storage are unchanged.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -40,7 +44,11 @@
   in one step counts in later ones, is no longer selectable there, and toggling
   a selection frees it again. It also explains that strengths without
   „mehrfach wählbar" are limited to one selection per character and are no
-  longer offered in later creation steps (INT-000031).
+  longer offered in later creation steps (INT-000031). It also explains the
+   passive-bonus editor layout (INT-000032): in the library each abbreviation
+   has its input field directly behind it, with a larger gap to the next pair,
+   when creating or editing strengths and masteries; entering, saving and
+   reloading bonuses stay the same.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
