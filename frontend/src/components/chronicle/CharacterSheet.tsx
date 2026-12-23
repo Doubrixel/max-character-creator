@@ -4,6 +4,13 @@ import remarkGfm from 'remark-gfm'
 import { useAppContext } from '../../context/AppContext'
 import XpPanel from './XpPanel'
 import { readMehrfachConfig, zaehleAuswahlen, displayNameWithCount } from '@mcc/shared'
+import {
+  attributeModifier,
+  ATTRIBUTE_FULL_NAMES,
+  formatAttributeModifier,
+  normalizeAttributeKey,
+  type AttributeKey,
+} from '@mcc/shared'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -26,12 +33,8 @@ const SKILL_NAMES: Record<string, string> = {
   distanz: 'Distanz', schild: 'Schild', elementar: 'Elementarmagie', heilung: 'Heilungsmagie',
 }
 
-const ATTRIBUTE_NAMES: Record<string, string> = {
-  MUT: 'Mut', KLU: 'Klugheit', INT: 'Intuition', CHA: 'Charisma',
-  HIN: 'Hinterhalt', MYS: 'Mystik',
-  FF: 'Fingerfertigkeit', GEW: 'Gewandheit', KON: 'Konstitution',
-  KRA: 'Körperkraft',
-}
+// INT-000087: Attribut-Kürzel und Vollnamen kommen zentral aus @mcc/shared
+// (10-Attribute-Schema); Altkürzel wie FF werden beim Lesen auf FIN normiert.
 
 export default function CharacterSheet({ characterId, onDelete }: CharacterSheetProps) {
   const { reportApiError } = useAppContext()
@@ -180,6 +183,12 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
 
   const skills = (state.skills ?? {}) as Record<string, number>
   const attribute = (state.attribute ?? {}) as Record<string, number>
+  // INT-000087: Altkürzel von Altbeständen (z. B. FF für Fingerfertigkeit)
+  // beim Lesen auf das kanonische 10-Attribute-Schema normieren.
+  const normalizedAttribute: Record<string, number> = {}
+  for (const [key, val] of Object.entries(attribute)) {
+    normalizedAttribute[normalizeAttributeKey(key)] = val
+  }
   const derived = (state.derived ?? {}) as Record<string, number>
   const staerken = (state.staerken ?? []) as string[]
   const resources = (state.ressourcen ?? {}) as Record<string, number>
@@ -378,13 +387,17 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           </div>
         )}
 
-        {Object.keys(attribute).length > 0 && (
+        {Object.keys(normalizedAttribute).length > 0 && (
           <Section title="Attribute">
             <div style={styles.attrGrid}>
-              {Object.entries(attribute).map(([key, val]) => (
+              {/* INT-000087: Wert und Modifikator stehen appweit im
+                  einheitlichen Format „12 (+1)" gemeinsam sichtbar. */}
+              {Object.entries(normalizedAttribute).map(([key, val]) => (
                 <div key={key} style={styles.attrItem}>
-                  <span style={styles.attrName}>{ATTRIBUTE_NAMES[key] ?? key}</span>
-                  <span style={styles.attrValue}>{val}</span>
+                  <span style={styles.attrName}>{ATTRIBUTE_FULL_NAMES[key as AttributeKey] ?? key}</span>
+                  <span style={styles.attrValue}>
+                    {val} ({formatAttributeModifier(attributeModifier(val))})
+                  </span>
                 </div>
               ))}
             </div>

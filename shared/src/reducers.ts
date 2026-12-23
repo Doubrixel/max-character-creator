@@ -1,5 +1,5 @@
 import { parseChoiceKey, GENERIC_SKILL_NAMES } from './herkunft'
-import { attributeModifier } from './attributes'
+import { attributeModifier, normalizeAttributeKey } from './attributes'
 import { gewaehrteStaerken } from './cultures'
 import { CharacterState, FinalCharacter, DerivedValues, FINAL_CHARACTER_VERSION, geschwindigkeit } from './character'
 import {
@@ -160,7 +160,14 @@ const ausbildungReducer: Reducer = (stats, delta) => {
 
 const attributeReducer: Reducer = (stats, delta) => {
   const { attribute = {} } = delta as { attribute: Record<string, number> }
-  const attr = attribute;
+  // INT-000087: Altdeltas (zwischengespeicherte Erstellungen) können noch das
+  // Altkürzel FF tragen. Die Schlüssel werden beim Verarbeiten auf das
+  // kanonische 10-Attribute-Schema abgebildet; die Roheingaben selbst bleiben
+  // in den gespeicherten Schritten unverändert.
+  const attr: Record<string, number> = {}
+  for (const [key, value] of Object.entries(attribute)) {
+    attr[normalizeAttributeKey(key)] = value
+  }
   const mod = (k: string) => attributeModifier(attr[k] ?? 0);
   const rasseData = (stats.rasse ?? {}) as Record<string, unknown>;
   const gk = (rasseData.groessenklasse as number) ?? 3;

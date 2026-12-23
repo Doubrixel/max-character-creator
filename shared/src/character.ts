@@ -1,6 +1,9 @@
 import type { SchicksalDelta, RasseDelta, AbstammungDelta, KulturDelta, PickedItem, PickedSpell } from './steps'
 import { attributeModifier } from './attributes'
 
+// INT-000087: Kanonische Schlüssel des 10-Attribute-Schemas. Altbestände mit
+// dem Altkürzel FF werden beim Lesen über `normalizeAttributeKey` auf FIN
+// abgebildet; gespeicherte Werte selbst bleiben unverändert.
 export interface AttributeValues {
   MUT?: number
   KLU?: number
@@ -8,7 +11,7 @@ export interface AttributeValues {
   CHA?: number
   HIN?: number
   MYS?: number
-  FF?: number
+  FIN?: number
   GEW?: number
   KON?: number
   KRA?: number
@@ -29,7 +32,7 @@ export interface DerivedValues {
 /**
  * INT-000019 (SF-000011): Geschwindigkeit (GES) ist ein rein abgeleiteter Wert
  * mit der verbindlichen Formel GES = GK + GE — Größenklasse plus Modifikator
- * des Attributs Gewandheit (GEW). Die Berechnung steht zentral hier, damit
+ * des Attributs Gewandtheit (GEW). Die Berechnung steht zentral hier, damit
  * Erstellung, Chronik und Bibliothek konsistent denselben Wert liefern
  * (die Kachel der Erstellung nutzt dieselbe Semantik über die Formel „GK + GE").
  * Fehlt GEW (unvollständige Daten), gilt der durchschnittliche Attributswert 10

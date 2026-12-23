@@ -12,6 +12,7 @@
 import { geschwindigkeit } from './character'
 import { buildFinalCharacter } from './reducers'
 import type { StepDeltas } from './steps'
+import { normalizeAttributeKey } from './attributes'
 
 export interface PassiveStatDefinition {
   key: string
@@ -24,9 +25,9 @@ export const PASSIVE_ATTRIBUTE_STATS: readonly PassiveStatDefinition[] = [
   { key: 'KLU', label: 'KLU' },
   { key: 'INT', label: 'INT' },
   { key: 'CHA', label: 'CHA' },
-  { key: 'HIN', label: 'HIN' },
   { key: 'MYS', label: 'MYS' },
-  { key: 'FF', label: 'FF' },
+  { key: 'HIN', label: 'HIN' },
+  { key: 'FIN', label: 'FIN' },
   { key: 'GEW', label: 'GEW' },
   { key: 'KON', label: 'KON' },
   { key: 'KRA', label: 'KRA' },
@@ -128,9 +129,16 @@ export function readPassiveBonusConfig(config: unknown): PassiveBonusConfig {
     return { aktiv: false, werte: {} }
   }
   const raw = parseConfigObject(cfg.passive_bonus)
+  // INT-000087: Altbestand speichert Boni noch unter dem Altkürzel FF.
+  // Die Schlüssel werden vor dem Lesen auf das kanonische Schema abgebildet,
+  // damit bestehende Bibliothekseinträge unverändert weiterwirken.
+  const normalizedRaw: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    normalizedRaw[normalizeAttributeKey(key)] = value
+  }
   const werte: PassiveBonus = {}
   for (const key of PASSIVE_STAT_KEYS) {
-    const value = toInteger(raw[key])
+    const value = toInteger(normalizedRaw[key])
     if (value !== null && value !== 0) werte[key] = value
   }
   return { aktiv: true, werte }

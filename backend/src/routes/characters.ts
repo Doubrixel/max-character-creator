@@ -17,9 +17,26 @@ import {
   collectPassiveBonusesForSelections,
   readMehrfachConfig,
   zaehleAuswahlen,
+  normalizeAttributeKey,
 } from '@mcc/shared'
 
 const app = new Hono()
+
+/**
+ * INT-000087: Bestandscharaktere können Attribute noch unter dem Altkürzel FF
+ * speichern. Beim Lesen des Zustands werden die Schlüssel auf das kanonische
+ * 10-Attribute-Schema abgebildet — der gespeicherte Zustand selbst bleibt
+ * unverändert (keine Datenmigration nötig).
+ */
+function normalizeStateAttributeKeys(state: Record<string, unknown>): Record<string, unknown> {
+  const attribute = state.attribute
+  if (!attribute || typeof attribute !== 'object' || Array.isArray(attribute)) return state
+  const normalized: Record<string, number> = {}
+  for (const [key, value] of Object.entries(attribute as Record<string, unknown>)) {
+    if (typeof value === 'number') normalized[normalizeAttributeKey(key)] = value
+  }
+  return { ...state, attribute: normalized }
+}
 
 /** Bibliothekskatalog der passiven Boni (Vorteile/Stärken und Meisterschaften). */
 async function loadBonusCatalog() {
@@ -185,7 +202,7 @@ app.get('/api/characters/:id/state', async (c) => {
         )
       }
     }
-    return c.json({ state: final, deltas: null })
+    return c.json({ state: normalizeStateAttributeKeys(final), deltas: null })
   }
 
   const upToParam = c.req.query('upTo')
@@ -370,7 +387,9 @@ app.post('/api/characters/:id/xp/spend', async (c) => {
     return c.json({ error: 'Nicht genug XP verfügbar' }, 400)
   }
 
-  const state = character[0].state ? JSON.parse(character[0].state) : {}
+  const state = character[0].state
+    ? normalizeStateAttributeKeys(JSON.parse(character[0].state) as Record<string, unknown>)
+    : {}
   const skills = (state.skills ?? {}) as Record<string, number>
   const staerken = (state.staerken ?? []) as string[]
   let strengthRow: { id: string; name: string; config: string | null } | undefined

@@ -4,6 +4,11 @@ import {
   attributeModifier,
   previewStatsWithBonuses,
   PASSIVE_DERIVED_STATS,
+  ATTRIBUTE_KEYS,
+  ATTRIBUTE_FULL_NAMES,
+  formatAttributeModifier,
+  normalizeAttributeKey,
+  type AttributeKey,
   type PassiveBonus,
 } from '@mcc/shared'
 import { useAppContext } from '../../context/AppContext'
@@ -12,21 +17,8 @@ import { shuffled } from '../../testmode/random'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
-const ATTRIBUTES = ['MUT', 'KLU', 'INT', 'CHA', 'HIN', 'MYS', 'FF', 'GEW', 'KON', 'KRA'] as const
-type AttributeKey = (typeof ATTRIBUTES)[number]
-
-const ATTRIBUTE_NAMES: Record<AttributeKey, string> = {
-  MUT: 'Mut',
-  KLU: 'Klugheit',
-  INT: 'Intuition',
-  CHA: 'Charisma',
-  HIN: 'Hinterhalt',
-  MYS: 'Mystik',
-  FF: 'Fingerfertigkeit',
-  GEW: 'Gewandheit',
-  KON: 'Konstitution',
-  KRA: 'Körperkraft',
-}
+// INT-000087: Das 10-Attribute-Schema (Kürzel + Vollnamen) kommt zentral aus
+// @mcc/shared, damit Erstellung, Chronik und Bibliothek dasselbe Schema nutzen.
 
 function roll4d6DropLowest(): { dice: number[]; sum: number; droppedIndex: number } {
   const dice = Array.from({ length: 4 }, () => Math.floor(Math.random() * 6) + 1)
@@ -34,10 +26,6 @@ function roll4d6DropLowest(): { dice: number[]; sum: number; droppedIndex: numbe
   const sum = sorted[1] + sorted[2] + sorted[3]
   const droppedIndex = dice.indexOf(Math.min(...dice))
   return { dice, sum, droppedIndex }
-}
-
-function formatModifier(value: number): string {
-  return value > 0 ? `+${value}` : String(value)
 }
 
 interface AttributeStepProps {
@@ -50,9 +38,9 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
   const { stepDeltas, currentStep, updateStepDelta, reportApiError } = useAppContext()
   const stepData = stepDeltas[currentStep] ?? null
 
-  const [pool, setPool] = useState<(number | null)[]>(Array(ATTRIBUTES.length).fill(null))
+  const [pool, setPool] = useState<(number | null)[]>(Array(ATTRIBUTE_KEYS.length).fill(null))
   const [slotAssignments, setSlotAssignments] = useState<Partial<Record<AttributeKey, number>>>({})
-  const [rollsDetail, setRollsDetail] = useState<(RollDetail | null)[]>(Array(ATTRIBUTES.length).fill(null))
+  const [rollsDetail, setRollsDetail] = useState<(RollDetail | null)[]>(Array(ATTRIBUTE_KEYS.length).fill(null))
   const [derivedDefs, setDerivedDefs] = useState<{ name: string; description: string; formel: string }[]>([])
   const [passiveBonuses, setPassiveBonuses] = useState<PassiveBonus>({})
   const initializedRef = useRef(false)
@@ -107,7 +95,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
 
   const poolFilled = pool.every((v) => v !== null)
 
-  const allAssigned = ATTRIBUTES.every((attr) => {
+  const allAssigned = ATTRIBUTE_KEYS.every((attr) => {
     const slot = slotAssignments[attr]
     return slot !== undefined && pool[slot] !== null
   })
@@ -129,15 +117,18 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
     } | null
 
     const savedRolls = saved?.rolls ?? []
-    if (savedRolls.length === ATTRIBUTES.length) {
+    if (savedRolls.length === ATTRIBUTE_KEYS.length) {
       setPool(savedRolls)
     }
 
     const savedSlots = saved?.slotAssignments ?? {}
     const restored: Partial<Record<AttributeKey, number>> = {}
-    for (const [attr, slot] of Object.entries(savedSlots)) {
-      if (ATTRIBUTES.includes(attr as AttributeKey) && typeof slot === 'number') {
-        restored[attr as AttributeKey] = slot
+    for (const [rawKey, slot] of Object.entries(savedSlots)) {
+      // INT-000087: Gespeicherte Entwürfe können noch das Altkürzel FF tragen;
+      // beim Wiederherstellen auf das kanonische Schema normieren.
+      const attr = normalizeAttributeKey(rawKey)
+      if (ATTRIBUTE_KEYS.includes(attr) && typeof slot === 'number') {
+        restored[attr] = slot
       }
     }
     setSlotAssignments(restored)
@@ -150,7 +141,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
   useEffect(() => {
     const attribute: Record<string, number> = {}
     const slotMap: Record<string, number> = {}
-    for (const attr of ATTRIBUTES) {
+    for (const attr of ATTRIBUTE_KEYS) {
       const slot = slotAssignments[attr]
       if (slot !== undefined && pool[slot] !== null) {
         attribute[attr] = pool[slot] as number
@@ -163,7 +154,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
   const handleAutoRoll = () => {
     const newPool: (number | null)[] = []
     const newDetail: (RollDetail | null)[] = []
-    for (let i = 0; i < ATTRIBUTES.length; i++) {
+    for (let i = 0; i < ATTRIBUTE_KEYS.length; i++) {
       const result = roll4d6DropLowest()
       newPool.push(result.sum)
       newDetail.push(result)
@@ -188,7 +179,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
       })
       setSlotAssignments((prev) => {
         const next = { ...prev }
-        for (const attr of ATTRIBUTES) {
+        for (const attr of ATTRIBUTE_KEYS) {
           if (next[attr] === index) delete next[attr]
         }
         return next
@@ -224,7 +215,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
     const currentSlot = slotAssignments[attr]
     const validCurrent = currentSlot !== undefined && pool[currentSlot] !== null ? currentSlot : undefined
     if (targetSlot === validCurrent) return
-    const ownerOfTarget = ATTRIBUTES.find((a) => a !== attr && slotAssignments[a] === targetSlot)
+    const ownerOfTarget = ATTRIBUTE_KEYS.find((a) => a !== attr && slotAssignments[a] === targetSlot)
     if (validCurrent !== undefined && ownerOfTarget !== undefined) {
       setSlotAssignments((prev) => {
         const next = { ...prev }
@@ -248,14 +239,14 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
   const fillRandomly = () => {
     const newPool: (number | null)[] = []
     const newDetail: (RollDetail | null)[] = []
-    for (let i = 0; i < ATTRIBUTES.length; i++) {
+    for (let i = 0; i < ATTRIBUTE_KEYS.length; i++) {
       const result = roll4d6DropLowest()
       newPool.push(result.sum)
       newDetail.push(result)
     }
-    const slots = shuffled(ATTRIBUTES.map((_, i) => i))
+    const slots = shuffled(ATTRIBUTE_KEYS.map((_, i) => i))
     const assignments: Partial<Record<AttributeKey, number>> = {}
-    ATTRIBUTES.forEach((attr, i) => { assignments[attr] = slots[i] })
+    ATTRIBUTE_KEYS.forEach((attr, i) => { assignments[attr] = slots[i] })
     setPool(newPool)
     setRollsDetail(newDetail)
     setSlotAssignments(assignments)
@@ -263,7 +254,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
   useStepFill(fillRandomly)
 
   const assignedTo: Record<number, AttributeKey> = {}
-  for (const a of ATTRIBUTES) {
+  for (const a of ATTRIBUTE_KEYS) {
     const s = slotAssignments[a]
     if (s !== undefined && pool[s] !== null) assignedTo[s] = a
   }
@@ -277,11 +268,11 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
     .sort((a, b) => (pool[b] as number) - (pool[a] as number))
   const takenSlots = filledSlots
     .filter((i) => assignedTo[i] !== undefined)
-    .sort((a, b) => ATTRIBUTES.indexOf(assignedTo[a]) - ATTRIBUTES.indexOf(assignedTo[b]))
+    .sort((a, b) => ATTRIBUTE_KEYS.indexOf(assignedTo[a]) - ATTRIBUTE_KEYS.indexOf(assignedTo[b]))
 
   const rawAttributes: Record<string, number> = {}
   const attributeModifiers: Record<string, number> = {}
-  for (const a of ATTRIBUTES) {
+  for (const a of ATTRIBUTE_KEYS) {
     const s = slotAssignments[a]
     if (s !== undefined && pool[s] !== null) {
       rawAttributes[a] = pool[s] as number
@@ -363,7 +354,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
       <div style={styles.section}>
         <h3 style={styles.sectionTitle}>Attribute zuordnen</h3>
         <div style={styles.attributesGrid}>
-          {ATTRIBUTES.map((attr) => {
+          {ATTRIBUTE_KEYS.map((attr) => {
             const slot = slotAssignments[attr]
             const assignedValue = slot !== undefined && pool[slot] !== null ? pool[slot] : null
             const previewValue = preview.attribute[attr]
@@ -374,7 +365,7 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
               <div key={attr} style={styles.attributeSlot}>
                 <div style={styles.attributeHeader}>
                   <span style={styles.attributeKey}>{attr}</span>
-                  <span style={styles.attributeName}>{ATTRIBUTE_NAMES[attr]}</span>
+                  <span style={styles.attributeName}>{ATTRIBUTE_FULL_NAMES[attr]}</span>
                 </div>
                 <select
                   value={slot !== undefined && pool[slot] !== null ? String(slot) : ''}
@@ -393,6 +384,8 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
                     </optgroup>
                   )}
                 </select>
+                {/* INT-000087: Wert und Modifikator erscheinen appweit im
+                    einheitlichen Format „12 (+1)" gemeinsam. */}
                 <span
                   style={{
                     ...styles.attributeValue,
@@ -400,12 +393,12 @@ export default function AttributeStep({ onValid }: AttributeStepProps) {
                   }}
                 >
                   {displayValue !== null ? displayValue : '—'}
+                  {displayValue !== null && (
+                    <span style={styles.attributeModifier}>
+                      ({formatAttributeModifier(attributeModifier(displayValue))})
+                    </span>
+                  )}
                 </span>
-                {displayValue !== null && (
-                  <span style={styles.attributeModifier}>
-                    {formatModifier(attributeModifier(displayValue))}
-                  </span>
-                )}
               </div>
             )
           })}
@@ -575,11 +568,12 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 6,
   },
   attributeValue: {
-    width: 44,
+    width: 72,
     height: 44,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 3,
     fontSize: 20,
     fontWeight: 700,
     color: 'var(--text-muted)',
