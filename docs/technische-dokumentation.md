@@ -21,6 +21,7 @@ Inhalt:
 - Anordnung der Bonus-Eingabefelder im Passiv-Bonus-Editor (INT-000032 / SF-000014)
 - Attributschema: 10 Attribute, Wert + Modifikator, HIN = Hingabe (INT-000087 / SF-000027)
 - Talentanzeige mit Attributpaaren (Option A) und Korrektur der Bibliotheks-Zuordnung aller Nicht-Kampftalente (INT-000088 / SF-000027)
+- Einheitlicher Chronik-Charakterbogen mit Talenten ab Wert 0 und Klick-Info-Fenster (INT-000089 / SF-000027)
 
 ---
 
@@ -1392,6 +1393,11 @@ Nicht im Umfang: die waffenspezifische Zuordnung der Kampffertigkeiten, die
 Paaranzeige im Chronik-Charakterbogen (Paket 3), eine Umbenennung von
 Bibliothekseinträgen und eine Datenmigration der Charakterstände.
 
+**Stand INT-000089 (23.12.2026):** Mit Paket 3 zeigt auch der Chronik-Charakterbogen
+das Attributpaar an jeder Talentzeile — die oben genannte Ausnahme entfällt damit
+(siehe Abschnitt „Einheitlicher Chronik-Charakterbogen mit Talenten ab Wert 0 und
+Klick-Info-Fenster" am Ende dieses Dokuments).
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
@@ -1509,3 +1515,156 @@ Bibliothekseinträgen und eine Datenmigration der Charakterstände.
   Schritten 5/8, Kürzelschema aus Paket 1 (HIN = Hingabe, FIN statt FF), keine
   Modifikatorwerte, keine stillschweigende Ummapping, Punktevergabe-Regression
   und Speicherstände.
+
+---
+
+## Einheitlicher Chronik-Charakterbogen mit Talenten ab Wert 0 und Klick-Info-Fenster (INT-000089 / SF-000027)
+
+Ziel-Ticket INT-000089 (SF-000027, Paket 3 von 3): Jeder gespeicherte Charakter
+öffnet in der Chronik im selben einheitlichen Bogenlayout, aufgebaut wie der
+Punktevergabe-Schritt der Erstellung. Talente mit Wert 0 werden im selben Format
+angezeigt wie Talente mit Wert > 0, Bogenelemente öffnen bei gepflegtem Text
+rechts das Info-/Detailfenster, der Bogen ist reine Anzeige (XP-Bereich
+unverändert) und bleibt inklusive Infofenster auf schmalen Viewports bedienbar.
+Stand: 23.12.2026. Dokumentiert ist ausschließlich das implementierte und
+QA-geprüfte Verhalten (PR #40, Rework-Zyklus 1, Review freigegeben, gemergt
+23.12.2026 09:43 UTC; automatisierte Tests grün seit 23.12.2026 09:38 UTC;
+QA-Testfälle P3-TC01 bis P3-TC08 am 23.12.2026 auf QA-Commit
+`92231b4b1d4ea6efc7bf47ae921114be2fc8e839` alle bestanden). Baut auf
+INT-000087 (Attributschema) und INT-000088 (Attributpaare) auf und übernimmt
+beide Anzeigen direkt. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: jede Bearbeitung des Charakters über den Bogen (Lesestand),
+Änderungen an der XP-Logik oder der Chronik-Liste, eine Datenmigration der
+Charakterstände und Änderungen an der Bibliothek.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Bogenlayout | Jeder gespeicherte Charakter öffnet mit denselben Bereichen in derselben Struktur und Reihenfolge: Kopfzeilen „Schicksal/Rasse/Kultur", Attribute (10), Abgeleitete Werte, die Talent-Tabellen Fertigkeiten/Kampffertigkeiten/Magieschulen (bei Altbestand zusätzlich „Weitere Talente"), Zauber, Ressourcen, Stärken, Meisterschaften, Rassen-Vorteile/-Nachteile sowie der unveränderte XP-Bereich (P3-TC01, P3-TC08). |
+| Talente | Die Talentzeilen werden aus der Bibliothek enumeriert: Jedes Bibliothekstalent erscheint mit Name, Attributpaar und Wert — auch mit gespeichertem Wert 0 oder ohne gespeicherten Wert (Anzeige „0"), im selben Zeilenformat (P3-TC02). Talente aus Altbeständen ohne Bibliothekseintrag bleiben als „Weitere Talente" erhalten und werden nie stillschweigend verworfen. |
+| Attribute | Übernommen aus INT-000087: zehn Attribute mit Anzeigenamen und Wert plus Modifikator im Format „14 (+2)"; HIN = „Hingabe" (P3-TC05). Die Anzeigereihenfolge folgt der festen `ATTRIBUTE_KEYS`-Reihenfolge statt der Speicherreihenfolge; Altbestands-FF wird auf FIN normiert, unbekannte Restschlüssel werden wert-erhaltend am Ende angehängt. |
+| Attributpaare | Übernommen aus INT-000088: jede Talentzeile trägt das Paar als Kürzel im Format „MYS · KLU" (Option A, ohne Modifikator) — jetzt auch im Chronik-Bogen (P3-TC05). |
+| Info-/Detailfenster | Klick auf Bogenelemente — Attribute, abgeleitete Werte, Talente mit Regeltext, Zauber, Ressourcen, Stärken, Meisterschaften, Rassen-Vorteile/-Nachteile sowie die Kopfzeilen Schicksal/Rasse/Kultur — öffnet rechts das Fenster mit Name, Typangabe und vorhandenem Text (P3-TC03, P3-TC04). Der Wechsel zwischen Elementen funktioniert, ohne dass das Fenster schließt; geschlossen wird über „×", Escape bzw. — bei schmalem Fenster — Klick auf den Scrim. |
+| Lesemodus | In den Bogen-Bereichen gibt es keine Bearbeitungssteuerelemente; Klicks ändern keine Werte (P3-TC06). Der XP-Bereich („+ XP hinzufügen", „XP ausgeben", „XP-Verlauf") bleibt unverändert. |
+| Responsiv | Breite Viewports: Fenster als Sticky-Spalte neben dem Bogen. ≤ 1279 px: Overlay/Drawer am rechten Rand mit Scrim (P3-TC07). ≤ 700 px: Navigation als statische Zeile am oberen Rand einer Spalten-Anordnung mit `flex-wrap` — kein überdeckter oder unbedienbarer Bereich. |
+| Regression | Chronik-Liste und Bestandscharaktere bleiben unverändert; keine Datenmigration; der XP-Verlauf bleibt abrufbar (P3-TC08, u. a. „Mustercharakter-7229" mit FF-Altbestand). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/chronicleSheet.ts` | Reine Bogenlogik in `@mcc/shared` (damit im Backend-Testlauf geprüft): `baueTalentZeilen` (Klassierung nach Kategorie, 0-Auffüllung aus der Bibliothek, Altbestands-Fallback), `normiereAttribute` (feste Reihenfolge, FF→FIN, wert-erhaltende Anhängung), `talentBeschreibung` (config.beschreibung vor Spalten-Fallback) und `talentTyp` (Fenstertyp nach Kategorie). |
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Bogen-UI: lädt Charakterzustand und Bibliothek (strengths, skills, masteries, spells, races, cultures, derived-values) in einem Sammelfetch, rendert alle Bereiche als Anzeige-Buttons und das Info-/Detailfenster (`role="dialog"`, `aria-label` „Details: …", Schließen über „×", Escape und Scrim). |
+| `frontend/src/theme.css` | Layout-Klassen `.chronicle-layout`/`.chronicle-sheet`/`.chronicle-detail`/`.chronicle-detail-scrim` (Sticky-Spalte, ≤ 1279 px Drawer mit Scrim) und das Media-Query ≤ 700 px für die statische Navigationszeile. |
+| `frontend/src/components/chronicle/XpPanel.tsx` | Unverändert; der XP-Bereich der Chronik bleibt wie zuvor (P3-TC06). |
+| `backend/src/chronicle/chronicle-sheet.test.ts` | Automatisierte Prüfung der reinen Logik (siehe „Prüfungen"). |
+
+### Datenfluss
+
+1. **Öffnen:** `CharacterSheet` holt `GET /api/characters/:id/state` und die
+   Bibliothekslisten inklusive `GET /api/library/derived-values` (bestehende,
+   generische, read-only Bibliotheksroute). Schlägt einer der Fetches fehl,
+   greift der bestehende Lade-Fehlerpfad.
+2. **Talentzeilen:** Aus der Skills-Bibliothek entsteht je Eintrag ein
+   Bibliothekseintrag (Name, Regeltext über `talentBeschreibung`, Kategorie,
+   Attributpaare). `baueTalentZeilen` klassiert nach `kategorie`
+   (`kampf` → Kampffertigkeiten, `magie` → Magieschulen, sonst Fertigkeiten)
+   und füllt den Wert mit 0 auf (`gespeicherteSkills[id] ?? 0`). Gespeicherte
+   Talente ohne Bibliothekseintrag landen in „Weitere Talente"; ihr Anzeigename
+   stammt aus dem Seed-Slug-Fallback, sonst aus dem gespeicherten Schlüssel.
+3. **Attribute:** `normiereAttribute` liefert die Anzeigeliste; jede Kachel ist
+   ein Button mit Vollname und „14 (+2)". Ganzzahlige String-Werte aus
+   Altbeständen werden für die Anzeige in Zahlen überführt.
+4. **Details:** Klick setzt `selectedDetail`; das Fenster rendert den Text als
+   Markdown, bei Zaubern zusätzlich Metadaten (Schwierigkeit, Kosten, Dauer,
+   Reichweite) und bei Meisterschaften zusätzlich den Effekt. Der Fenstertyp
+   folgt der Bibliothekskategorie („Fertigkeit", „Kampffertigkeit",
+   „Magieschule"; Altbestandszeilen: „Talent").
+5. **Kein Schreibpfad:** Klicks verändern ausschließlich den Fensterinhalt;
+   Schreibaktionen laufen ausschließlich über den unveränderten XpPanel-Fluss
+   (XP hinzufügen/ausgeben, Stärken erlernen).
+
+### Validierung
+
+- Der Bogen liest nur; es gibt keine neue Formular- oder Speichervalidierung.
+  Die Anzeige übernimmt die toleranten Leseregeln der Vorgänger-Pakete:
+  Attributnormierung whitelist-basiert, `talentBeschreibung` akzeptiert nur
+  String-Werte als Regeltext.
+- `talentTyp` bildet die bekannten Kategorien auf die Typangaben
+  „Fertigkeit/Kampffertigkeit/Magieschule" ab; unbekannte Kategorien bleiben
+  „Fertigkeit" und erscheinen in der Fertigkeiten-Tabelle.
+- Das Talent-Detailfenster öffnet nur bei vorhandenem Regeltext; ohne Text
+  bleibt die Zeile reine Anzeige statt eines leeren Dialogs.
+- Das Fenster ist mit `role="dialog"` und `aria-label` zugänglich; Escape
+  schließt es fensterweit registriert (QA P3-TC07 über den Accessibility Tree).
+
+### Fehlerverhalten
+
+- **Defektes Talent-`config`:** Wird beim Lesen mit try/catch als `{}`
+  behandelt — ein einzelner unlesbarer Bibliothekseintrag lässt den Bogen
+  nicht ausfallen (Muster wie bei Stärken und der Bibliotheksmaske).
+- **Talent ohne Regeltext** (`config.beschreibung` und Spalte `description`
+  leer): Die Zeile erscheint mit Name, Paar und Wert, ist aber nicht
+  anklickbar.
+- **Fetch-Fehler:** Zustand oder Bibliothek laden nicht → bestehende Meldung
+  „Charakter konnte nicht geladen werden." statt eines defekten Layouts.
+- **Altbestand:** Unbekannte Attributschlüssel und gespeicherte Talente ohne
+  Bibliothekseintrag werden wert-erhaltend angehängt bzw. unter „Weitere
+  Talente" geführt, nie verworfen.
+- **Abweichende Speicherzustände** (verdrehete Attributreihenfolge,
+  String-Werte, FF-Altbestand): Anzeige bleibt strukturiert und
+  wert-erhaltend — Regression über „Mustercharakter-7229" in P3-TC08 bestanden.
+
+### Persistenz
+
+- Rein lesend: keine Schreibaktion im Bogen, keine Migration und keine neuen
+  Datenbankfelder; `characters.state` und `character_steps.delta` bleiben
+  unverändert.
+- Die XP-Ausgabe läuft unverändert über den XpPanel-Fluss
+  (`POST /api/characters/:id/xp/spend`); nach einer XP-Aktion lädt der Bogen
+  neu.
+- Bestandscharaktere erscheinen ohne Aufbereitung im selben Layout (P3-TC08).
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte: gelesen werden ausschließlich bestehende GET-Routen
+  (Charakterzustand, Bibliothek inklusive derived-values). Der Bogen hat keine
+  clientseitige Schreibfläche; Änderungen am Charakter sind nur über den
+  XP-Bereich möglich.
+- Regeltexte werden über ReactMarkdown ohne Roh-HTML gerendert; Bibliotheks-
+  texte können kein HTML einspeisen.
+- Das Fenster ist als Dialog beschriftet; Scrim und Escape verhindern, dass
+  die Seite bei geöffnetem Drawer blockiert bleibt.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/chronicle/chronicle-sheet.test.ts` (in `backend/package.json`
+  registriert, über `npm test` lauffähig): 0-Wert-Talente im selben
+  Zeilenformat, Klassierung je Kategorie mit korrektem Fenstertyp (inkl.
+  unbekannter Kategorie), Altbestands-Fallback mit und ohne Anzeigename
+  (kein Verwerfen), Attributreihenfolge nach `ATTRIBUTE_KEYS` inkl. FF→FIN und
+  wert-erhaltender Anhängung unbekannter Schlüssel sowie die Textquelle
+  `config.beschreibung` vor Spalten-Fallback.
+- Projektprüfungen laut Profil: `npm test`,
+  `npm run typecheck --workspace=backend`, `npm run build --workspace=frontend`
+  — grün (automatisierte Tests seit 23.12.2026 09:38 UTC).
+- Manuelle QA am 23.12.2026 (QA-Commit
+  `92231b4b1d4ea6efc7bf47ae921114be2fc8e839`), P3-TC01 bis P3-TC08 alle
+  PASSED: einheitliches Bogenlayout (TC01), 0-Wert-Talente sichtbar (TC02),
+  Infofenster Öffnen/Wechseln/Schließen (TC03), Attribute und Ressourcen
+  klickbar (TC04), Attributschema und Talentpaare (TC05), reiner Lesemodus mit
+  unverändertem XP-Bereich (TC06), schmaler Viewport 375 × 800 (TC07),
+  Regression Bestandscharaktere inkl. XP-Verlauf (TC08).
+- Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
+  über die genannten Testfälle.
+- Bekannte, bewusst belassene Kleinigkeiten (Review INT-000089, kein
+  Abnahmekriterium betroffen): Der Spaltenkopf aller Talent-Tabellen heißt
+  „Fertigkeit" (auch in den Tabellen Kampffertigkeiten/Magieschulen), der
+  Klick-Handler einer Talentzeile wird beim Klick auf Zeile und Namens-Button
+  zweimal ausgelöst (identischer Effekt), und der Drawer ≤ 1279 px hat keine
+  Focus-Falle — „×" und Escape sind immer erreichbar.

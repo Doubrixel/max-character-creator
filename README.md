@@ -40,7 +40,18 @@
    skills unchanged), the library editor locks the attribute fields of
    table-bound talents with a visible hint and logs every reset, and the
    documented naming discrepancies (library „Motorik" vs table „Feinmotorik",
-   extra entry „Kampfmagie") are kept visible without silent remapping.
+   extra entry „Kampfmagie") are kept visible without silent remapping. It
+   also covers the unified chronicle character sheet (INT-000089): every
+   stored character opens in the same sheet layout modelled on the creation
+   point-assignment steps, talents are enumerated from the library and
+   therefore also appear with value 0, alt-stock talents without a library
+   entry are preserved under „Weitere Talente", and every element with
+   maintained text opens the right-hand info/detail panel (sticky column on
+   wide viewports, drawer with scrim at ≤ 1279 px, closable via ×, Escape or
+   the scrim). The sheet is read-only with the XP panel unchanged, attribute
+   order follows the fixed ATTRIBUTE_KEYS order with FF→FIN normalisation,
+   and navigation and sheet remain usable at narrow viewport widths
+   (≤ 700 px navigation row, tested at 375 × 800).
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -71,7 +82,14 @@
    the locked attribute fields in the library editor for table-bound talents
    (hint „Verbindliche Zuordnung laut SF-000027"), the server-start reset of
    manually changed pairs with a server log, and the kept-visible discrepancies
-   „Motorik" (FIN · GEW) and „Kampfmagie" (MUT · MYS).
+   „Motorik" (FIN · GEW) and „Kampfmagie" (MUT · MYS). It also explains the
+   unified chronicle character sheet (INT-000089): opening any stored
+   character shows the same sheet layout modelled on the creation steps,
+   talents with value 0 appear in the same row format as talents with a
+   value, every element with maintained text opens the right-hand
+   info/detail panel (closable via ×, Escape or, on narrow windows, the
+   dimmed background), the sheet is read-only with the XP area unchanged,
+   and navigation and sheet stay usable on narrow windows.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
