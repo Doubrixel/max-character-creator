@@ -21,6 +21,7 @@ Inhalt:
 - Attributpaare an jedem Talent sehen (INT-000088 / SF-000027)
 - Der Charakterbogen in der Chronik (INT-000089 / SF-000027)
 - Der Chronik-Bogen im neuen Layout: 3 Spalten, Sticky-Balken, Identität im Kopf (INT-000095 / SF-000027)
+- Der Chronik-Bogen: festes rechtes Drittel, Rassen-Vorteile über den Stärken, alles anklickbar (INT-000096 / SF-000027)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -1226,6 +1227,14 @@ können Elemente anklicken, um am rechten Rand das Info-/Detailfenster mit
 Bemerkungen, Erklärungen oder Regeltexten zu öffnen. Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000096 (23.12.2026):** Das Info-/Detailfenster belegt jetzt das
+dauerhaft reservierte rechte Drittel (der Bogen springt beim Öffnen nicht mehr
+zusammen), und **alle** Elemente sind anklickbar — auch ohne gepflegten
+Regeltext öffnen sie ein gefülltes Fenster mit einem Hinweis. Rassen-Vorteile
+und Rassen-Nachteile stehen im Kopfbereich über den Stärken. Siehe Abschnitt
+„Der Chronik-Bogen mit festem rechten Drittel, Rassen-Vorteilen über den
+Stärken und alles anklickbar" unten.
+
 ### Worum es geht
 
 Der Bogen fasst alle Angaben Ihres Charakters in einem festen Format
@@ -1287,14 +1296,15 @@ verändert keinen Wert.
 - Klicks öffnen nur das Infofenster und ändern keine Werte; im Bogen gibt es
   keine „+"/„−"-Buttons oder Eingabefelder. Der XP-Bereich („+ XP hinzufügen",
   „XP ausgeben", „XP-Verlauf") funktioniert wie zuvor.
-- Talente ohne gepflegten Regeltext erscheinen mit Name, Paar und Wert,
-  öffnen aber kein Detailfenster.
+- Talente ohne gepflegten Regeltext erscheinen mit Name, Paar und Wert. Seit
+  INT-000096 sind sie anklickbar: Das Fenster zeigt dann Name, Typ, Wert und
+  Paar sowie den Hinweis, dass in der Bibliothek kein Regeltext hinterlegt ist.
 
 ### Fehlerbehebung
 
 | Situation | Bedeutung / Lösung |
 |---|---|
-| Ein Talent lässt sich nicht anklicken | Für dieses Talent ist kein Regeltext gepflegt. Er lässt sich in der Bibliothek unter „Fähigkeiten" über „Bearbeiten" nachpflegen; danach öffnet der Klick im Bogen das Detailfenster. |
+| Ein Talent lässt sich nicht anklicken | Seit INT-000096 ist jedes Talent anklickbar. Falls bei Ihnen ein Fenster nur mit einem Hinweis ohne Regeltext aufgeht, ist für dieses Talent in der Bibliothek noch kein Text gepflegt — Sie können ihn unter „Fähigkeiten" über „Bearbeiten" nachpflegen. |
 | Das Fenster schließt sich beim Klick neben dem Bogen nicht | Bei breitem Fenster steht das Detailfenster als Spalte neben dem Bogen; dort schließen Sie über „×" oder Escape. Der Klick auf den Hintergrund schließt nur bei schmalem Fenster (Overlay). |
 | „Charakter konnte nicht geladen werden." | Der Charakterzustand oder die Bibliotheksdaten konnten nicht geladen werden. Prüfen Sie die Verbindung zur Instanz und laden Sie die Seite neu. |
 | Ein Attributpaar zeigt „—" | Der Bibliothekseintrag dieses Talents hat keine Attributzuordnung. Name und Wert der Zeile bleiben davon unberührt. |
@@ -1314,7 +1324,9 @@ verändert keinen Wert.
 - Der Bogen ist Lesestand: Attribute, Talente, Stärken und Ressourcen lassen
   sich über die Chronik nicht ändern.
 - Nur Elemente mit gepflegtem Text öffnen das Info-/Detailfenster; Talente
-  ohne Regeltext bleiben reine Zeilen.
+  ohne Regeltext bleiben reine Zeilen. **Seit INT-000096 gilt das nicht mehr:**
+  Alle Elemente sind anklickbar; ohne Regeltext zeigt das Fenster Name, Typ,
+  vorhandene Daten und einen Hinweis.
 - Der Spaltenkopf aller Talent-Tabellen heißt „Fertigkeit" — auch in den
   Tabellen „Kampffertigkeiten" und „Magieschulen"; die Zuordnung erkennen Sie
   an der Bereichsüberschrift über der Tabelle.
@@ -1339,6 +1351,14 @@ sich auf zwei Spalten, sodass die Seite deutlich kürzer ist. Inhalte, Werte
 und der Lesemodus bleiben unverändert. Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000096 (23.12.2026):** Zwei Punkte dieser Beschreibung sind
+überholt: Das Info-/Detailfenster belegt jetzt das dauerhaft reservierte
+rechte Drittel, ohne dass der Bogen beim Öffnen zusammenspringt, und
+„Rassen-Vorteile"/„Rassen-Nachteile" stehen jetzt im Kopfbereich **über** den
+Stärken statt am Bogenende. Außerdem ist jetzt jedes Element anklickbar (siehe
+Abschnitt „Der Chronik-Bogen mit festem rechten Drittel, Rassen-Vorteilen über
+den Stärken und alles anklickbar" unten).
+
 ### Worum es geht
 
 Der Bogen behält alle Bereiche aus dem einheitlichen Charakterbogen — nur die
@@ -1357,8 +1377,9 @@ Anordnung ändert sich:
    stehen in Spalte 1; „Kampffertigkeiten", „Magieschulen" und „Zauber" in
    Spalte 2. Beide Spalten enden ungefähr auf gleicher Höhe — die Seite ist
    insgesamt deutlich kürzer als zuvor.
-4. **Darunter über die volle Breite:** „Meisterschaften", dann
-   „Rassen-Vorteile" und „Rassen-Nachteile", und ganz am Ende „Ressourcen".
+4. **Darunter über die volle Breite:** „Meisterschaften" und ganz am Ende
+   „Ressourcen". „Rassen-Vorteile" und „Rassen-Nachteile" stehen seit
+   INT-000096 im Kopfbereich (Spalte 2) über den „Stärken".
 
 Der Bogen bleibt reine Anzeige: Klicks öffnen nur das Info-/Detailfenster und
 ändern keine Werte.
@@ -1414,7 +1435,7 @@ Der Bogen bleibt reine Anzeige: Klicks öffnen nur das Info-/Detailfenster und
 | Situation | Bedeutung / Lösung |
 |---|---|
 | Der Balken scrollt bei breitem Fenster nicht mit | Die Klebrigkeit ist auf Fenster ab ca. 1280 px Breite aktiv. Prüfen Sie die Fensterbreite; unterhalb dieser Grenze bleiben die Balken bewusst an ihrer Stelle im Bogen (alle Kacheln bleiben klickbar). |
-| Die Kultur-Zeile lässt sich nicht anklicken | Eine Identitätszeile öffnet das Infofenster nur, wenn der zugehörige Bibliothekseintrag einen Beschreibungstext liefert; sonst bleibt sie reine Textzeile. Bei einem geprüften Charakter blieb die Kultur-Zeile trotz Namen ohne Klickfenster — dieser Punkt ist bekannt und noch nicht abschließend geklärt. Schicksal- und Rasse-Zeile öffnen das Fenster wie erwartet. |
+| Die Kultur-Zeile lässt sich nicht anklicken | Seit INT-000096 sind alle Identitätszeilen anklickbar und öffnen auch ohne Beschreibungstext ein Fenster mit Name, Typ und einem Hinweis. Prüfen Sie die Seite: Nach einem Update einmal neu laden. |
 | Der Bogen wirkt länger/kürzer als gewohnt | Das ist die neue Anordnung: Die Talente liegen in zwei Spalten nebeneinander, daher ist die Seite insgesamt kürzer. Alle Bereiche sind weiterhin vorhanden. |
 | Beim Scrollen verschwinden Werte | Nein — Attribut- und abgeleitete Balken bleiben sichtbar. Nur der Bogeninhalt scrollt darunter hindurch. |
 | Klick neben dem Fenster tut nichts | Bei offenem Drawer (schmales Fenster) ist der Hintergrund abgedunkelt und nicht bedienbar. Schließen Sie zuerst über „Schließen", Escape oder einen Klick auf die dunkle Fläche. |
@@ -1435,9 +1456,129 @@ Der Bogen bleibt reine Anzeige: Klicks öffnen nur das Info-/Detailfenster und
 - Identitätszeilen öffnen das Infofenster nur bei vorhandenem
   Beschreibungstext des zugehörigen Bibliothekseintrags (siehe
   Fehlerbehebung); die Abstammungszeile erscheint nur, wenn der Charakter
-  Abstammungsdaten gespeichert hat.
+  Abstammungsdaten gespeichert hat. **Seit INT-000096 gilt das nicht mehr:**
+  Jede Identitätszeile ist anklickbar; ohne Beschreibungstext zeigt das Fenster
+  Name, Typ und einen Hinweis.
 - Nur Elemente mit gepflegtem Text öffnen das Info-/Detailfenster; Zeilen
-  ohne Regeltext bleiben reine Anzeige.
+  ohne Regeltext bleiben reine Anzeige. **Seit INT-000096 gilt das nicht mehr:**
+  Alle Elemente sind anklickbar und öffnen ohne Regeltext ein gefülltes
+  Fenster mit Hinweis.
 - Die Reihenfolge der Kacheln im Balken „Abgeleitete Werte" ist fest
   (LP, FK, SP, VTD, KW, GW, SS, INI, GES); unbekannte Altbestandswerte hängen
   am Ende an, statt verworfen zu werden.
+
+---
+
+## Der Chronik-Bogen mit festem rechten Drittel, Rassen-Vorteilen über den Stärken und alles anklickbar (INT-000096 / SF-000027)
+
+Anwenderhandbuch für die Chronik (Stand: 23.12.2026). Der Charakterbogen
+behält seine Aufteilung, aber das **rechte Drittel ist jetzt dauerhaft für das
+Info-/Detailfenster reserviert**: Beim Öffnen und Schließen des Fensters
+springt der Bogen nicht mehr zusammen, und im geschlossenen Zustand bleibt
+dieser Bereich leer. „Rassen-Vorteile" und „Rassen-Nachteile" stehen jetzt im
+Kopfbereich **über** den „Stärken", und **jedes** Element des Bogens ist
+anklickbar — auch ohne gepflegten Regeltext öffnet es ein gefülltes Fenster mit
+einem Hinweis. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Früher wurde der Bogen enger, sobald Sie ein Element anklickten: die beiden
+Inhaltsspalten rückten zusammen und das Fenster überlappte den Bogen. Jetzt
+ist der Bereich rechts von vornherein für das Info-/Detailfenster freigehalten.
+Sie können also ein Element öffnen, ein anderes anklicken und wieder schließen,
+ohne dass sich die Anordnung des Bogens um einen einzigen Pixel verschiebt.
+
+Zusätzlich gilt: **Alles ist anklickbar.** Das betrifft auch Elemente, für die
+in der Bibliothek kein Text hinterlegt ist — etwa eine Kultur ohne
+Beschreibung, eine Talentzeile ohne Regeltext oder einen Zauber ohne Text.
+Statt gar nichts zu passieren, öffnet sich ein Fenster mit dem Namen, dem Typ,
+den vorhandenen Daten (z. B. „Wert: 0") und dem Hinweis: „Für dieses Element
+ist in der Bibliothek kein Regeltext hinterlegt."
+
+### Voraussetzungen
+
+- Sie haben die App geöffnet und wählen in der Navigation **„Chronik"**.
+- Mindestens ein Charakter mit Status „Fertig" existiert.
+- Die Instanz läuft mit der aktuellen Version (Update vom 23.12.2026); nach
+  einem Update einmal die Seite neu laden.
+
+### Schritt für Schritt
+
+1. Öffnen Sie einen Charakter. Der Bogen erscheint mit dem rechts
+   **freigehaltenen** Drittel: Es ist zunächst leer, links daneben stehen
+   Kopfbereich, Balken und Talentspalten wie gewohnt.
+2. Klicken Sie ein Element an, z. B. die Kachel **„Mut 14 (+2)"**. Rechts öffnet
+   sich das Fenster **„Details: Mut"** mit Überschrift, Typ „Attribut", dem
+   Regeltext und „Aktueller Wert: 14 (+2)". Der Bogen links bleibt **an
+   derselben Stelle** — Breite, Spalten und Kacheln verrutschen nicht.
+3. Klicken Sie ein anderes Element an (z. B. die Talentzeile „Alchemie"): Das
+   Fenster wechselt den Inhalt, der Bogen bleibt unverändert stehen.
+4. Klicken Sie ein Element ohne hinterlegten Text an, z. B. die Zeile
+   **„Kultur: …"**: Das Fenster öffnet sich mit Titel, Typ „Kultur", den
+   vorhandenen Daten und dem Hinweis „Für dieses Element ist in der Bibliothek
+   kein Regeltext hinterlegt." — es ist nie leer.
+5. Schließen Sie das Fenster über **„Schließen"** oder **Escape**. Der
+   reservierte Bereich rechts ist wieder leer, der Bogen steht unverändert an
+   derselben Stelle.
+6. Im Kopfbereich (Spalte 2 neben Name und EXP) finden Sie jetzt oben die
+   Abschnitte **„Rassen-Vorteile"** und **„Rassen-Nachteile"**, darunter die
+   **„Stärken"**. Am Bogenende stehen diese Abschnitte nicht mehr ein zweites
+   Mal.
+
+### Erwartete Rückmeldungen
+
+- Beim Öffnen und Schließen des Info-/Detailfensters bewegt sich **nichts** am
+  Bogen: keine Spalte springt, keine Kachel wechselt ihre Position, kein
+  horizontaler Versatz.
+- Der Bereich rechts bleibt dauerhaft reserviert: Im geschlossenen Zustand
+  steht dort **kein** Bogeninhalt (keine Tabelle, keine Sektion, keine Kachel).
+- Jedes Element ist anklickbar: Identitätszeilen, Talentzeilen, Zauber,
+  Stärken, Meisterschaften, Rassen-Einträge, Attribute, abgeleitete Werte und
+  Ressourcen.
+- Fehlt in der Bibliothek ein Text, öffnet sich trotzdem ein **gefülltes**
+  Fenster: Name, Typ, vorhandene Daten (z. B. „Wert: 0", „Attribute: FIN · KLU",
+  „Grad: 1") und ein neutraler Hinweis. Ein leeres Fenster oder ein
+  „nichts passiert" kommt nicht vor.
+- „Rassen-Vorteile" und „Rassen-Nachteile" stehen **einmal** im Bogen, im
+  Kopfbereich oberhalb der „Stärken"; „Ressourcen" bleibt die letzte Sektion.
+- Talente mit Wert 0, die Attributpaare („MYS · KLU") und die Sticky-Balken
+  bleiben wie bisher; der Bogen ist weiterhin reine Anzeige — Klicks ändern
+  keine Werte, der XP-Bereich („+ XP hinzufügen", „XP ausgeben",
+  „XP-Verlauf") funktioniert unverändert.
+- Bei schmalen Fenstern (unter ca. 1280 px) öffnet sich das Fenster weiterhin
+  als überlagernder Drawer am rechten Rand mit abgedunkeltem Hintergrund; auf
+  375 × 800 Pixeln bleibt der Bogen vollständig bedienbar und nichts ist
+  abgeschnitten.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Ein Element reagiert nicht auf einen Klick | Laden Sie die Seite neu. Alle Elemente sind anklickbar; ist weiterhin nichts zu sehen, prüfen Sie, ob Sie die aktuelle Version laufen haben. |
+| Das Fenster zeigt nur einen Hinweis, keinen Text | Für dieses Element ist in der Bibliothek kein Regeltext gepflegt. Den Text ergänzen Sie unter „Bibliothek" über „Bearbeiten". |
+| Der Bogen springt beim Öffnen des Fensters | Sollte nicht mehr vorkommen. Prüfen Sie die Version der Instanz und laden Sie die Seite neu. |
+| Der rechte Bereich wirkt „leer verschwendet" | Das ist gewollt: Das Drittel bleibt für das Fenster reserviert, damit der Bogen beim Öffnen nicht springt. |
+| Auf dem Handy ist das Fenster über dem Bogen | Bei Fenstern unter ca. 1280 px Breite öffnet sich das Fenster als Drawer über dem Bogen. Schließen Sie es über „Schließen", Escape oder einen Klick auf die dunkle Fläche. |
+
+### Speicherung
+
+- Das neue Layout und die Klickbarkeit sind reine Darstellung: Gespeichert
+  werden weiterhin nur Ihre Charakterwerte; Fensterinhalt und Anordnung werden
+  bei jedem Öffnen neu berechnet.
+- Bestehende Charaktere erscheinen ohne Umwandlung; es gibt keine
+  Datenmigration, und der XP-Verlauf bleibt erhalten.
+
+### Grenzen
+
+- Der Bogen bleibt Lesestand: Werte lassen sich nur über den XP-Bereich oder
+  einen Erstellvorgang ändern.
+- Der genaue Wortlaut des Hinweises bei fehlendem Regeltext ist nicht
+  festgelegt; maßgeblich ist, dass das Fenster gefüllt ist und auf den fehlenden
+  Regeltext hinweist.
+- Die Breite des reservierten rechten Drittels ergibt sich aus der Gesamtbreite
+  des Bogenbereichs; ein fester Pixelwert ist nicht zugesichert.
+- Rassen-Vorteile und Rassen-Nachteile erscheinen nur, wenn Ihr Charakter
+  entsprechende Einträge hat.
+- Auf schmalen Fenstern gibt es weiterhin kein reserviertes Drittel, sondern den
+  Drawer mit abgedunkeltem Hintergrund.

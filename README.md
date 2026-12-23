@@ -62,7 +62,16 @@
    are split across the two content columns (skills + further talents left,
    combat skills, magic schools + spells right), and masteries, racial
    advantages/disadvantages and finally resources run full width below — with
-   no changes to stored data, values or formulas.
+   no changes to stored data, values or formulas. It also covers the chronicle
+   sheet rework (INT-000096): the right third of the sheet area is permanently
+   reserved for the info/detail panel, so opening and closing the panel no
+   longer reflows the sheet (the placeholder is always rendered and both
+   siblings size themselves via the flex algorithm only), racial
+   advantages/disadvantages move into the second column of the head area above
+   the strengths, and every sheet element is clickable — elements without a
+   maintained rule text open a filled panel with name, type, available data and
+   a neutral note (detailOhneRegeltext / KEIN_REGELTEXT_HINWEIS in
+   shared/src/chronicleSheet.ts).
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -107,7 +116,13 @@
    bars while scrolling on wide windows, talents across two columns with
    masteries, racial advantages/disadvantages and resources as the final
    full-width sections, and an unchanged read-only sheet with the same
-   click info/detail panel.
+   click info/detail panel. It also explains the chronicle sheet rework
+   (INT-000096): the right third stays reserved for the info/detail panel, so
+   the sheet no longer jumps when a panel is opened or closed; racial
+   advantages and disadvantages now appear in the head area above the
+   strengths; and every element is clickable — elements without maintained
+   text open a filled panel with name, type, available data and a neutral
+   note instead of doing nothing.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
