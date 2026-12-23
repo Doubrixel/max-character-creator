@@ -17,13 +17,16 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
   const { theme, toggleTheme } = useTheme()
 
   return (
-    <nav style={styles.sidebar}>
-      <h2 style={styles.title}>Max Character</h2>
-      <ul style={styles.list}>
+    // INT-000089: Klassen für das responsive Grundlayout auf schmalen
+    // Viewports (theme.css, .app-sidebar*).
+    <nav style={styles.sidebar} className="app-sidebar">
+      <h2 style={styles.title} className="app-sidebar-title">Max Character</h2>
+      <ul style={styles.list} className="app-sidebar-list">
         {tabs.map(({ key, label }) => (
           <li
             key={key}
             onClick={() => onTabChange(key)}
+            className={activeTab === key ? 'app-sidebar-item app-sidebar-item-active' : 'app-sidebar-item'}
             style={{
               ...styles.item,
               ...(activeTab === key ? styles.itemActive : {}),
@@ -36,6 +39,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
       <button
         onClick={toggleTheme}
         style={styles.themeToggle}
+        className="app-sidebar-theme"
         aria-label={theme === 'dark' ? 'Zu hellem Theme wechseln' : 'Zu dunklem Theme wechseln'}
       >
         {theme === 'dark' ? '☀️' : '🌙'} {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}

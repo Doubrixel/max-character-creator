@@ -7,7 +7,10 @@ import { readMehrfachConfig, zaehleAuswahlen, displayNameWithCount } from '@mcc/
 import {
   attributeModifier,
   ATTRIBUTE_FULL_NAMES,
+  ATTRIBUTE_ERKLAERUNGEN,
+  RESSOURCEN_ERKLAERUNGEN,
   formatAttributeModifier,
+  formatAttributePair,
   normalizeAttributeKey,
   type AttributeKey,
 } from '@mcc/shared'
@@ -36,6 +39,27 @@ const SKILL_NAMES: Record<string, string> = {
 // INT-000087: Attribut-Kürzel und Vollnamen kommen zentral aus @mcc/shared
 // (10-Attribute-Schema); Altkürzel wie FF werden beim Lesen auf FIN normiert.
 
+/**
+ * INT-000089: Ein Talentzeile des Chronik-Bogens – Name, Attributpaar
+ * (Option A aus Paket 2, z. B. „MYS · KLU") und der gespeicherte Wert.
+ * Talente ohne gespeicherten Wert erscheinen mit Wert 0.
+ */
+interface TalentZeile {
+  id: string
+  name: string
+  paar: string
+  value: number
+  description: string
+}
+
+interface LibrarySkill {
+  name: string
+  description: string
+  kategorie: string
+  attribut1: string
+  attribut2: string
+}
+
 export default function CharacterSheet({ characterId, onDelete }: CharacterSheetProps) {
   const { reportApiError } = useAppContext()
   const [state, setState] = useState<Record<string, unknown> | null>(null)
@@ -46,7 +70,7 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
   const [deleteConfirm, setDeleteConfirm] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<DetailInfo | null>(null)
 
-  const [skillMap, setSkillMap] = useState<Record<string, { name: string; description: string }>>({})
+  const [skillMap, setSkillMap] = useState<Record<string, LibrarySkill>>({})
   const [strengthMap, setStrengthMap] = useState<Record<string, { name: string; description: string }>>({})
   const [masteryMap, setMasteryMap] = useState<Record<string, { name: string; description: string; effekt: string }>>({})
   const [spellMap, setSpellMap] = useState<Record<string, { name: string; description: string; meta: string[] }>>({})
@@ -94,14 +118,14 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
       .then(([charData, strengthsData, skillsData, masteriesData, spellsData, racesData, culturesData]: [
         { state: Record<string, unknown> },
         { id: string; name: string; description: string | null; config: string | null }[],
-        { id: string; name: string; description: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
-        { id: string; name: string; description: string | null }[],
+        { id: string; name: string; description: string | null; config: string | null }[],
+        { id: string; name: string; description: string | null; config: string | null }[],
       ]) => {
         setState(charData.state)
-        
+
         const sMap: Record<string, string> = {}
         for (const s of strengthsData) sMap[s.id] = s.name
         setStrengthNames(sMap)
@@ -112,26 +136,38 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           try { sCfg[s.id] = JSON.parse(s.config) } catch { sCfg[s.id] = {} }
         }
         setStrengthConfigs(sCfg)
-        
+
         const strMap: Record<string, { name: string; description: string }> = {}
         for (const s of strengthsData) strMap[s.id] = { name: s.name, description: s.description || '' }
         setStrengthMap(strMap)
-        
-        const skMap: Record<string, { name: string; description: string }> = {}
-        for (const s of skillsData) skMap[s.id] = { name: s.name, description: s.description || '' }
+
+        // INT-000089: Die Talentzeilen des Chronik-Bogens kommen aus der
+        // Bibliothek (Name, Beschreibung, Kategorie, Attributpaar). Die
+        // Attributpaare stammen aus derselben Quelle wie in der Erstellung.
+        const skMap: Record<string, LibrarySkill> = {}
+        for (const s of skillsData) {
+          const cfg = s.config ? JSON.parse(s.config) : {}
+          skMap[s.id] = {
+            name: s.name,
+            description: s.description || '',
+            kategorie: typeof cfg.kategorie === 'string' ? cfg.kategorie : '',
+            attribut1: typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
+            attribut2: typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
+          }
+        }
         setSkillMap(skMap)
-        
+
         const mstMap: Record<string, { name: string; description: string; effekt: string }> = {}
         for (const m of masteriesData) {
           const config = m.config ? JSON.parse(m.config) : {}
-          mstMap[m.id] = { 
-            name: m.name, 
-            description: m.description || '', 
-            effekt: config.effekt || '' 
+          mstMap[m.id] = {
+            name: m.name,
+            description: m.description || '',
+            effekt: config.effekt || ''
           }
         }
         setMasteryMap(mstMap)
-        
+
         const spMap: Record<string, { name: string; description: string; meta: string[] }> = {}
         for (const s of spellsData) {
           const cfg = s.config ? JSON.parse(s.config) : {}
@@ -144,18 +180,18 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           spMap[s.id] = { name: s.name, description: s.description || '', meta: metaParts as string[] }
         }
         setSpellMap(spMap)
-        
+
         const rMap: Record<string, { name: string; description: string }> = {}
         for (const r of racesData) {
           const cfg = r.config ? JSON.parse(r.config) : {}
           rMap[r.id] = { name: r.name, description: cfg.beschreibung || r.description || '' }
         }
         setRaceMap(rMap)
-        
+
         const cMap: Record<string, { name: string; description: string }> = {}
         for (const c of culturesData) cMap[c.id] = { name: c.name, description: c.description || '' }
         setCultureMap(cMap)
-        
+
         setLoading(false)
       })
       .catch(() => {
@@ -166,6 +202,16 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
   }
 
   useEffect(() => { load() }, [characterId])
+
+  // INT-000089: Das Info-/Detailfenster lässt sich zusätzlich mit Escape schließen.
+  useEffect(() => {
+    if (!selectedDetail) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedDetail(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedDetail])
 
   const handleDelete = async () => {
     try {
@@ -182,10 +228,10 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
   if (!state) return <div style={styles.error}>Charakter nicht gefunden.</div>
 
   const skills = (state.skills ?? {}) as Record<string, number>
-  const attribute = (state.attribute ?? {}) as Record<string, number>
+  const attribute = (state.attribute ?? {}) as Record<string, number | string>
   // INT-000087: Altkürzel von Altbeständen (z. B. FF für Fingerfertigkeit)
   // beim Lesen auf das kanonische 10-Attribute-Schema normieren.
-  const normalizedAttribute: Record<string, number> = {}
+  const normalizedAttribute: Record<string, number | string> = {}
   for (const [key, val] of Object.entries(attribute)) {
     normalizedAttribute[normalizeAttributeKey(key)] = val
   }
@@ -293,9 +339,121 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
 
   const groessenklasse = rasseRaw?.groessenklasse ?? null
 
+  // ---------------------------------------------------------------
+  // INT-000089: Talentzeilen im einheitlichen Bogenlayout. Grundlage ist
+  // die Bibliothek: Jede Fertigkeit, jedes Kampftalent und jede Magieschule
+  // erscheint mit Name, Attributpaar und Wert – auch mit Wert 0. Talente
+  // aus Altbständen, die es in der Bibliothek nicht mehr gibt, bleiben als
+  // eigene Zeilen erhalten und werden nie stillschweigend verworfen.
+  // ---------------------------------------------------------------
+  const fertigkeiten: TalentZeile[] = []
+  const kampffertigkeiten: TalentZeile[] = []
+  const magieschulen: TalentZeile[] = []
+  const libraryIds = new Set<string>()
+  for (const [id, s] of Object.entries(skillMap)) {
+    libraryIds.add(id)
+    const zeile: TalentZeile = {
+      id,
+      name: s.name,
+      paar: formatAttributePair(s.attribut1, s.attribut2),
+      value: skills[id] ?? 0,
+      description: s.description,
+    }
+    if (s.kategorie === 'kampf') kampffertigkeiten.push(zeile)
+    else if (s.kategorie === 'magie') magieschulen.push(zeile)
+    else fertigkeiten.push(zeile)
+  }
+  // Altbestand: gespeicherte Talente ohne Bibliothekseintrag.
+  const weitereTalente: TalentZeile[] = Object.entries(skills)
+    .filter(([id]) => !libraryIds.has(id))
+    .map(([id, value]) => ({
+      id,
+      name: SKILL_NAMES[id] ?? id,
+      paar: '',
+      value,
+      description: '',
+    }))
+
+  const openTalentDetail = (t: TalentZeile) => {
+    if (!t.description) return
+    setSelectedDetail({ type: 'Fertigkeit', name: t.name, description: t.description })
+  }
+
+  const openAttributeDetail = (key: string, val: number | string) => {
+    const canonical = normalizeAttributeKey(key) as AttributeKey
+    const fullName = ATTRIBUTE_FULL_NAMES[canonical] ?? key
+    const numeric = typeof val === 'number'
+      ? val
+      : typeof val === 'string' && /^-?\d+$/.test(val.trim())
+        ? parseInt(val.trim(), 10)
+        : null
+    const display = numeric !== null
+      ? `${numeric} (${formatAttributeModifier(attributeModifier(numeric))})`
+      : String(val)
+    const erklaerung = ATTRIBUTE_ERKLAERUNGEN[canonical]
+      ?? `„${key}" gehört nicht zum kanonischen 10-Attribute-Schema (MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA); der gespeicherte Wert bleibt unverändert.`
+    setSelectedDetail({
+      type: 'Attribut',
+      name: fullName,
+      description: `${erklaerung}\n\nAktueller Wert: **${display}**`,
+    })
+  }
+
+  const openResourceDetail = (key: string, val: number) => {
+    const display = key.toUpperCase()
+    const erklaerung = RESSOURCEN_ERKLAERUNGEN[key.toLowerCase()]
+      ?? 'Ressourcen beschreiben die weltlichen Mittel und Rückgriffsmöglichkeiten des Charakters.'
+    setSelectedDetail({
+      type: 'Ressource',
+      name: display,
+      description: `${erklaerung}\n\nAktueller Wert: **${val}**`,
+    })
+  }
+
+  const openRassenDetail = (raw: string, typ: 'Rassen-Vorteil' | 'Rassen-Nachteil') => {
+    const id = resolveStaerkeId(raw)
+    const info = id ? strengthMap[id] : undefined
+    if (info?.description) {
+      setSelectedDetail({ type: typ, name: info.name, description: info.description })
+      return true
+    }
+    return false
+  }
+
+  const renderTalentTable = (title: string, rows: TalentZeile[]) => (
+    <Section title={title}>
+      <table style={styles.table}>
+        <thead>
+          <tr>
+            <th style={styles.th}>Fertigkeit</th>
+            <th style={styles.th}>Attribute</th>
+            <th style={styles.th}>Wert</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((t) => (
+            <tr
+              key={t.id}
+              style={{ ...styles.tr, ...(t.description ? styles.clickable : {}) }}
+              onClick={() => openTalentDetail(t)}
+            >
+              <td style={styles.td}>
+                {t.description
+                  ? <button type="button" style={styles.talentNameBtn} onClick={() => openTalentDetail(t)}>{t.name}</button>
+                  : <span>{t.name}</span>}
+              </td>
+              <td style={{ ...styles.td, ...styles.attributeCell }}>{t.paar || '—'}</td>
+              <td style={{ ...styles.td, ...styles.valueCell }}>{t.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
+  )
+
   return (
-    <div style={styles.container}>
-      <div style={styles.sheet}>
+    <div className="chronicle-layout">
+      <div className="chronicle-sheet">
         <div style={styles.sheetHeader}>
           <h2 style={styles.sheetTitle}>Charakterbogen</h2>
           <button style={styles.deleteBtn} onClick={() => setDeleteConfirm(true)}>
@@ -305,7 +463,7 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
 
         <XpPanel
           characterId={characterId}
-          knownSkills={Object.entries(skills).map(([id, value]) => ({ id, name: skillMap[id]?.name ?? id, value }))}
+          knownSkills={Object.entries(skills).map(([id, value]) => ({ id, name: skillMap[id]?.name ?? SKILL_NAMES[id] ?? id, value }))}
           learnableSkills={Object.entries(skillMap)
             .filter(([id]) => !(id in skills))
             .map(([id, m]) => ({ id, name: m.name }))}
@@ -324,7 +482,7 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
         />
 
         {schicksalName && (
-          <div 
+          <div
             style={{
               ...styles.infoRow,
               ...(schicksalRuleText ? styles.clickable : {})
@@ -344,7 +502,7 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           </div>
         )}
         {rasseName && (
-          <div 
+          <div
             style={{
               ...styles.infoRow,
               ...(rasseId && raceMap[rasseId]?.description ? styles.clickable : {})
@@ -367,7 +525,7 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           </div>
         )}
         {kulturName && (
-          <div 
+          <div
             style={{
               ...styles.infoRow,
               ...(kulturId && cultureMap[kulturId]?.description ? styles.clickable : {})
@@ -391,7 +549,9 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           <Section title="Attribute">
             <div style={styles.attrGrid}>
               {/* INT-000087: Wert und Modifikator stehen appweit im
-                  einheitlichen Format „12 (+1)" gemeinsam sichtbar. */}
+                  einheitlichen Format „12 (+1)" gemeinsam sichtbar.
+                  INT-000089: Jedes Attribut ist anklickbar und öffnet das
+                  Info-/Detailfenster mit Erklärung und aktuellem Wert. */}
               {Object.entries(normalizedAttribute).map(([key, val]: [string, unknown]) => {
                 // Review INT-000087: Altbestände können Attributwerte auch als
                 // String speichern. Für die Anzeige werden ganzzahlige Strings
@@ -403,15 +563,20 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
                   : typeof val === 'string' && /^-?\d+$/.test(val.trim())
                     ? parseInt(val.trim(), 10)
                     : null
+                const fullName = ATTRIBUTE_FULL_NAMES[normalizeAttributeKey(key) as AttributeKey] ?? key
+                const display = numeric !== null
+                  ? `${numeric} (${formatAttributeModifier(attributeModifier(numeric))})`
+                  : String(val)
                 return (
-                  <div key={key} style={styles.attrItem}>
-                    <span style={styles.attrName}>{ATTRIBUTE_FULL_NAMES[key as AttributeKey] ?? key}</span>
-                    <span style={styles.attrValue}>
-                      {numeric !== null
-                        ? `${numeric} (${formatAttributeModifier(attributeModifier(numeric))})`
-                        : String(val)}
-                    </span>
-                  </div>
+                  <button
+                    key={key}
+                    type="button"
+                    style={styles.attrItem}
+                    onClick={() => openAttributeDetail(key, val as number | string)}
+                  >
+                    <span style={styles.attrName}>{fullName}</span>
+                    <span style={styles.attrValue}>{display}</span>
+                  </button>
                 )
               })}
             </div>
@@ -431,111 +596,11 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           </Section>
         )}
 
-        {Object.keys(skills).length > 0 && (
-          <Section title="Fähigkeiten">
-            <div style={styles.skillGrid}>
-              {Object.entries(skills)
-                .filter(([, v]) => v > 0)
-                .sort(([, a], [, b]) => b - a)
-                .map(([id, val]) => (
-                  <div 
-                    key={id} 
-                    style={{
-                      ...styles.skillItem,
-                      ...(skillMap[id]?.description ? styles.clickable : {})
-                    }}
-                    onClick={() => {
-                      if (skillMap[id]?.description) {
-                        setSelectedDetail({
-                          type: 'Fertigkeit',
-                          name: skillMap[id].name,
-                          description: skillMap[id].description
-                        })
-                      }
-                    }}
-                  >
-                    <span>{SKILL_NAMES[id] ?? id}</span>
-                    <span style={styles.skillValue}>{val}</span>
-                  </div>
-                ))}
-            </div>
-          </Section>
-        )}
+        {renderTalentTable('Fertigkeiten', fertigkeiten)}
+        {renderTalentTable('Kampffertigkeiten', kampffertigkeiten)}
+        {renderTalentTable('Magieschulen', magieschulen)}
 
-        {effectiveRassenVorteile.length > 0 && (
-          <Section title="Rassen-Vorteile">
-            <div style={styles.tagList}>
-              {effectiveRassenVorteile.map((name, i) => (
-                <span key={i} style={styles.tag}>{name}</span>
-              ))}
-            </div>
-          </Section>
-        )}
-
-        {effectiveRassenNachteile.length > 0 && (
-          <Section title="Rassen-Nachteile">
-            <div style={styles.tagList}>
-              {effectiveRassenNachteile.map((name, i) => (
-                <span key={i} style={styles.tag}>{name}</span>
-              ))}
-            </div>
-          </Section>
-        )}
-
-        {displayedStaerken.length > 0 && (
-          <Section title="Stärken">
-            <div style={styles.tagList}>
-              {displayedStaerken.map((item, i) => (
-                <span 
-                  key={i} 
-                  style={{
-                    ...styles.tag,
-                    ...(strengthMap[item.id]?.description ? styles.clickable : {})
-                  }}
-                  onClick={() => {
-                    if (strengthMap[item.id]?.description) {
-                      setSelectedDetail({
-                        type: 'Stärke',
-                        name: item.displayName,
-                        description: strengthMap[item.id].description
-                      })
-                    }
-                  }}
-                >
-                  {item.displayName}
-                </span>
-              ))}
-            </div>
-          </Section>
-        )}
-
-        {displayedMeisterschaften.length > 0 && (
-          <Section title="Meisterschaften">
-            <div style={styles.tagList}>
-              {displayedMeisterschaften.map((item, i) => (
-                <span
-                  key={i}
-                  style={{
-                    ...styles.tag,
-                    ...(masteryMap[item.id]?.description || masteryMap[item.id]?.effekt ? styles.clickable : {})
-                  }}
-                  onClick={() => {
-                    if (masteryMap[item.id]) {
-                      setSelectedDetail({
-                        type: 'Meisterschaft',
-                        name: item.displayName,
-                        description: masteryMap[item.id].description,
-                        extra: masteryMap[item.id].effekt
-                      })
-                    }
-                  }}
-                >
-                  {item.displayName}
-                </span>
-              ))}
-            </div>
-          </Section>
-        )}
+        {weitereTalente.length > 0 && renderTalentTable('Weitere Talente', weitereTalente)}
 
         {((state.spells ?? []) as { spellId: string; spellName: string; schoolId: string; schoolName: string; grade: number }[]).length > 0 && (
           <Section title="Zauber">
@@ -555,24 +620,30 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
                     .map((spell, i) => (
                       <div key={i} style={styles.spellItem}>
                         <span style={styles.spellGrade}>Grad {spell.grade}:</span>
-                        <span 
-                          style={{
-                            ...((spellMap[spell.spellId]?.description || spellMap[spell.spellId]?.meta.length) ? styles.clickable : {})
-                          }}
-                          onClick={() => {
-                            const info = spellMap[spell.spellId]
-                            if (info?.description || info?.meta.length) {
-                              setSelectedDetail({
-                                type: 'Zauber',
-                                name: spell.spellName,
-                                description: info.description,
-                                meta: info.meta
-                              })
-                            }
-                          }}
-                        >
-                          {spell.spellName}
-                        </span>
+                        {(() => {
+                          const info = spellMap[spell.spellId]
+                          const klickbar = Boolean(info?.description || info?.meta.length)
+                          return klickbar ? (
+                            <button
+                              type="button"
+                              style={styles.talentNameBtn}
+                              onClick={() => {
+                                if (info?.description || info?.meta.length) {
+                                  setSelectedDetail({
+                                    type: 'Zauber',
+                                    name: spell.spellName,
+                                    description: info.description,
+                                    meta: info.meta
+                                  })
+                                }
+                              }}
+                            >
+                              {spell.spellName}
+                            </button>
+                          ) : (
+                            <span>{spell.spellName}</span>
+                          )
+                        })()}
                       </div>
                     ))}
                 </div>
@@ -583,13 +654,128 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
 
         {Object.keys(resources).length > 0 && (
           <Section title="Ressourcen">
-            <div style={styles.skillGrid}>
-              {Object.entries(resources).filter(([, v]) => v > 0).map(([id, val]) => (
-                <div key={id} style={styles.skillItem}>
-                  <span>{id.toUpperCase()}</span>
-                  <span style={styles.skillValue}>{val}</span>
-                </div>
+            <table style={styles.table}>
+              <thead>
+                <tr>
+                  <th style={styles.th}>Ressource</th>
+                  <th style={styles.th}>Wert</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(resources).map(([id, val]) => (
+                  <tr key={id} style={{ ...styles.tr, ...styles.clickable }} onClick={() => openResourceDetail(id, val)}>
+                    <td style={styles.td}>
+                      <button type="button" style={styles.talentNameBtn} onClick={() => openResourceDetail(id, val)}>
+                        {id.toUpperCase()}
+                      </button>
+                    </td>
+                    <td style={{ ...styles.td, ...styles.valueCell }}>{val}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Section>
+        )}
+
+        {displayedStaerken.length > 0 && (
+          <Section title="Stärken">
+            <div style={styles.tagList}>
+              {displayedStaerken.map((item, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  style={{
+                    ...styles.tag,
+                    ...(strengthMap[item.id]?.description ? styles.clickable : {})
+                  }}
+                  onClick={() => {
+                    if (strengthMap[item.id]?.description) {
+                      setSelectedDetail({
+                        type: 'Stärke',
+                        name: item.displayName,
+                        description: strengthMap[item.id].description
+                      })
+                    }
+                  }}
+                >
+                  {item.displayName}
+                </button>
               ))}
+            </div>
+          </Section>
+        )}
+
+        {displayedMeisterschaften.length > 0 && (
+          <Section title="Meisterschaften">
+            <div style={styles.tagList}>
+              {displayedMeisterschaften.map((item, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  style={{
+                    ...styles.tag,
+                    ...(masteryMap[item.id]?.description || masteryMap[item.id]?.effekt ? styles.clickable : {})
+                  }}
+                  onClick={() => {
+                    if (masteryMap[item.id]) {
+                      setSelectedDetail({
+                        type: 'Meisterschaft',
+                        name: item.displayName,
+                        description: masteryMap[item.id].description,
+                        extra: masteryMap[item.id].effekt
+                      })
+                    }
+                  }}
+                >
+                  {item.displayName}
+                </button>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {effectiveRassenVorteile.length > 0 && (
+          <Section title="Rassen-Vorteile">
+            <div style={styles.tagList}>
+              {effectiveRassenVorteile.map((name, i) => {
+                const id = resolveStaerkeId(name)
+                const klickbar = Boolean(id && strengthMap[id]?.description)
+                return klickbar ? (
+                  <button
+                    key={i}
+                    type="button"
+                    style={{ ...styles.tag, ...styles.clickable }}
+                    onClick={() => openRassenDetail(name, 'Rassen-Vorteil')}
+                  >
+                    {name}
+                  </button>
+                ) : (
+                  <span key={i} style={styles.tag}>{name}</span>
+                )
+              })}
+            </div>
+          </Section>
+        )}
+
+        {effectiveRassenNachteile.length > 0 && (
+          <Section title="Rassen-Nachteile">
+            <div style={styles.tagList}>
+              {effectiveRassenNachteile.map((name, i) => {
+                const id = resolveStaerkeId(name)
+                const klickbar = Boolean(id && strengthMap[id]?.description)
+                return klickbar ? (
+                  <button
+                    key={i}
+                    type="button"
+                    style={{ ...styles.tag, ...styles.clickable }}
+                    onClick={() => openRassenDetail(name, 'Rassen-Nachteil')}
+                  >
+                    {name}
+                  </button>
+                ) : (
+                  <span key={i} style={styles.tag}>{name}</span>
+                )
+              })}
             </div>
           </Section>
         )}
@@ -613,42 +799,57 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
       </div>
 
       {selectedDetail && (
-        <div style={styles.detailPanel}>
-          <div style={styles.detailHeader}>
-            <h3 style={styles.detailTitle}>{selectedDetail.name}</h3>
-            <button 
-              style={styles.detailClose}
-              onClick={() => setSelectedDetail(null)}
-            >
-              ×
-            </button>
-          </div>
-          <div style={styles.detailType}>{selectedDetail.type}</div>
-          <div style={styles.detailContent}>
-            {selectedDetail.meta && selectedDetail.meta.length > 0 && (
-              <div style={styles.detailSection}>
-                <div style={styles.detailSectionTitle}>Zauberdaten</div>
-                <div style={styles.detailMetaValue}>{selectedDetail.meta.join(' · ')}</div>
-              </div>
-            )}
-            {selectedDetail.description && (
-              <div style={styles.detailSection}>
-                <div style={styles.detailSectionTitle}>Beschreibung</div>
-                <div className="markdown" style={styles.detailText}>
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.description}</ReactMarkdown>
+        <>
+          {/* INT-000089: Auf schmalen Viewports legt das CSS den Drawer als
+              Overlay an; das Scrim ist auf breiten Viewports ausgeblendet. */}
+          <div
+            className="chronicle-detail-scrim"
+            aria-hidden="true"
+            onClick={() => setSelectedDetail(null)}
+          />
+          <aside
+            className="chronicle-detail"
+            role="dialog"
+            aria-label={`Details: ${selectedDetail.name}`}
+          >
+            <div style={styles.detailHeader}>
+              <h3 style={styles.detailTitle}>{selectedDetail.name}</h3>
+              <button
+                type="button"
+                style={styles.detailClose}
+                aria-label="Schließen"
+                onClick={() => setSelectedDetail(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div style={styles.detailType}>{selectedDetail.type}</div>
+            <div style={styles.detailContent}>
+              {selectedDetail.meta && selectedDetail.meta.length > 0 && (
+                <div style={styles.detailSection}>
+                  <div style={styles.detailSectionTitle}>Zauberdaten</div>
+                  <div style={styles.detailMetaValue}>{selectedDetail.meta.join(' · ')}</div>
                 </div>
-              </div>
-            )}
-            {selectedDetail.extra && (
-              <div style={styles.detailSection}>
-                <div style={styles.detailSectionTitle}>Effekt</div>
-                <div className="markdown" style={styles.detailText}>
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.extra}</ReactMarkdown>
+              )}
+              {selectedDetail.description && (
+                <div style={styles.detailSection}>
+                  <div style={styles.detailSectionTitle}>Beschreibung</div>
+                  <div className="markdown" style={styles.detailText}>
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.description}</ReactMarkdown>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
+              )}
+              {selectedDetail.extra && (
+                <div style={styles.detailSection}>
+                  <div style={styles.detailSectionTitle}>Effekt</div>
+                  <div className="markdown" style={styles.detailText}>
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.extra}</ReactMarkdown>
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+        </>
       )}
     </div>
   )
@@ -666,15 +867,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const styles: Record<string, React.CSSProperties> = {
   loading: { color: 'var(--text-tertiary)', padding: 40 },
   error: { color: 'var(--danger)', padding: 40 },
-  container: {
-    display: 'flex',
-    gap: 20,
-    maxWidth: 1200,
-  },
-  sheet: { 
-    flex: 1,
-    maxWidth: 700,
-  },
   sheetHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   sheetTitle: { fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', margin: 0 },
   deleteBtn: {
@@ -684,11 +876,17 @@ const styles: Record<string, React.CSSProperties> = {
   },
   clickable: {
     cursor: 'pointer',
-    transition: 'background 0.2s',
   },
   infoRow: { display: 'flex', gap: 8, marginBottom: 6, fontSize: 14, color: 'var(--text-secondary)' },
   infoLabel: { fontWeight: 600, color: 'var(--text-primary)' },
-  section: { marginBottom: 24 },
+  // INT-000089: Bereiche im Kartenstil des Punktevergabeschritts.
+  section: {
+    background: 'var(--bg-primary)',
+    border: '1px solid var(--border)',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 20,
+  },
   sectionTitle: {
     fontSize: 15, fontWeight: 600, color: 'var(--accent)',
     borderBottom: '1px solid var(--border)', paddingBottom: 6, margin: '0 0 12px',
@@ -698,20 +896,54 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
     background: 'var(--bg-secondary)', border: '1px solid var(--border)',
     borderRadius: 6, padding: '8px 12px',
+    color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer',
+    minWidth: 0,
   },
   attrName: { fontSize: 13, color: 'var(--text-secondary)' },
-  attrValue: { fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' },
-  skillGrid: { display: 'flex', flexWrap: 'wrap', gap: 8 },
-  skillItem: {
-    display: 'flex', alignItems: 'center', gap: 8,
-    background: 'var(--bg-secondary)', border: '1px solid var(--border)',
-    borderRadius: 6, padding: '6px 12px', fontSize: 13,
+  attrValue: { fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' },
+  // INT-000089: Talenttabellen im Tabellenstil des Punktevergabeschritts
+  // (nur lesend: ohne Aktionsspalte und ohne Steuerelemente).
+  table: { width: '100%', borderCollapse: 'collapse' },
+  th: {
+    textAlign: 'left',
+    padding: '8px 12px',
+    fontSize: 13,
+    color: 'var(--text-secondary)',
+    borderBottom: '1px solid var(--border)',
   },
-  skillValue: { fontWeight: 700, color: 'var(--accent)', fontSize: 15 },
+  td: {
+    padding: '8px 12px',
+    fontSize: 14,
+    color: 'var(--text-primary)',
+    borderBottom: '1px solid var(--border-dark)',
+  },
+  tr: {},
+  valueCell: {
+    textAlign: 'center',
+    fontWeight: 600,
+    fontSize: 16,
+    whiteSpace: 'nowrap',
+  },
+  // INT-000088: Attributpaare (Option A) an jedem Talent.
+  attributeCell: {
+    color: 'var(--text-secondary)',
+    fontSize: 13,
+    whiteSpace: 'nowrap',
+  },
+  talentNameBtn: {
+    background: 'transparent',
+    border: 'none',
+    color: 'var(--text-primary)',
+    font: 'inherit',
+    cursor: 'pointer',
+    textAlign: 'left',
+    padding: 0,
+  },
   tagList: { display: 'flex', flexWrap: 'wrap', gap: 8 },
   tag: {
     background: 'var(--bg-tertiary)', border: '1px solid var(--border)',
     borderRadius: 6, padding: '4px 10px', fontSize: 13, color: 'var(--text-primary)',
+    font: 'inherit', cursor: 'default',
   },
   modalOverlay: {
     position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
@@ -755,18 +987,6 @@ const styles: Record<string, React.CSSProperties> = {
     color: 'var(--accent)',
     minWidth: 50,
   },
-  detailPanel: {
-    width: 400,
-    background: 'var(--bg-primary)',
-    border: '1px solid var(--border)',
-    borderRadius: 12,
-    padding: 20,
-    position: 'sticky',
-    top: 20,
-    alignSelf: 'flex-start',
-    maxHeight: 'calc(100vh - 40px)',
-    overflowY: 'auto',
-  },
   detailHeader: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -792,6 +1012,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   detailType: {
     fontSize: 12,
