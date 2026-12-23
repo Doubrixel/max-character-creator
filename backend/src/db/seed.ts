@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { eq } from 'drizzle-orm';
 import { db } from './index';
 import {
   resources,
@@ -12,6 +13,7 @@ import {
   skills,
   strengths,
 } from './schema';
+import { NICHT_KAMPF_TALENT_ATTRIBUTE } from '@mcc/shared';
 
 async function isEmpty(table: any): Promise<boolean> {
   const rows = await db.select().from(table).limit(1);
@@ -24,34 +26,54 @@ function skillId(name: string): string {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+/**
+ * INT-000088 (SF-000027): Die verbindliche Attributzuordnung aller 46 Nicht-
+ * Kampftalente bewohnt zentral @mcc/shared (`talentAttribute.ts`) –
+ * Rework-Finding 1: auch Frontend-Anzeigen lösen dieselbe Tabelle auf.
+ * Kürzel-Mapping laut Nutzerentscheidung vom 23.12.2026 (Bew=GEW,
+ * Stä/KK=KRA, FF=FIN); die Reihenfolge (erster/zweiter Wert) ist ebenfalls
+ * verbindlich. Kampffertigkeiten sind ausgenommen; ihre waffenspezifische
+ * Zuordnung kommt laut Anfragenden später und bleibt unverändert.
+ *
+ * Diskrepanzregel (Kriterium 4): Die Bibliothek enthält „Feinmotorik" nicht —
+ * dort existiert „Motorik" (aktuell FIN/GEW). Diese Zuordnung wird hier NICHT
+ * stillschweigend gemappt; „Motorik" und der überzählige Eintrag „Kampfmagie"
+ * (MUT/MYS) bleiben unverändert und die Diskrepanz ist im Ticket dokumentiert.
+ */
+
 // Fertigkeiten (27) + Kampffertigkeiten (7) + Magieschulen (20) = 54
+// INT-000088: Attributpaare der Nicht-Kampftalente = verbindliche Tabelle
+// (NICHT_KAMPF_TALENT_ATTRIBUTE); „Motorik" und „Kampfmagie" behalten ihre
+// bisherige Zuordnung (Diskrepanzregel, siehe Kommentar oben).
 const SKILL_SEED: Array<{ name: string; kategorie: string; a1: string; a2: string; beschreibung: string }> = [
-  { name: 'Akrobatik', kategorie: 'fertigkeit', a1: 'FIN', a2: 'GEW', beschreibung: 'Akrobatische Kunststücke, Balance, Sprünge' },
-  { name: 'Alchemie', kategorie: 'fertigkeit', a1: 'INT', a2: 'FIN', beschreibung: 'Alchemistische Substanzen, Tränke, Gifte herstellen' },
-  { name: 'Anführen', kategorie: 'fertigkeit', a1: 'CHA', a2: 'HIN', beschreibung: 'Befehlen, Anleiten, Kampfkommandos' },
-  { name: 'Arkane Kunde', kategorie: 'fertigkeit', a1: 'INT', a2: 'MYS', beschreibung: 'Magisches Wissen, Theorie, Artefakte' },
+  { name: 'Akrobatik', kategorie: 'fertigkeit', a1: 'GEW', a2: 'KRA', beschreibung: 'Akrobatische Kunststücke, Balance, Sprünge' },
+  { name: 'Alchemie', kategorie: 'fertigkeit', a1: 'FIN', a2: 'KLU', beschreibung: 'Alchemistische Substanzen, Tränke, Gifte herstellen' },
+  { name: 'Anführen', kategorie: 'fertigkeit', a1: 'MUT', a2: 'CHA', beschreibung: 'Befehlen, Anleiten, Kampfkommandos' },
+  { name: 'Arkane Kunde', kategorie: 'fertigkeit', a1: 'MYS', a2: 'KLU', beschreibung: 'Magisches Wissen, Theorie, Artefakte' },
   { name: 'Athletik', kategorie: 'fertigkeit', a1: 'GEW', a2: 'KRA', beschreibung: 'Laufen, Klettern, Sportliche Leistungen' },
-  { name: 'Diplomatie', kategorie: 'fertigkeit', a1: 'CHA', a2: 'INT', beschreibung: 'Verhandeln, Überzeugen, Intrigen' },
-  { name: 'Darbietung', kategorie: 'fertigkeit', a1: 'CHA', a2: 'MUT', beschreibung: 'Musik, Schauspiel, Geschichten erzählen' },
-  { name: 'Edelhandwerk', kategorie: 'fertigkeit', a1: 'FIN', a2: 'INT', beschreibung: 'Kunstvolle Handwerkskunst, Schmuck, Feinarbeit' },
-  { name: 'Empathie', kategorie: 'fertigkeit', a1: 'CHA', a2: 'HIN', beschreibung: 'Gefühle und Stimmungen anderer erkennen' },
-  { name: 'Entschlossenheit', kategorie: 'fertigkeit', a1: 'MUT', a2: 'KON', beschreibung: 'Willenskraft, Ausdauer gegen psychischen Druck' },
-  { name: 'Geschichten und Mythen', kategorie: 'fertigkeit', a1: 'INT', a2: 'CHA', beschreibung: 'Historisches Wissen, Sagen, Legenden' },
-  { name: 'Götter und Okkultismus', kategorie: 'fertigkeit', a1: 'MUT', a2: 'MYS', beschreibung: 'Götter, Kulte, okkultes Wissen' },
-  { name: 'Handwerk', kategorie: 'fertigkeit', a1: 'FIN', a2: 'KRA', beschreibung: 'Handwerkliche Fertigkeiten, Werkzeuge, Materialien' },
-  { name: 'Heilkunde', kategorie: 'fertigkeit', a1: 'INT', a2: 'FIN', beschreibung: 'Verwundungen behandeln, Krankheiten heilen' },
-  { name: 'Heimlichkeit', kategorie: 'fertigkeit', a1: 'FIN', a2: 'GEW', beschreibung: 'Schleichen, Verstecken, Lärmlos bewegen' },
-  { name: 'Länderkunde', kategorie: 'fertigkeit', a1: 'INT', a2: 'CHA', beschreibung: 'Geografie, Kulturen, Handelswege' },
-  { name: 'Mechanik', kategorie: 'fertigkeit', a1: 'INT', a2: 'FIN', beschreibung: 'Mechanismen verstehen, Konstrukte, Fallen' },
+  { name: 'Diplomatie', kategorie: 'fertigkeit', a1: 'CHA', a2: 'KLU', beschreibung: 'Verhandeln, Überzeugen, Intrigen' },
+  { name: 'Darbietung', kategorie: 'fertigkeit', a1: 'MUT', a2: 'CHA', beschreibung: 'Musik, Schauspiel, Geschichten erzählen' },
+  { name: 'Edelhandwerk', kategorie: 'fertigkeit', a1: 'KLU', a2: 'FIN', beschreibung: 'Kunstvolle Handwerkskunst, Schmuck, Feinarbeit' },
+  { name: 'Empathie', kategorie: 'fertigkeit', a1: 'INT', a2: 'CHA', beschreibung: 'Gefühle und Stimmungen anderer erkennen' },
+  { name: 'Entschlossenheit', kategorie: 'fertigkeit', a1: 'CHA', a2: 'KON', beschreibung: 'Willenskraft, Ausdauer gegen psychischen Druck' },
+  { name: 'Geschichten und Mythen', kategorie: 'fertigkeit', a1: 'MYS', a2: 'KLU', beschreibung: 'Historisches Wissen, Sagen, Legenden' },
+  { name: 'Götter und Okkultismus', kategorie: 'fertigkeit', a1: 'HIN', a2: 'KLU', beschreibung: 'Götter, Kulte, okkultes Wissen' },
+  { name: 'Handwerk', kategorie: 'fertigkeit', a1: 'KON', a2: 'KRA', beschreibung: 'Handwerkliche Fertigkeiten, Werkzeuge, Materialien' },
+  { name: 'Heilkunde', kategorie: 'fertigkeit', a1: 'INT', a2: 'KLU', beschreibung: 'Verwundungen behandeln, Krankheiten heilen' },
+  { name: 'Heimlichkeit', kategorie: 'fertigkeit', a1: 'GEW', a2: 'INT', beschreibung: 'Schleichen, Verstecken, Lärmlos bewegen' },
+  { name: 'Länderkunde', kategorie: 'fertigkeit', a1: 'INT', a2: 'KLU', beschreibung: 'Geografie, Kulturen, Handelswege' },
+  { name: 'Mechanik', kategorie: 'fertigkeit', a1: 'KLU', a2: 'FIN', beschreibung: 'Mechanismen verstehen, Konstrukte, Fallen' },
+  // „Motorik" ist nicht Teil der verbindlichen Tabelle (Diskrepanz zu
+  // „Feinmotorik") und behält seine bisherige Zuordnung.
   { name: 'Motorik', kategorie: 'fertigkeit', a1: 'FIN', a2: 'GEW', beschreibung: 'Feinmotorik, Geschicklichkeit der Hände' },
-  { name: 'Naturkunde', kategorie: 'fertigkeit', a1: 'INT', a2: 'HIN', beschreibung: 'Pflanzen, Tiere, Ökosysteme verstehen' },
-  { name: 'Redegewandtheit', kategorie: 'fertigkeit', a1: 'CHA', a2: 'MUT', beschreibung: 'Überzeugen, Lügen, Reden halten' },
-  { name: 'Schwimmen', kategorie: 'fertigkeit', a1: 'GEW', a2: 'KRA', beschreibung: 'Schwimmen, Tauchen, Wasserverhalten' },
+  { name: 'Naturkunde', kategorie: 'fertigkeit', a1: 'INT', a2: 'KLU', beschreibung: 'Pflanzen, Tiere, Ökosysteme verstehen' },
+  { name: 'Redegewandtheit', kategorie: 'fertigkeit', a1: 'CHA', a2: 'INT', beschreibung: 'Überzeugen, Lügen, Reden halten' },
+  { name: 'Schwimmen', kategorie: 'fertigkeit', a1: 'KON', a2: 'KRA', beschreibung: 'Schwimmen, Tauchen, Wasserverhalten' },
   { name: 'Seefahrt', kategorie: 'fertigkeit', a1: 'GEW', a2: 'KON', beschreibung: 'Schiffe führen, Segel, Navigation auf dem Wasser' },
-  { name: 'Straßenkunde', kategorie: 'fertigkeit', a1: 'HIN', a2: 'CHA', beschreibung: 'Ortsunkundig zurechtfinden, Kontakte finden' },
-  { name: 'Tierführung', kategorie: 'fertigkeit', a1: 'CHA', a2: 'HIN', beschreibung: 'Tiere verstehen, abrichten, führen' },
-  { name: 'Überleben', kategorie: 'fertigkeit', a1: 'HIN', a2: 'KON', beschreibung: 'In der Wildnis überleben, Lager, Feuer' },
-  { name: 'Wahrnehmung', kategorie: 'fertigkeit', a1: 'HIN', a2: 'MUT', beschreibung: 'Umgebung wahrnehmen, Details bemerken' },
+  { name: 'Straßenkunde', kategorie: 'fertigkeit', a1: 'CHA', a2: 'INT', beschreibung: 'Ortsunkundig zurechtfinden, Kontakte finden' },
+  { name: 'Tierführung', kategorie: 'fertigkeit', a1: 'CHA', a2: 'GEW', beschreibung: 'Tiere verstehen, abrichten, führen' },
+  { name: 'Überleben', kategorie: 'fertigkeit', a1: 'INT', a2: 'KON', beschreibung: 'In der Wildnis überleben, Lager, Feuer' },
+  { name: 'Wahrnehmung', kategorie: 'fertigkeit', a1: 'INT', a2: 'KLU', beschreibung: 'Umgebung wahrnehmen, Details bemerken' },
   { name: 'Zähigkeit', kategorie: 'fertigkeit', a1: 'KON', a2: 'KRA', beschreibung: 'Schmerz ertragen, Ausdauer, Belastbarkeit' },
   { name: 'Handgemenge', kategorie: 'kampf', a1: 'GEW', a2: 'KRA', beschreibung: 'Kampf ohne Waffen (Faustkampf, Würgegriffe)' },
   { name: 'Hiebwaffen', kategorie: 'kampf', a1: 'GEW', a2: 'KRA', beschreibung: 'Kampf mit Hiebwaffen (Streitkolben, Äxte)' },
@@ -60,26 +82,28 @@ const SKILL_SEED: Array<{ name: string; kategorie: string; a1: string; a2: strin
   { name: 'Schusswaffen', kategorie: 'kampf', a1: 'FIN', a2: 'GEW', beschreibung: 'Kampf mit Schusswaffen (Bögen, Armbrüste)' },
   { name: 'Stangenwaffen', kategorie: 'kampf', a1: 'GEW', a2: 'KRA', beschreibung: 'Kampf mit Stangenwaffen (Speere, Hellebarden)' },
   { name: 'Wurfwaffen', kategorie: 'kampf', a1: 'FIN', a2: 'GEW', beschreibung: 'Kampf mit Wurfwaffen (Wurfmesser, Speere)' },
-  { name: 'Bannmagie', kategorie: 'magie', a1: 'MUT', a2: 'MYS', beschreibung: 'Magie des Verbannens und Bindens' },
-  { name: 'Beherrschungsmagie', kategorie: 'magie', a1: 'CHA', a2: 'MYS', beschreibung: 'Magie der Beeinflussung und Kontrolle' },
-  { name: 'Bewegungsmagie', kategorie: 'magie', a1: 'FIN', a2: 'MYS', beschreibung: 'Magie der Bewegung und Telekinese' },
-  { name: 'Erkenntnismagie', kategorie: 'magie', a1: 'INT', a2: 'MYS', beschreibung: 'Magie der Wahrnehmung und des Wissens' },
-  { name: 'Felsmagie', kategorie: 'magie', a1: 'KRA', a2: 'MYS', beschreibung: 'Magie des Steins und der Erde' },
-  { name: 'Feuermagie', kategorie: 'magie', a1: 'MUT', a2: 'MYS', beschreibung: 'Magie des Feuers und der Hitze' },
-  { name: 'Heilungsmagie', kategorie: 'magie', a1: 'INT', a2: 'MYS', beschreibung: 'Magie des Heilens und der Lebenskraft' },
-  { name: 'Illusionsmagie', kategorie: 'magie', a1: 'CHA', a2: 'MYS', beschreibung: 'Magie der Täuschung und Scheinwelten' },
+  // „Kampfmagie" ist nicht Teil der verbindlichen Tabelle und behält ihre
+  // bisherige Zuordnung (Diskrepanzregel, siehe Kommentar oben).
+  { name: 'Bannmagie', kategorie: 'magie', a1: 'MYS', a2: 'KLU', beschreibung: 'Magie des Verbannens und Bindens' },
+  { name: 'Beherrschungsmagie', kategorie: 'magie', a1: 'MYS', a2: 'KLU', beschreibung: 'Magie der Beeinflussung und Kontrolle' },
+  { name: 'Bewegungsmagie', kategorie: 'magie', a1: 'MYS', a2: 'GEW', beschreibung: 'Magie der Bewegung und Telekinese' },
+  { name: 'Erkenntnismagie', kategorie: 'magie', a1: 'MYS', a2: 'KLU', beschreibung: 'Magie der Wahrnehmung und des Wissens' },
+  { name: 'Felsmagie', kategorie: 'magie', a1: 'MYS', a2: 'KON', beschreibung: 'Magie des Steins und der Erde' },
+  { name: 'Feuermagie', kategorie: 'magie', a1: 'MYS', a2: 'CHA', beschreibung: 'Magie des Feuers und der Hitze' },
+  { name: 'Heilungsmagie', kategorie: 'magie', a1: 'MYS', a2: 'KLU', beschreibung: 'Magie des Heilens und der Lebenskraft' },
+  { name: 'Illusionsmagie', kategorie: 'magie', a1: 'MYS', a2: 'CHA', beschreibung: 'Magie der Täuschung und Scheinwelten' },
   { name: 'Kampfmagie', kategorie: 'magie', a1: 'MUT', a2: 'MYS', beschreibung: 'Magie der Kampfunterstützung und Schutz' },
-  { name: 'Lichtmagie', kategorie: 'magie', a1: 'HIN', a2: 'MYS', beschreibung: 'Magie des Lichts und der Reinigung' },
-  { name: 'Naturmagie', kategorie: 'magie', a1: 'HIN', a2: 'MYS', beschreibung: 'Magie der Natur und der Elemente' },
-  { name: 'Raummagie', kategorie: 'magie', a1: 'INT', a2: 'MYS', beschreibung: 'Magie des Raums und der Teleportation' },
-  { name: 'Schattenmagie', kategorie: 'magie', a1: 'MUT', a2: 'MYS', beschreibung: 'Magie der Schatten und Verbergung' },
-  { name: 'Schicksalsmagie', kategorie: 'magie', a1: 'HIN', a2: 'MYS', beschreibung: 'Magie des Schicksals und der Vorhersage' },
-  { name: 'Schutzmagie', kategorie: 'magie', a1: 'KON', a2: 'MYS', beschreibung: 'Magie des Schutzes und der Abwehr' },
-  { name: 'Stärkungsmagie', kategorie: 'magie', a1: 'KRA', a2: 'MYS', beschreibung: 'Magie der Verstärkung und Kraft' },
-  { name: 'Todesmagie', kategorie: 'magie', a1: 'MUT', a2: 'MYS', beschreibung: 'Magie des Todes und der Geisterwelt' },
-  { name: 'Verwandlungsmagie', kategorie: 'magie', a1: 'CHA', a2: 'MYS', beschreibung: 'Magie der Verwandlung und Formveränderung' },
-  { name: 'Wassermagie', kategorie: 'magie', a1: 'HIN', a2: 'MYS', beschreibung: 'Magie des Wassers und der Strömungen' },
-  { name: 'Windmagie', kategorie: 'magie', a1: 'FIN', a2: 'MYS', beschreibung: 'Magie des Windes und der Luft' },
+  { name: 'Lichtmagie', kategorie: 'magie', a1: 'MYS', a2: 'CHA', beschreibung: 'Magie des Lichts und der Reinigung' },
+  { name: 'Naturmagie', kategorie: 'magie', a1: 'MYS', a2: 'CHA', beschreibung: 'Magie der Natur und der Elemente' },
+  { name: 'Raummagie', kategorie: 'magie', a1: 'MYS', a2: 'KLU', beschreibung: 'Magie des Raums und der Teleportation' },
+  { name: 'Schattenmagie', kategorie: 'magie', a1: 'MYS', a2: 'INT', beschreibung: 'Magie der Schatten und Verbergung' },
+  { name: 'Schicksalsmagie', kategorie: 'magie', a1: 'MYS', a2: 'CHA', beschreibung: 'Magie des Schicksals und der Vorhersage' },
+  { name: 'Schutzmagie', kategorie: 'magie', a1: 'MYS', a2: 'CHA', beschreibung: 'Magie des Schutzes und der Abwehr' },
+  { name: 'Stärkungsmagie', kategorie: 'magie', a1: 'MYS', a2: 'KRA', beschreibung: 'Magie der Verstärkung und Kraft' },
+  { name: 'Todesmagie', kategorie: 'magie', a1: 'MYS', a2: 'KLU', beschreibung: 'Magie des Todes und der Geisterwelt' },
+  { name: 'Verwandlungsmagie', kategorie: 'magie', a1: 'MYS', a2: 'KON', beschreibung: 'Magie der Verwandlung und Formveränderung' },
+  { name: 'Wassermagie', kategorie: 'magie', a1: 'MYS', a2: 'INT', beschreibung: 'Magie des Wassers und der Strömungen' },
+  { name: 'Windmagie', kategorie: 'magie', a1: 'MYS', a2: 'KLU', beschreibung: 'Magie des Windes und der Luft' },
 ];
 
 const STRENGTH_SEED = [
@@ -129,6 +153,57 @@ async function syncDerivedValues() {
     });
   }
   console.log(`Seed: added missing derived values (${missing.length})`);
+}
+
+/**
+ * INT-000088 (SF-000027): Bestandsdatenbanken erhalten die korrigierte
+ * Attributzuordnung aller Nicht-Kampftalente beim nächsten Start. Es werden
+ * ausschließlich Einträge angepasst, deren Name exakt in der verbindlichen
+ * Tabelle steht; fehlende, überzählige oder anders geschriebene Einträge
+ * (z. B. „Motorik" statt „Feinmotorik", „Kampfmagie") und alle Kampffertig-
+ * keiten bleiben unverändert (Diskrepanzregel, Kriterium 4).
+ */
+async function syncSkillAttributes(): Promise<void> {
+  const rows = await db.select().from(skills);
+  const now = Date.now();
+  let updated = 0;
+
+  for (const row of rows) {
+    const pair = NICHT_KAMPF_TALENT_ATTRIBUTE[row.name];
+    if (!pair) continue;
+
+    // Rework-Finding 3 (INT-000088): Fehlt die Config oder ist sie nicht
+    // lesbar, enthält sie u. U. kategorie/maxWert/beschreibung auf anderem
+    // Weg. Der Sync überschreibt hier nichts – ein Talent mit kaputter
+    // Config darf nicht stillschweigend auf { attribut1, attribut2 }
+    // reduziert und so aus den Erstellungstabellen verdrängt werden.
+    if (!row.config) continue;
+    let cfg: Record<string, unknown>;
+    try {
+      cfg = JSON.parse(row.config);
+    } catch {
+      continue;
+    }
+    if (!cfg || typeof cfg !== 'object') continue;
+    // Kriterium 2: Kampffertigkeiten bleiben unverändert – auch dann, wenn
+    // ein Tabellenname vom Nutzer in die Kampfkategorie verschoben wurde.
+    if (cfg.kategorie === 'kampf') continue;
+    if (cfg.attribut1 === pair[0] && cfg.attribut2 === pair[1]) continue;
+
+    const next = { ...cfg, attribut1: pair[0], attribut2: pair[1] };
+    await db.update(skills)
+      .set({ config: JSON.stringify(next), updatedAt: now })
+      .where(eq(skills.id, row.id));
+    updated++;
+    // Rework-Finding 4 (INT-000088): Jede Rücksetzung ist beobachtbar –
+    // Angaben, die der Nutzer über die Bibliotheksmaske geändert hatte,
+    // werden beim Start sichtbar (Protokoll) auf die Tabelle zurückgesetzt.
+    console.log(`Seed: talent attribute pair reset to binding table for "${row.name}" (${pair[0]}/${pair[1]})`);
+  }
+
+  if (updated > 0) {
+    console.log(`Seed: synced talent attribute pairs (${updated} updated)`);
+  }
 }
 
 async function syncRaceStrengths() {
@@ -243,6 +318,10 @@ export async function seedIfNeeded(): Promise<void> {
   }
 
   await syncRaceStrengths();
+
+  // INT-000088: Auch bestehende Datenbanken erhalten die korrigierten
+  // Attributpaare der Nicht-Kampftalente (nach dem optionalen Neu-Seed).
+  await syncSkillAttributes();
 
   console.log('Seed completed.');
 }

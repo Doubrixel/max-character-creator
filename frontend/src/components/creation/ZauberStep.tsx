@@ -11,6 +11,7 @@ import {
   readMehrfachConfig,
   displayNameWithCount,
   filterVerfuegbareMeisterschaften,
+  formatAttributePair,
 } from '@mcc/shared'
 import type { PickedItem, PflichtMeisterschaft, PickedSpell } from '@mcc/shared'
 
@@ -25,6 +26,8 @@ interface SkillRef {
   id: string
   name: string
   category: string
+  // INT-000088: Attributpaar des Talents (Option A, z. B. „MYS · KLU").
+  paar: string
 }
 
 interface MasteryInfo {
@@ -47,6 +50,8 @@ interface QualifyingSkill {
   category: string
   value: number
   pool: MasteryInfo[]
+  // INT-000088: Attributpaar des Talents (Option A, z. B. „MYS · KLU").
+  paar: string
 }
 
 interface SpellInfo {
@@ -108,11 +113,18 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
       fetch(`${API_BASE}/api/library/spells`).then((r) => r.json()),
     ])
       .then(([masteriesData, skillsData, spellsData]: [LibraryItem[], LibraryItem[], LibraryItem[]]) => {
-        setSkills(skillsData.map((s) => ({
-          id: s.id,
-          name: s.name,
-          category: typeof parseConfig(s.config).kategorie === 'string' ? parseConfig(s.config).kategorie as string : '',
-        })))
+        setSkills(skillsData.map((s) => {
+          const cfg = parseConfig(s.config)
+          return {
+            id: s.id,
+            name: s.name,
+            category: typeof cfg.kategorie === 'string' ? cfg.kategorie : '',
+            paar: formatAttributePair(
+              typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
+              typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
+            ),
+          }
+        }))
 
         setMasteries(masteriesData.map((m) => {
           const cfg = parseConfig(m.config)
@@ -196,6 +208,7 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
         name: s.name,
         category: s.category,
         value,
+        paar: s.paar,
         pool: masteries.filter((m) => masteryMatchesSkillFor(m, s, value)),
       }
     })
@@ -208,6 +221,7 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
       id: s.id,
       name: s.name,
       value: baseSkills[s.id] ?? 0,
+      paar: s.paar,
     }))
     .sort((a, b) => a.name.localeCompare(b.name))
 
@@ -423,6 +437,9 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
               <div key={skill.id} style={styles.skillRow}>
                 <div style={styles.skillInfo}>
                   <span style={styles.skillName}>{skill.name}</span>
+                  {/* INT-000088: Paaranzeige Option A – nur Kürzel, kein
+                      Modifikator. */}
+                  {skill.paar && <span style={styles.skillPaar}>{skill.paar}</span>}
                   <span style={styles.skillValue}>Wert {skill.value}</span>
                 </div>
                 {selected.length > 0 && (
@@ -488,7 +505,12 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
             return (
               <div key={school.id} style={styles.schoolSection}>
                 <div style={styles.schoolHeader}>
-                  <span style={styles.schoolName}>{school.name}</span>
+                  <span style={styles.schoolName}>
+                    {school.name}
+                    {/* INT-000088: Paaranzeige Option A – nur Kürzel, kein
+                        Modifikator. */}
+                    {school.paar && <span style={styles.skillPaar}> · {school.paar}</span>}
+                  </span>
                   <span style={styles.skillValue}>Wert {school.value}</span>
                 </div>
                 {grades.map((grade) => {
@@ -654,6 +676,12 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 15,
     fontWeight: 600,
     color: 'var(--text-primary)',
+  },
+  // INT-000088: Attributpaar (Option A) neben dem Talentnamen.
+  skillPaar: {
+    fontSize: 12,
+    fontWeight: 500,
+    color: 'var(--text-secondary)',
   },
   skillValue: {
     fontSize: 12,

@@ -8,7 +8,11 @@ import {
   leseAlternativWahl,
   parseKulturRegeln,
   wirksameKulturConfig,
+  TALENT_FELDER,
+  formatAttributePair,
+  NICHT_KAMPF_TALENT_ATTRIBUTE,
   type AlternativWahl,
+  type KulturFeld,
 } from '@mcc/shared'
 import { useAppContext } from '../../context/AppContext'
 import { useStepFill } from '../../context/TestModeContext'
@@ -108,10 +112,37 @@ function parseKulturConfig(config: string | null): KulturConfig {
   }
 }
 
-function formatEntry(entry: KulturEntry): string {
-  if (entry.punkte > 0) return `${entry.name} +${entry.punkte}`
-  if (entry.anzahl > 1) return `${entry.name} ×${entry.anzahl}`
-  return entry.name
+// INT-000088 (Rework, Finding 1): Jede Talentanzeige – auch die Kultur-
+// Details – zeigt die beiden Attributkürzel des Talents (Option A, nur
+// Kürzel, kein Modifikator). Die Auflösung läuft über die zentrale Tabelle
+// aus @mcc/shared: zuerst die Bibliothek (dort ggf. individuelle Werte nach
+// Seed-Sync), für in der Bibliothek fehlende Tabellennamen (z. B.
+// „Feinmotorik") das verbindliche Tabellenpaar – ohne Namens-Mapping.
+function paarSuffix(name: string, paarNachName: Map<string, string>): string {
+  const paar = paarNachName.get(name)
+  return paar ? ` (${paar})` : ''
+}
+
+function formatEntry(entry: KulturEntry, paarNachName: Map<string, string>): string {
+  let base: string
+  if (entry.punkte > 0) base = `${entry.name} +${entry.punkte}`
+  else if (entry.anzahl > 1) base = `${entry.name} ×${entry.anzahl}`
+  else base = entry.name
+  return base + paarSuffix(entry.name, paarNachName)
+}
+
+/**
+ * Zeile einer Entweder/Oder-Gruppe; nur Talentfelder erhalten ein Paar,
+ * Stärken bleiben ohne Attributkürzel.
+ */
+function formatGruppenEintrag(
+  eintrag: { name: string; wert: number; feld: KulturFeld },
+  paarNachName: Map<string, string>,
+): string {
+  const base = `${eintrag.name} ${eintrag.wert}`
+  return (TALENT_FELDER as readonly string[]).includes(eintrag.feld)
+    ? base + paarSuffix(eintrag.name, paarNachName)
+    : base
 }
 
 interface LibraryItem {
@@ -133,6 +164,9 @@ export default function KulturSelectStep({ onValid }: KulturSelectStepProps) {
   const [kulturen, setKulturen] = useState<LibraryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // INT-000088 (Rework, Finding 1): Attributpaar je Talentname für die
+  // Kultur-Details und Entweder/Oder-Gruppen.
+  const [paarNachName, setPaarNachName] = useState<Map<string, string>>(new Map())
   // Gewählte Seite je Entweder/Oder-Gruppe der gewählten Kultur (INT-000016).
   const [wahl, setWahl] = useState<AlternativWahl>({})
 
@@ -147,6 +181,32 @@ export default function KulturSelectStep({ onValid }: KulturSelectStepProps) {
         setLoading(false)
       })
       .catch(() => { setLoading(false); reportApiError('Bibliotheksdaten konnten nicht geladen werden') })
+    // INT-000088 (Rework, Finding 1): Paar-Nachschlag aus der Bibliothek;
+    // Tabellennamen, die die Bibliothek nicht führt (z. B. „Feinmotorik"),
+    // erhalten das verbindliche Tabellenpaar aus @mcc/shared.
+    fetch(`${API_BASE}/api/library/skills`)
+      .then((r) => r.json())
+      .then((data: Array<{ name: string; config: string | null }>) => {
+        const paarMap = new Map<string, string>()
+        for (const s of data) {
+          let cfg: Record<string, unknown> = {}
+          try {
+            cfg = s.config ? JSON.parse(s.config) : {}
+          } catch {
+            cfg = {}
+          }
+          const paar = formatAttributePair(
+            typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
+            typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
+          )
+          if (paar) paarMap.set(s.name, paar)
+        }
+        for (const [name, pair] of Object.entries(NICHT_KAMPF_TALENT_ATTRIBUTE)) {
+          if (!paarMap.has(name)) paarMap.set(name, formatAttributePair(pair[0], pair[1]))
+        }
+        setPaarNachName(paarMap)
+      })
+      .catch(() => { /* Paaranzeige bleibt einfach ohne Paar */ })
   }, [])
 
   const filteredKulturen = kulturen.filter(k => {
@@ -301,7 +361,7 @@ export default function KulturSelectStep({ onValid }: KulturSelectStepProps) {
               <h4 style={styles.statblockTitle}>{section.title}</h4>
               <ul style={styles.statList}>
                 {section.entries.map((entry, i) => (
-                  <li key={i} style={styles.statItem}>{formatEntry(entry)}</li>
+                  <li key={i} style={styles.statItem}>{formatEntry(entry, paarNachName)}</li>
                 ))}
               </ul>
             </div>
@@ -332,7 +392,7 @@ export default function KulturSelectStep({ onValid }: KulturSelectStepProps) {
                           <ul style={styles.sideList}>
                             {seite.map((eintrag, ei) => (
                               <li key={ei} style={styles.sideItem}>
-                                {eintrag.name} {eintrag.wert}
+                                {formatGruppenEintrag(eintrag, paarNachName)}
                               </li>
                             ))}
                             {seite.length === 0 && (
