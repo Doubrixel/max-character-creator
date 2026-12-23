@@ -22,6 +22,7 @@ Inhalt:
 - Der Charakterbogen in der Chronik (INT-000089 / SF-000027)
 - Der Chronik-Bogen im neuen Layout: 3 Spalten, Sticky-Balken, Identität im Kopf (INT-000095 / SF-000027)
 - Der Chronik-Bogen: festes rechtes Drittel, Rassen-Vorteile über den Stärken, alles anklickbar (INT-000096 / SF-000027)
+- Kampffertigkeiten ohne Attributpaare (INT-000097 / SF-000027)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -1126,8 +1127,9 @@ Anwenderhandbuch für Bibliothek und Charaktererstellung (Stand: 23.12.2026).
 Immer, wo ein Talent angezeigt wird, stehen jetzt auch die **beiden Attribute**
 dazu, die es modifiziert — als Kürzel im Format **„GEW · KRA"**, ohne
 Modifikatorwert. Alle 46 Nicht-Kampftalente tragen in der Bibliothek die
-verbindliche Zuordnung aus Ihrer Liste; die Kampffertigkeiten bleiben
-unverändert. Technische Details:
+verbindliche Zuordnung aus Ihrer Liste; die Kampffertigkeiten zeigen
+**kein** Attributpaar (siehe „Kampffertigkeiten ohne Attributpaare" unten).
+Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
 ### Worum es geht
@@ -1154,10 +1156,12 @@ eine andere Anzeige und bleibt wie gehabt.
    Über die Filterbuttons **„Fertigkeit"**, **„Kampffertigkeit"** und
    **„Magieschule"** grenzen Sie die Liste ein. Ein Klick auf einen Eintrag
    öffnet rechts den Detailbereich; seine Kopfzeile zeigt das Paar ebenfalls,
-   z. B. **„Fertigkeit · Max: 18 · INT · KLU"** für Wahrnehmung.
+   z. B. **„Fertigkeit · Max: 18 · INT · KLU"** für Wahrnehmung. Bei
+   Kampffertigkeiten steht dort **kein** Paar.
 2. **Erstellung, Schritte „5. Kindheit", „6. Ausbildung" und „8. Hobbybedarf":**
-   Die drei Talenttabellen (Fertigkeiten, Kampffertigkeiten, Magieschulen)
-   haben eine zusätzliche Spalte **„Attribute"** mit dem Paar je Zeile.
+   Die Talenttabellen für Fertigkeiten und Magieschulen haben eine zusätzliche
+   Spalte **„Attribute"** mit dem Paar je Zeile. In der Tabelle
+   **„Kampffertigkeiten"** entfällt diese Spalte.
 3. **Erstellung, Schritt „3. Abstammung" und Schritt „4. Kultur":** Die
    Auswahl-Karten und Einträge (auch die Entweder/Oder-Gruppen der Kultur)
    zeigen das Paar neben dem Talentwert.
@@ -1169,9 +1173,9 @@ eine andere Anzeige und bleibt wie gehabt.
 - Alle Nicht-Kampftalente zeigen exakt die vereinbarten Paare, z. B.
   Wahrnehmung **INT · KLU**, Anführen **MUT · CHA**, Überleben **INT · KON**,
   Stärkungsmagie **MYS · KRA**.
-- Die sieben Kampffertigkeiten sind unverändert: Handgemenge, Hiebwaffen,
-  Kettenwaffen, Klingenwaffen und Stangenwaffen **GEW · KRA**; Schusswaffen und
-  Wurfwaffen **FIN · GEW**.
+- Die sieben Kampffertigkeiten sind unverändert vorhanden — Handgemenge,
+  Hiebwaffen, Kettenwaffen, Klingenwaffen, Schusswaffen, Stangenwaffen und
+  Wurfwaffen — zeigen aber **kein** Attributpaar mehr.
 - An keiner Talentzeile und in keinem Talent-Detailkopf steht ein
   Modifikatorwert wie „(+1)" — nur die Kürzel.
 - Zwei sichtbare Besonderheiten bleiben erhalten (bewusst nicht stillschweigend
@@ -1186,10 +1190,10 @@ eine andere Anzeige und bleibt wie gehabt.
 
 | Situation | Bedeutung / Lösung |
 |---|---|
-| Im Bibliotheks-Editor sind „Attribut 1"/„Attribut 2" gesperrt | Erwartet: Für alle 46 Nicht-Kampftalente gilt die verbindliche Zuordnung; es erscheint der Hinweis „Verbindliche Zuordnung laut SF-000027 – die Attributfelder dieses Talents sind gesperrt." Nur freie Talente (z. B. Kampffertigkeiten) bleiben editierbar. |
+| Im Bibliotheks-Editor sind „Attribut 1"/„Attribut 2" gesperrt | Erwartet: Für alle 46 Nicht-Kampftalente gilt die verbindliche Zuordnung; es erscheint der Hinweis „Verbindliche Zuordnung laut SF-000027 – die Attributfelder dieses Talents sind gesperrt." Bei Kampffertigkeiten werden die Attributfelder gar nicht angeboten (siehe „Kampffertigkeiten ohne Attributpaare"). |
 | Eine selbst geänderte Attributzuordnung ist nach Neustart weg | Die tabellengebundenen Paare werden beim Start der Instanz auf die verbindliche Tabelle zurückgesetzt; jede Rücksetzung wird im Serverprotokoll protokolliert. Der Serverbetreiber kann es dort nachlesen. |
 | „Feinmotorik" fehlt in der Bibliothek | Die Bibliothek führt diesen Eintrag unter dem Namen „Motorik" (FIN · GEW). Diese Namensdiskrepanz ist dokumentiert und wird nicht stillschweigend umbenannt; die Anzeigen in der Erstellung zeigen für „Feinmotorik" das korrekte Paar. |
-| Ein Talent zeigt ohne Attributpaar | Meist waren die Bibliotheksdaten gerade nicht geladen. Laden Sie die Seite neu; die Auswahl- und Punktevergabe funktioniert auch ohne Paar weiter. |
+| Ein Talent zeigt ohne Attributpaar | Bei Fertigkeiten und Magieschulen: Meist waren die Bibliotheksdaten gerade nicht geladen. Laden Sie die Seite neu; die Auswahl- und Punktevergabe funktioniert auch ohne Paar weiter. Bei Kampffertigkeiten ist das Paar **absichtlich** nicht vorhanden. |
 | Sie vermissen den Modifikator neben dem Kürzel | Das ist die vereinbarte Anzeige (nur Kürzel). Den Modifikator sehen Sie am Attribut selbst, z. B. in Schritt 7. |
 
 ### Speicherung
@@ -1205,8 +1209,9 @@ eine andere Anzeige und bleibt wie gehabt.
 
 ### Grenzen
 
-- Die Kampffertigkeiten sind ausgenommen; ihre waffenspezifische Zuordnung
-  kommt später und bleibt bis dahin unverändert.
+- Die Kampffertigkeiten zeigen ausdrücklich **kein** Attributpaar; ihre
+  waffenspezifische Zuordnung kommt später (siehe „Kampffertigkeiten ohne
+  Attributpaare" unten).
 - Der Chronik-Charakterbogen zeigt die Paare ebenfalls — seit INT-000089
   (siehe Abschnitt „Der Charakterbogen in der Chronik" unten).
 - Für tabellengebundene Talente lässt sich die Zuordnung weder in der UI noch
@@ -1242,7 +1247,8 @@ zusammen — gleiches Layout, gleiche Reihenfolge, gleiche Bedienung für jeden
 Charakter: Kopfzeilen „Schicksal/Rasse/Kultur", **Attribute** (alle zehn, mit
 Wert und Modifikator wie „14 (+2)"), **Abgeleitete Werte**, die Talent-Tabellen
 **Fertigkeiten**, **Kampffertigkeiten** und **Magieschulen** (je Zeile Name,
-Attributpaar wie „MYS · KLU" und Wert) und — wenn vorhanden — **„Weitere
+Attributpaar wie „MYS · KLU" und Wert; in der Tabelle „Kampffertigkeiten" ohne
+Attributpaar) und — wenn vorhanden — **„Weitere
 Talente"**, **Zauber**, **Ressourcen**, **Stärken**, **Meisterschaften** sowie
 **Rassen-Vorteile/-Nachteile**. Der XP-Bereich der Chronik bleibt unverändert.
 Der Bogen ist reine Anzeige: Es gibt keine Änderungsmöglichkeit, und ein Klick
@@ -1288,8 +1294,9 @@ verändert keinen Wert.
   „Hinterhalt"; Fingerfertigkeit heißt FIN) und Wert plus Modifikator,
   z. B. **Mut 14 (+2)**.
 - Jede Talentzeile trägt das Attributpaar als Kürzel (z. B. „MYS · KLU" bei
-  Arkane Kunde, „HIN · KLU" bei Götter und Okkultismus), ohne Modifikator;
-  keine Talentzeile ohne Paar.
+  Arkane Kunde, „HIN · KLU" bei Götter und Okkultismus), ohne Modifikator.
+  **Ausnahme:** Kampffertigkeiten zeigen kein Paar (siehe „Kampffertigkeiten
+  ohne Attributpaare" unten); ihre Tabelle hat keine Spalte „Attribute".
 - 0-Wert-Talente fehlen nicht: Was Sie in der Erstellung ohne Punkte
   beibehalten haben (z. B. Schwimmen oder eine Magieschule ohne Zauberauswahl),
   steht mit **„0"** in der Tabelle.
@@ -1307,7 +1314,7 @@ verändert keinen Wert.
 | Ein Talent lässt sich nicht anklicken | Seit INT-000096 ist jedes Talent anklickbar. Falls bei Ihnen ein Fenster nur mit einem Hinweis ohne Regeltext aufgeht, ist für dieses Talent in der Bibliothek noch kein Text gepflegt — Sie können ihn unter „Fähigkeiten" über „Bearbeiten" nachpflegen. |
 | Das Fenster schließt sich beim Klick neben dem Bogen nicht | Bei breitem Fenster steht das Detailfenster als Spalte neben dem Bogen; dort schließen Sie über „×" oder Escape. Der Klick auf den Hintergrund schließt nur bei schmalem Fenster (Overlay). |
 | „Charakter konnte nicht geladen werden." | Der Charakterzustand oder die Bibliotheksdaten konnten nicht geladen werden. Prüfen Sie die Verbindung zur Instanz und laden Sie die Seite neu. |
-| Ein Attributpaar zeigt „—" | Der Bibliothekseintrag dieses Talents hat keine Attributzuordnung. Name und Wert der Zeile bleiben davon unberührt. |
+| Ein Attributpaar zeigt „—" | Der Bibliothekseintrag dieses Talents hat keine Attributzuordnung. Name und Wert der Zeile bleiben davon unberührt. In der Tabelle „Kampffertigkeiten" gibt es keine Spalte „Attribute" — dort ist kein Platzhalter zu sehen. |
 | Ein unbekannter Name steht unter „Weitere Talente" | Es handelt sich um einen Altbestand, den es in der Bibliothek nicht mehr gibt; sein Wert bleibt erhalten und wird nicht verworfen. |
 | Ein Klick ändert einen Wert | Das sollte nicht passieren: Der Bogen ist reine Anzeige. Laden Sie die Seite neu; Änderungen an Ihrem Charakter gibt es nur über den XP-Bereich oder einen Erstellvorgang. |
 
@@ -1582,3 +1589,67 @@ ist in der Bibliothek kein Regeltext hinterlegt."
   entsprechende Einträge hat.
 - Auf schmalen Fenstern gibt es weiterhin kein reserviertes Drittel, sondern den
   Drawer mit abgedunkeltem Hintergrund.
+
+---
+
+## Kampffertigkeiten ohne Attributpaare (INT-000097 / SF-000027)
+
+Anwenderhandbuch für Bibliothek, Charaktererstellung und Chronik
+(Stand: 23.12.2026). Die sieben Kampffertigkeiten — Handgemenge, Hiebwaffen,
+Kettenwaffen, Klingenwaffen, Schusswaffen, Stangenwaffen und Wurfwaffen —
+zeigen **kein** Attributpaar mehr. Grund: Welche beiden Attribute eine
+Kampffertigkeit modifiziert, hängt später von der **konkreten Waffe** ab; bis
+diese Zuordnung vorliegt, wird für Kampffertigkeiten bewusst gar nichts
+angezeigt. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Alle übrigen Talente — Fertigkeiten und Magieschulen — behalten ihre
+Attributpaare unverändert (z. B. Akrobatik **GEW · KRA**, Bannmagie
+**MYS · KLU**). Nur bei den Kampffertigkeiten entfällt die Anzeige:
+
+- **Erstellung, Schritte „5. Kindheit" und „8. Hobbybedarf":** Die Tabelle
+  **„Kampffertigkeiten"** hat keine Spalte **„Attribute"** mehr. Name, Wert und
+  die **+**/**−**-Buttons sind unverändert bedienbar; die Tabellen der
+  Fertigkeiten und Magieschulen behalten ihre Spalte „Attribute".
+- **Chronik-Charakterbogen:** Die Tabelle **„Kampffertigkeiten"** hat ebenfalls
+  keine Spalte **„Attribute"**; alle sieben Einträge stehen mit Name und Wert
+  da. Ein Klick öffnet wie bisher das Info-/Detailfenster mit Regeltext — ohne
+  Attributangaben.
+- **Bibliothek → Fähigkeiten:** In der Liste und im Detailbereich steht bei
+  Kampffertigkeiten kein Paar (kein „GEW · KRA" und auch kein „—").
+
+### Bibliothek: Kampffertigkeit bearbeiten
+
+Wenn Sie eine Kampffertigkeit unter **„Bibliothek" → „Fähigkeiten"** über
+**„Bearbeiten"** öffnen, gibt es dort **keine** Felder „Attribut 1"/„Attribut 2".
+Stattdessen steht dort der Hinweis:
+
+> Die Attributzuordnung von Kampffertigkeiten erfolgt später über die
+> spezifische Waffe – hier werden daher keine Attribute gepflegt.
+
+Name, Kategorie und Beschreibung bleiben wie geändert. Beim Speichern bleiben
+die in der Bibliothek hinterlegten Attributwerte der Kampffertigkeit
+unverändert erhalten — es wird nichts gelöscht und nichts mit einem leeren
+Wert überschrieben. Sobald die waffenspezifische Zuordnung vorliegt, kann die
+Anzeige ohne Datenverlust wieder eingespielt werden.
+
+### Erwartete Rückmeldungen
+
+- In keiner Ansicht steht bei einer Kampffertigkeit ein Attributpaar — weder
+  ein Kürzelpaar („GEW · KRA") noch ein Platzhalter („—").
+- Die sieben Kampffertigkeiten sind vollständig vorhanden; Namen, Kategorie und
+  Werte sind unverändert.
+- Fertigkeiten und Magieschulen zeigen ihre Paare unverändert.
+- Punktevergabe, „Weiter"/„Zurück", das Abschließen des Charakters sowie die
+  XP-Funktionen der Chronik arbeiten wie zuvor.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Eine Kampffertigkeit zeigt kein Attributpaar | Das ist so gewollt: Die Zuordnung hängt von der später noch festzulegenden Waffe ab. |
+| Sie möchten einer Kampffertigkeit trotzdem Attribute zuweisen | Das ist im Bibliotheks-Editor nicht vorgesehen; die Felder „Attribut 1"/„Attribut 2" werden für diese Kategorie nicht angeboten. |
+| Eine Kampffertigkeit ist nach dem Bearbeiten verändert | Name, Kategorie und Beschreibung lassen sich wie geändert speichern. Die hinterlegten Attributwerte bleiben dabei erhalten. |
+| Eine Fertigkeit oder Magieschule zeigt kein Paar | Meist waren die Bibliotheksdaten gerade nicht geladen. Laden Sie die Seite neu; die Auswahl- und Punktevergabe funktioniert auch ohne Paar weiter. |

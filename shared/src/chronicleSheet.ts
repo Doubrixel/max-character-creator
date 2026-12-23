@@ -7,7 +7,8 @@
  * `attributes.ts` und `talentAttribute.ts`.
  */
 
-import { ATTRIBUTE_KEYS, formatAttributePair, normalizeAttributeKey } from './attributes'
+import { ATTRIBUTE_KEYS, normalizeAttributeKey } from './attributes'
+import { formatTalentAttributpaar } from './talentAttribute'
 
 /** Eintrag der Talentbibliothek, wie der Chronik-Bogen ihn liest. */
 export interface TalentBibliothekEintrag {
@@ -23,7 +24,12 @@ export interface TalentBibliothekEintrag {
 export interface ChronikTalentZeile {
   id: string
   name: string
-  /** Attributpaar als Kürzel (Option A, z. B. „MYS · KLU"). */
+  /**
+   * Attributpaar als Kürzel (Option A, z. B. „MYS · KLU").
+   *
+   * INT-000097 (SF-000027): Für Kampffertigkeiten ist das Paar leer – sie
+   * zeigen in keiner Ansicht ein Attributpaar (auch keinen Platzhalter).
+   */
   paar: string
   /** Talente ohne gespeicherten Wert erscheinen mit Wert 0. */
   wert: number
@@ -79,7 +85,9 @@ export function baueTalentZeilen(
     const zeile: ChronikTalentZeile = {
       id,
       name: s.name,
-      paar: formatAttributePair(s.attribut1, s.attribut2),
+      // INT-000097 (SF-000027): Kampffertigkeiten zeigen kein Attributpaar
+      // (auch keinen Platzhalter) – die gespeicherten Werte bleiben erhalten.
+      paar: formatTalentAttributpaar(s.kategorie, s.attribut1, s.attribut2),
       wert: gespeicherteSkills[id] ?? 0,
       typ: talentTyp(s.kategorie),
       beschreibung: s.beschreibung,

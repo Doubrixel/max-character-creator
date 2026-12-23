@@ -565,13 +565,20 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
   )
 
 
-  const renderTalentTable = (title: string, rows: ChronikTalentZeile[]) => (
+  const renderTalentTable = (
+    title: string,
+    rows: ChronikTalentZeile[],
+    // INT-000097 (SF-000027): Für Kampffertigkeiten entfällt die Spalte
+    // „Attribute" vollständig – sie zeigen weder ein Kürzelpaar noch einen
+    // Platzhalter. Die Tabelle bleibt mit Name und Wert vollständig.
+    showAttributeColumn = true,
+  ) => (
     <Section title={title}>
       <table style={styles.table}>
         <thead>
           <tr>
             <th style={styles.th}>Fertigkeit</th>
-            <th style={styles.th}>Attribute</th>
+            {showAttributeColumn && <th style={styles.th}>Attribute</th>}
             <th style={styles.th}>Wert</th>
           </tr>
         </thead>
@@ -588,7 +595,9 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
                     Info-/Detailfenster. */}
                 <button type="button" style={styles.talentNameBtn} onClick={() => openTalentDetail(t)}>{t.name}</button>
               </td>
-              <td style={{ ...styles.td, ...styles.attributeCell }}>{t.paar || '—'}</td>
+              {showAttributeColumn && (
+                <td style={{ ...styles.td, ...styles.attributeCell }}>{t.paar || '—'}</td>
+              )}
               <td style={{ ...styles.td, ...styles.valueCell }}>{t.wert}</td>
             </tr>
           ))}
@@ -850,7 +859,7 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
             {weitereTalente.length > 0 && renderTalentTable('Weitere Talente', weitereTalente)}
           </div>
           <div className="chronicle-col">
-            {renderTalentTable('Kampffertigkeiten', kampffertigkeiten)}
+            {renderTalentTable('Kampffertigkeiten', kampffertigkeiten, false)}
             {renderTalentTable('Magieschulen', magieschulen)}
             {zauberBereich}
           </div>

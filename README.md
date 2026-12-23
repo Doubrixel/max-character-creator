@@ -122,7 +122,14 @@
    advantages and disadvantages now appear in the head area above the
    strengths; and every element is clickable — elements without maintained
    text open a filled panel with name, type, available data and a neutral
-   note instead of doing nothing.
+   note instead of doing nothing. It also covers the suppression of attribute
+   pairs for combat skills (INT-000097): the seven combat skills show no
+   attribute pair in any view (chronicle sheet, creation steps „5. Kindheit"
+   and „8. Hobbybedarf", library list and detail header) — neither
+   abbreviations nor a placeholder — while all other talents keep their pairs
+   unchanged; the library editor no longer offers „Attribut 1"/„Attribut 2"
+   for that category and explains that the assignment follows the specific
+   weapon later, and the stored attribute values are preserved unchanged.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

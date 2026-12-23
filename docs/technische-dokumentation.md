@@ -24,6 +24,7 @@ Inhalt:
 - Einheitlicher Chronik-Charakterbogen mit Talenten ab Wert 0 und Klick-Info-Fenster (INT-000089 / SF-000027)
 - Chronik-Bogen im 3-Spalten-Layout: Identität im Kopffeld, Sticky-Balken für Attribute/abgeleitete Werte, balancierte Talentverteilung (INT-000095 / SF-000027)
 - Chronik-Bogen: festes rechtes Drittel für das Infofenster, Rassen-Vorteile/-Nachteile über den Stärken, alle Bogenelemente anklickbar (INT-000096 / SF-000027)
+- Kampffertigkeiten ohne Attributpaare in Chronik-Bogen, Erstellung und Bibliothek (INT-000097 / SF-000027)
 
 ---
 
@@ -1941,3 +1942,93 @@ Formeln oder Spielbalance sowie eine Datenmigration.
   sind bewusst nur manuell prüfbar, da das Projekt keine Frontend-Testinfrastruktur
   besitzt; das Frontend besitzt keine Unit-Test-Infrastruktur, die UI-Abnahme
   erfolgt über die genannten Testfälle.
+
+---
+
+## Kampffertigkeiten ohne Attributpaare in Chronik-Bogen, Erstellung und Bibliothek (INT-000097 / SF-000027)
+
+Ziel-Ticket INT-000097 (SF-000027, zweites Arbeitspaket der Nutzerrunde nach
+INT-000095): Der Anfragende hat am 23.12.2026 die Variante (b) gewählt:
+„Überall entfernen: Kampffertigkeiten zeigen bis auf Weiteren in keiner Ansicht
+Attributpaare, da später die spezifische Waffe vorgibt, welche beiden Attribute
+die Probe modifiziert." Grundlage ist die Aussage im Ursprungsticket:
+„Kampfferigkeiten sind davon erstmal ausgenommen, da später die spezifische
+waffe vorgeben soll welche beiden atribute die probe modifizieren, das kommt
+aber später."
+
+Stand: 23.12.2026. Dokumentiert ist ausschließlich das implementierte und
+automisiert geprüfte Verhalten. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: die waffenspezifische Attributzuordnung selbst (kommt laut
+Anfragendem später), Änderungen an der Zuordnungstabelle der Nicht-Kampftalente
+und Änderungen an gespeicherten Daten.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Anzeige | Kampffertigkeiten (Kategorie `kampf`) zeigen in keiner Ansicht ein Attributpaar — weder ein Kürzelpaar („GEW · KRA") noch einen Platzhalter („—"). |
+| Nicht-Kampftalente | Fertigkeiten und Magieschulen zeigen ihre Attributpaare unverändert gemäß INT-000088 (nur Kürzel, kein Modifikator). |
+| Spalte „Attribute" | In den Kampffertigkeits-Tabellen (Chronik-Bogen, Erstellung Schritt 5 und 8) entfällt die Spalte „Attribute" vollständig; die Tabellen bleiben mit Name, Wert (und Aktion in der Erstellung) intakt. |
+| Bibliothek | Liste und Detailkopf zeigen für Kampffertigkeiten kein Paar. Das Bearbeitungsformular bietet für die Kategorie „Kampffertigkeit" keine Felder „Attribut 1"/„Attribut 2" an; ein Hinweis erklärt, dass die Zuordnung später über die spezifische Waffe erfolgt. |
+| Daten | Die gespeicherten Attributwerte der Kampffertigkeiten bleiben unverändert erhalten — keine Löschung, keine Migration, keine Überschreibung mit leeren Werten. Die Anzeige lässt sich später ohne Datenverlust wieder einspielen. |
+| Bestand | Die 7 Kampffertigkeiten bleiben vollständig vorhanden (Namen und Kategorie unverändert); es entfällt ausschließlich die Attributanzeige. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/talentAttribute.ts` | `istKampffertigkeit(kategorie)`, `formatTalentAttributpaar(kategorie, a1, a2)` (liefert für Kampffertigkeiten `''`, sonst das Kürzelpaar), `baueTalentPaarNachName(entries)` (Paar-Auflösung je Talentname; überspringt Kampffertigkeiten, behält den Tabellen-Fallback aus `NICHT_KAMPF_TALENT_ATTRIBUTE`) und `baueSkillConfig(original, eingabe)` (Config des Bibliothekseintrags; für Kampffertigkeiten bleiben gespeicherte Attributwerte erhalten). |
+| `shared/src/chronicleSheet.ts` | `baueTalentZeilen` löst das Paar über `formatTalentAttributpaar` auf; Kampffertigkeitszeilen haben damit ein leeres `paar`. |
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | `renderTalentTable` erhält einen Schalter für die Spalte „Attribute"; die Tabelle „Kampffertigkeiten" wird ohne diese Spalte gerendert. Das Info-/Detailfenster einer Kampffertigkeit enthält keine Attributangaben. |
+| `frontend/src/components/creation/KindheitStep.tsx`, `PointDistributionStep.tsx` | Schritte 5/6/8: die Tabelle „Kampffertigkeiten" wird ohne Spalte „Attribute" gerendert; `talentZeileVon` nutzt `formatTalentAttributpaar`. |
+| `frontend/src/components/creation/ZauberStep.tsx` | Schritt „9. Meisterschaften": Talentpaar über `formatTalentAttributpaar` — Kampffertigkeiten ohne Paar. |
+| `frontend/src/components/creation/KulturSelectStep.tsx`, `AbstammungStep.tsx` | Paar-Auflösung je Talentname über `baueTalentPaarNachName`; Kampffertigkeiten werden übergangen (Kulturabschnitte, Herkunfts-Chips, Spezialisierungs-Select). |
+| `frontend/src/components/library/SkillsView.tsx` | Liste und Detailkopf ohne Paar für Kampffertigkeiten; das Formular bietet für die Kategorie „Kampffertigkeit" keine Attributfelder an, sondern einen Hinweis; das Speichern läuft über `baueSkillConfig` und erhält damit gespeicherte Attributwerte. |
+| `backend/src/chronicle/kampf-attribute.test.ts` (+ Registrierung in `backend/package.json`) | Automatisierte Prüfung der neuen Logik. |
+
+### Datenfluss
+
+1. **Anzeige:** Alle Anzeigen lösen das Paar nicht mehr direkt aus
+   `config.attribut1`/`attribut2` auf, sondern über
+   `formatTalentAttributpaar(kategorie, …)` bzw. `baueTalentPaarNachName`.
+   Für Kategorie `kampf` liefert die Auflösung leer — es entsteht weder ein
+   Kürzelpaar noch ein Platzhalter.
+2. **Bibliothek-Editor:** Das Formular blendet die Attributfelder für die
+   Kategorie „Kampffertigkeit" aus. `baueSkillConfig` übernimmt beim Speichern
+   die unveränderte Konfiguration des Eintrags; die Attributwerte der
+   Kampffertigkeiten bleiben dadurch erhalten, während bei allen übrigen
+   Talenten die Formularfelder die Werte steuern (leeres Feld entfernt ein
+   Attribut — unverändertes Verhalten).
+3. **Backend/Seed:** unverändert. `syncSkillAttributes` setzt weiterhin nur die
+   Paare der Nicht-Kampftalente auf die verbindliche Tabelle; der
+   Kategorie-Guard „kampf" greift unverändert. An den Bibliotheksdaten wird
+   nichts geändert.
+4. **Punktevergabe, Chronik-XP, Charakterstände:** unverändert; `attribut1`/
+   `attribut2` fließen in keine Berechnung.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; es werden
+  weiterhin die bestehenden GET-/PATCH-Routen der Bibliothek genutzt.
+- Keine Datenmigration, kein Eingriff in Charakterstände, keine Änderung an
+  Formeln oder Spielbalance.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/chronicle/kampf-attribute.test.ts` (in `backend/package.json`
+  registriert, über `npm test` lauffähig): fünf Tests — kein Paar und kein
+  Platzhalter für Kampffertigkeiten (`formatTalentAttributpaar`), unverändertes
+  Paar für alle übrigen Talente, Chronik-Bogen ohne Paar in den
+  Kampffertigkeitszeilen bei vollständigem Bestand, Paar-Auflösung je
+  Talentname ohne Kampffertigkeiten (mit Tabellen-Fallback), sowie
+  Erhalt der gespeicherten Attributwerte beim Speichern einer Kampffertigkeit
+  gegenüber steuernden Formularfeldern bei Nicht-Kampftalenten.
+- Projektprüfungen laut Profil: `npm test` (115 Tests grün),
+  `npm run typecheck --workspace=backend` und
+  `npm run build --workspace=frontend` — grün (23.12.2026).
+- Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
+  über die QA-Testfälle TC-01 bis TC-14 des Tickets INT-000097.

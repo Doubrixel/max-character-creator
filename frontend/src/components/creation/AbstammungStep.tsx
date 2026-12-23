@@ -6,8 +6,8 @@ import {
   socialClasses,
   choiceKey,
   GENERIC_SKILL_NAMES,
-  formatAttributePair,
-  NICHT_KAMPF_TALENT_ATTRIBUTE,
+  baueTalentPaarNachName,
+  formatTalentAttributpaar,
   type Origin,
   type Choice,
 } from '@mcc/shared'
@@ -66,24 +66,34 @@ export default function AbstammungStep({ onValid }: AbstammungStepProps) {
     fetch(`${API_BASE}/api/library/skills`)
       .then((r) => r.json())
       .then((data: Array<{ id: string; name: string; config: string | null }>) => {
-        const paarMap = new Map<string, string>()
         const parsed = data.map((s) => {
           const cfg = s.config ? JSON.parse(s.config) : {}
-          const paar = formatAttributePair(cfg.attribut1, cfg.attribut2)
-          if (paar) paarMap.set(s.name, paar)
-          return { id: s.id, name: s.name, kategorie: cfg.kategorie as string, paar }
+          const kategorie = typeof cfg.kategorie === 'string' ? cfg.kategorie : ''
+          return {
+            id: s.id,
+            name: s.name,
+            kategorie,
+            attribut1: typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
+            attribut2: typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
+          }
         })
         // INT-000088 (Rework, Finding 2): Namen der verbindlichen Tabelle,
         // die die Bibliothek nicht enthält (z. B. „Feinmotorik"), erhalten
         // ihr Tabellenpaar – ohne Namens-Mapping: die Diskrepanz
         // Bibliothek „Motorik" vs. Tabelle „Feinmotorik" bleibt unangetastet
         // und ist im Ticket dokumentiert.
-        for (const [name, pair] of Object.entries(NICHT_KAMPF_TALENT_ATTRIBUTE)) {
-          if (!paarMap.has(name)) paarMap.set(name, formatAttributePair(pair[0], pair[1]))
-        }
-        setPaarNachName(paarMap)
-        setCombatSkills(parsed.filter((s) => s.kategorie === 'kampf').map((s) => ({ id: s.id, name: s.name, paar: s.paar })))
-        setMagicSkills(parsed.filter((s) => s.kategorie === 'magie').map((s) => ({ id: s.id, name: s.name, paar: s.paar })))
+        // INT-000097 (SF-000027): Kampffertigkeiten zeigen kein Attributpaar.
+        setPaarNachName(baueTalentPaarNachName(parsed))
+        setCombatSkills(parsed.filter((s) => s.kategorie === 'kampf').map((s) => ({
+          id: s.id,
+          name: s.name,
+          paar: formatTalentAttributpaar(s.kategorie, s.attribut1, s.attribut2),
+        })))
+        setMagicSkills(parsed.filter((s) => s.kategorie === 'magie').map((s) => ({
+          id: s.id,
+          name: s.name,
+          paar: formatTalentAttributpaar(s.kategorie, s.attribut1, s.attribut2),
+        })))
         setSkillsLoading(false)
       })
       .catch(() => {

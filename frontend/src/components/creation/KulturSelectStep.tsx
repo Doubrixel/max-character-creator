@@ -9,8 +9,7 @@ import {
   parseKulturRegeln,
   wirksameKulturConfig,
   TALENT_FELDER,
-  formatAttributePair,
-  NICHT_KAMPF_TALENT_ATTRIBUTE,
+  baueTalentPaarNachName,
   type AlternativWahl,
   type KulturFeld,
 } from '@mcc/shared'
@@ -184,27 +183,26 @@ export default function KulturSelectStep({ onValid }: KulturSelectStepProps) {
     // INT-000088 (Rework, Finding 1): Paar-Nachschlag aus der Bibliothek;
     // Tabellennamen, die die Bibliothek nicht führt (z. B. „Feinmotorik"),
     // erhalten das verbindliche Tabellenpaar aus @mcc/shared.
+    // INT-000097 (SF-000027): Kampffertigkeiten zeigen kein Attributpaar –
+    // sie werden in der Paar-Auflösung bewusst übergangen.
     fetch(`${API_BASE}/api/library/skills`)
       .then((r) => r.json())
       .then((data: Array<{ name: string; config: string | null }>) => {
-        const paarMap = new Map<string, string>()
-        for (const s of data) {
+        const eintraege = data.map((s) => {
           let cfg: Record<string, unknown> = {}
           try {
             cfg = s.config ? JSON.parse(s.config) : {}
           } catch {
             cfg = {}
           }
-          const paar = formatAttributePair(
-            typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
-            typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
-          )
-          if (paar) paarMap.set(s.name, paar)
-        }
-        for (const [name, pair] of Object.entries(NICHT_KAMPF_TALENT_ATTRIBUTE)) {
-          if (!paarMap.has(name)) paarMap.set(name, formatAttributePair(pair[0], pair[1]))
-        }
-        setPaarNachName(paarMap)
+          return {
+            name: s.name,
+            kategorie: typeof cfg.kategorie === 'string' ? cfg.kategorie : '',
+            attribut1: typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
+            attribut2: typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
+          }
+        })
+        setPaarNachName(baueTalentPaarNachName(eintraege))
       })
       .catch(() => { /* Paaranzeige bleibt einfach ohne Paar */ })
   }, [])
