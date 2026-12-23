@@ -392,14 +392,28 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
             <div style={styles.attrGrid}>
               {/* INT-000087: Wert und Modifikator stehen appweit im
                   einheitlichen Format „12 (+1)" gemeinsam sichtbar. */}
-              {Object.entries(normalizedAttribute).map(([key, val]) => (
-                <div key={key} style={styles.attrItem}>
-                  <span style={styles.attrName}>{ATTRIBUTE_FULL_NAMES[key as AttributeKey] ?? key}</span>
-                  <span style={styles.attrValue}>
-                    {val} ({formatAttributeModifier(attributeModifier(val))})
-                  </span>
-                </div>
-              ))}
+              {Object.entries(normalizedAttribute).map(([key, val]: [string, unknown]) => {
+                // Review INT-000087: Altbestände können Attributwerte auch als
+                // String speichern. Für die Anzeige werden ganzzahlige Strings
+                // in Zahlen überführt, damit Wert und Modifikator weiterhin im
+                // einheitlichen Format „12 (+1)" gemeinsam erscheinen; andere
+                // nicht-numerische Werte werden wert-erhaltend angezeigt.
+                const numeric = typeof val === 'number'
+                  ? val
+                  : typeof val === 'string' && /^-?\d+$/.test(val.trim())
+                    ? parseInt(val.trim(), 10)
+                    : null
+                return (
+                  <div key={key} style={styles.attrItem}>
+                    <span style={styles.attrName}>{ATTRIBUTE_FULL_NAMES[key as AttributeKey] ?? key}</span>
+                    <span style={styles.attrValue}>
+                      {numeric !== null
+                        ? `${numeric} (${formatAttributeModifier(attributeModifier(numeric))})`
+                        : String(val)}
+                    </span>
+                  </div>
+                )
+              })}
             </div>
           </Section>
         )}

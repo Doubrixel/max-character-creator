@@ -27,13 +27,43 @@ const app = new Hono()
  * speichern. Beim Lesen des Zustands werden die Schlüssel auf das kanonische
  * 10-Attribute-Schema abgebildet — der gespeicherte Zustand selbst bleibt
  * unverändert (keine Datenmigration nötig).
+ *
+ * Review INT-000087: Die Normierung ist wert-erhaltend. POST /xp/spend
+ * schreibt den hier normalisierten Zustand zurück in die DB; unbekannte
+ * Schlüssel und nicht-numerische Einträge (z. B. als String gespeicherte
+ * Altwerte) dürfen dadurch nicht stillschweigend verworfen werden.
  */
 function normalizeStateAttributeKeys(state: Record<string, unknown>): Record<string, unknown> {
   const attribute = state.attribute
   if (!attribute || typeof attribute !== 'object' || Array.isArray(attribute)) return state
-  const normalized: Record<string, number> = {}
-  for (const [key, value] of Object.entries(attribute as Record<string, unknown>)) {
-    if (typeof value === 'number') normalized[normalizeAttributeKey(key)] = value
+  const source = attribute as Record<string, unknown>
+  const normalized: Record<string, unknown> = {}
+
+  // 1. Kanonische numerische Werte (auch unter unbekannten Schlüsseln)
+  //    unverändert übernehmen.
+  for (const [key, value] of Object.entries(source)) {
+    if (typeof value === 'number' && normalizeAttributeKey(key) === key) {
+      normalized[key] = value
+    }
+  }
+
+  // 2. Altkürzel (z. B. FF) wert-erhaltend auf den kanonischen Schlüssel
+  //    abbilden. Existiert der kanonische Wert bereits, gewinnt dieser.
+  for (const [key, value] of Object.entries(source)) {
+    if (typeof value !== 'number') continue
+    const canonical = normalizeAttributeKey(key)
+    if (canonical !== key && !(canonical in normalized)) {
+      normalized[canonical] = value
+    }
+  }
+
+  // 3. Übrige Einträge wert-erhaltend übernehmen: unbekannte Schlüssel und
+  //    nicht-numerische Werte bleiben unter ihrem ursprünglichen Schlüssel
+  //    erhalten, damit eine Rückgabe in die DB nichts verliert.
+  for (const [key, value] of Object.entries(source)) {
+    if (key in normalized) continue
+    if (typeof value === 'number' && normalizeAttributeKey(key) in normalized) continue
+    normalized[key] = value
   }
   return { ...state, attribute: normalized }
 }

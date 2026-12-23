@@ -25,6 +25,9 @@ const [
   import('@mcc/shared'),
 ]);
 
+const { characters } = await import('../db/schema');
+const { eq } = await import('drizzle-orm');
+
 const {
   readPassiveBonusConfig,
   sanitizeIntegerInput,
@@ -41,6 +44,7 @@ interface StateResponse {
     staerken: string[]
     rassenVorteile: string[]
     groessenklasse: number
+    skills?: Record<string, number>
   };
 }
 
@@ -160,6 +164,10 @@ try {
   assert.equal(created.state.attribute.KON, 14, 'Vorteil addiert +2 auf KON');
   assert.equal(created.state.attribute.MUT, 16, 'Meisterschaft addiert +2 auf MUT');
   assert.equal(created.state.attribute.KRA, 14, 'Rassenvorteil addiert +2 auf KRA');
+  // Review INT-000087: Das FF-Delta der Eingabe wird auf FIN normalisiert
+  // gespeichert — im Zustand taucht das Altkürzel FF nicht mehr auf.
+  assert.equal(created.state.attribute.FIN, 12, 'FF-Delta wird als FIN gespeichert');
+  assert.equal(created.state.attribute.FF, undefined, 'Altkürzel FF kommt im Zustand nicht vor');
   assert.equal(created.state.derived.INI, 18, 'abgeleiteter Wert INI (17) erhält +1 obenauf');
   assert.equal(created.state.derived.GES, 6, 'GES = GK 3 + GE 2 plus Bonus +1');
   assert.equal(created.state.derived.LP, 20, 'LP bleibt ohne Bonus unverändert berechnet');
@@ -180,6 +188,9 @@ try {
   assert.equal(read.state.attribute.KON, 14, 'Chronik liest den KON-Bonus');
   assert.equal(read.state.derived.INI, 18, 'Chronik liest den INI-Bonus');
   assert.equal(read.state.derived.GES, 6, 'GES-Bonus bleibt beim Neuberechnen erhalten');
+  // Review INT-000087: Auch beim Lesen des Zustands steht FIN statt FF.
+  assert.equal(read.state.attribute.FIN, 12, 'Chronik liest FIN statt FF');
+  assert.equal(read.state.attribute.FF, undefined, 'Altkürzel FF verschwindet beim Lesen');
 
   // --- Chronik: XP-Vergabe für eine neue Stärke ------------------------------
   const chronikCharacter = await createCharacter('QA Chronikcharakter', {
@@ -242,6 +253,65 @@ try {
   const gewChronikRead = await getState(gewChronik.id);
   assert.equal(gewChronikRead.state.attribute.GEW, 16, 'Chronik-Vergabe erhöht GEW auf 16');
   assert.equal(gewChronikRead.state.derived.GES, 5, 'GES bleibt 5 nach Chronik-Vergabe und Neuladen');
+
+  // --- Review INT-000087: XP-Spend darf Altbestand-Attribute nicht verlieren.
+  // Ein Altbestand kann Attribute noch unter dem Altkürzel FF speichern —
+  // auch als String („14") oder unter unbekannten Schlüsseln. POST /xp/spend
+  // normalisiert den Zustand und schreibt ihn zurück; dabei darf nichts
+  // stillschweigend verworfen werden.
+  const spendLegacy = async (attribute: Record<string, unknown>) => {
+    const character = await createCharacter('QA Altbestandcharakter', {
+      rasse: RASSE_MENSCH,
+      attribute: attributeDelta(),
+    });
+    await db.update(characters)
+      .set({
+        state: JSON.stringify({
+          version: 1,
+          name: 'QA Altbestandcharakter',
+          attribute,
+          derived: { LP: 20 },
+          groessenklasse: 3,
+          skills: {},
+          staerken: [],
+        }),
+      })
+      .where(eq(characters.id, character.id));
+    const res = await app.request(`/api/characters/${character.id}/xp/spend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'learn_skill',
+        targetId: 'qa-altbestand-skill',
+        targetName: 'QA Altbestand Skill',
+        reason: 'Neu lernen: Fertigkeit',
+        cost: 1,
+      }),
+    });
+    assert.equal(res.status, 200, await res.clone().text());
+    const reloaded = await getState(character.id);
+    const row = (await db.select().from(characters).where(eq(characters.id, character.id)))[0];
+    const persisted = JSON.parse(row.state as string) as { attribute: Record<string, unknown> };
+    return { reloaded, persisted };
+  };
+
+  // Altbestand mit String-Wert unter FF und unbekanntem Schlüssel:
+  // Wert und Schlüssel müssen den XP-Spend unverändert überstehen.
+  const legacyString = await spendLegacy({ FF: '14', MUT: 12, XYZ: 7 });
+  assert.equal(legacyString.reloaded.state.attribute.FF, '14', 'String-Altwert unter FF übersteht den XP-Spend');
+  assert.equal(legacyString.reloaded.state.attribute.MUT, 12, 'kanonischer Wert bleibt erhalten');
+  assert.equal(legacyString.reloaded.state.attribute.XYZ, 7, 'unbekannter Attribut-Schlüssel bleibt erhalten');
+  assert.equal(legacyString.reloaded.state.skills?.['qa-altbestand-skill'], 1, 'XP-Spend wurde gespeichert');
+  assert.equal(legacyString.persisted.attribute.FF, '14', 'auch in der DB bleibt der FF-Stringwert erhalten');
+  assert.equal(legacyString.persisted.attribute.XYZ, 7, 'auch in der DB bleibt der unbekannte Schlüssel erhalten');
+
+  // Altbestand mit numerischem FF-Wert: Schlüssel wird auf FIN normiert,
+  // der Wert selbst bleibt unverändert.
+  const legacyNumeric = await spendLegacy({ FF: 14, MUT: 12 });
+  assert.equal(legacyNumeric.reloaded.state.attribute.FIN, 14, 'numerischer FF-Wert wird beim Lesen als FIN geliefert');
+  assert.equal(legacyNumeric.reloaded.state.attribute.FF, undefined, 'Altkürzel FF verschwindet aus der Anzeige');
+  assert.equal(legacyNumeric.persisted.attribute.FIN, 14, 'in der DB bleibt der Wert 14 erhalten');
+  assert.equal(legacyNumeric.persisted.attribute.FF, undefined);
 
   // --- Ohne aktiven Bonus bleibt alles unverändert ---------------------------
   const neutralCharacter = await createCharacter('QA Neutralcharakter', {
