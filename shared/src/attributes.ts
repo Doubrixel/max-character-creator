@@ -57,3 +57,18 @@ export function normalizeAttributeKey(key: string): AttributeKey {
 export function formatAttributeModifier(value: number): string {
   return value > 0 ? `+${value}` : String(value)
 }
+
+/**
+ * INT-000088 (SF-000027): Einheitliches Paar-Format für die beiden Attribute
+ * eines Talents (Nutzerentscheidung Option A): nur die Kürzel, getrennt mit
+ * „·", OHNE Modifikatorwert (z. B. „GEW · KRA"). Altbestände werden über
+ * `normalizeAttributeKey` auf das kanonische Schema normiert (FF → FIN).
+ */
+export function formatAttributePair(
+  a1?: string | null,
+  a2?: string | null,
+): string {
+  const first = a1 ? normalizeAttributeKey(a1) : ''
+  const second = a2 ? normalizeAttributeKey(a2) : ''
+  return [first, second].filter(Boolean).join(' · ')
+}

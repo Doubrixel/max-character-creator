@@ -11,6 +11,7 @@ import {
   zaehleStaerkenAuswahlen,
   maxAuswahlVonEintrag,
   istStaerkeNochWaehlbar,
+  formatAttributePair,
   type StaerkenWahlEintrag,
 } from '@mcc/shared'
 
@@ -28,6 +29,26 @@ interface StrengthItem {
   name: string
   description: string | null
   config: string | null
+}
+
+// INT-000088: Jede Talentzeile trägt die beiden Attributkürzel des Talents
+// (Option A – nur Kürzel, kein Modifikator, z. B. „GEW · KRA").
+interface TalentZeile {
+  id: string
+  name: string
+  paar: string
+}
+
+function talentZeileVon(s: SkillItem): TalentZeile {
+  const cfg = s.config as Record<string, unknown>
+  return {
+    id: s.id,
+    name: s.name,
+    paar: formatAttributePair(
+      typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
+      typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
+    ),
+  }
 }
 
 interface PointDistributionStepProps {
@@ -60,9 +81,9 @@ export default function PointDistributionStep({
   const baseSkills = (computeBaseStats(currentStep).skills ?? {}) as Record<string, number>
   const baseResources = (computeBaseStats(currentStep).ressourcen ?? {}) as Record<string, number>
 
-  const [talents, setTalents] = useState<{ id: string; name: string }[]>([])
-  const [weapons, setWeapons] = useState<{ id: string; name: string }[]>([])
-  const [magicSchools, setMagicSchools] = useState<{ id: string; name: string }[]>([])
+  const [talents, setTalents] = useState<TalentZeile[]>([])
+  const [weapons, setWeapons] = useState<TalentZeile[]>([])
+  const [magicSchools, setMagicSchools] = useState<TalentZeile[]>([])
   const [staerkenData, setStaerkenData] = useState<{
     id: string; name: string; desc: string; kosten: number; kategorie: string;
     mehrfach: boolean; max: number | null;
@@ -86,9 +107,9 @@ export default function PointDistributionStep({
           const cfg = typeof s.config === 'string' ? JSON.parse(s.config) : (s.config ?? {})
           return { id: s.id, name: s.name, description: s.description, config: cfg }
         })
-        setTalents(parsed.filter((s) => s.config.kategorie === 'fertigkeit').map((s) => ({ id: s.id, name: s.name })))
-        setWeapons(parsed.filter((s) => s.config.kategorie === 'kampf').map((s) => ({ id: s.id, name: s.name })))
-        setMagicSchools(parsed.filter((s) => s.config.kategorie === 'magie').map((s) => ({ id: s.id, name: s.name })))
+        setTalents(parsed.filter((s) => s.config.kategorie === 'fertigkeit').map(talentZeileVon))
+        setWeapons(parsed.filter((s) => s.config.kategorie === 'kampf').map(talentZeileVon))
+        setMagicSchools(parsed.filter((s) => s.config.kategorie === 'magie').map(talentZeileVon))
         setStaerkenData(strengthsData.map((s) => {
           const cfg = s.config ? JSON.parse(s.config) : {}
           const mehrfach = readMehrfachConfig(cfg)
@@ -349,13 +370,14 @@ export default function PointDistributionStep({
   }
   useStepFill(fillRandomly, !dataLoading && talents.length > 0)
 
-  const renderSkillSection = (title: string, items: { id: string; name: string }[]) => (
+  const renderSkillSection = (title: string, items: TalentZeile[]) => (
     <div style={styles.section}>
       <h3 style={styles.sectionTitle}>{title}</h3>
       <table style={styles.table}>
         <thead>
           <tr>
             <th style={styles.th}>Fertigkeit</th>
+            <th style={styles.th}>Attribute</th>
             <th style={styles.th}>Wert</th>
             <th style={styles.th}>Aktion</th>
           </tr>
@@ -369,6 +391,7 @@ export default function PointDistributionStep({
             return (
               <tr key={item.id}>
                 <td style={styles.td}>{item.name}</td>
+                <td style={{ ...styles.td, ...styles.attributeCell }}>{item.paar}</td>
                 <td style={{ ...styles.td, ...styles.valueCell }}>{value}</td>
                 <td style={styles.td}>
                   <div style={styles.buttonGroup}>
@@ -596,6 +619,12 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: 'center',
     fontWeight: 600,
     fontSize: 16,
+  },
+  // INT-000088: Attributpaare (Option A) in Talenttabellen.
+  attributeCell: {
+    color: 'var(--text-secondary)',
+    fontSize: 13,
+    whiteSpace: 'nowrap',
   },
   buttonGroup: {
     display: 'flex',

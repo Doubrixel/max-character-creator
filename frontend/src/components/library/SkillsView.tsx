@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAppContext } from '../../context/AppContext'
-import { ATTRIBUTE_KEYS, ATTRIBUTE_FULL_NAMES, normalizeAttributeKey } from '@mcc/shared'
+import { ATTRIBUTE_KEYS, ATTRIBUTE_FULL_NAMES, normalizeAttributeKey, formatAttributePair } from '@mcc/shared'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -294,7 +294,9 @@ export default function SkillsView() {
                   <span style={styles.cardName}>{entry.name}</span>
                   <span style={styles.cardMeta}>
                     {KATEGORIE_LABELS[kategorie] ?? kategorie}
-                    {(a1 || a2) && ` · ${a1}${a2 ? '/' + a2 : ''}`}
+                    {/* INT-000088: Paaranzeige Option A – nur Kürzel,
+                        kein Modifikator (z. B. „GEW · KRA"). */}
+                    {(a1 || a2) && ` · ${formatAttributePair(a1, a2)}`}
                   </span>
                 </div>
               </div>

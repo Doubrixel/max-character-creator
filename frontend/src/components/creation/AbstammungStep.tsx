@@ -5,8 +5,8 @@ import { pickRandom } from '../../testmode/random'
 import {
   socialClasses,
   choiceKey,
-  choiceLabel,
   GENERIC_SKILL_NAMES,
+  formatAttributePair,
   type Origin,
   type Choice,
 } from '@mcc/shared'
@@ -18,6 +18,19 @@ interface AbstammungStepProps {
 }
 
 type Phase = 'class' | 'origin' | 'choices'
+
+// INT-000088: Attributpaar je Talentname aus der Bibliothek (Option A), damit
+// überall, wo Talente angezeigt werden, auch ihre beiden Attribute sichtbar
+// sind. Generische Namen („Kampf", „Magie") und Ressourcen bleiben ohne Paar.
+function choiceLabelMitPaar(choice: Choice, paarNachName: Map<string, string>): string {
+  return choice.map((c) => {
+    const base = `${c.name} +${c.value}`
+    if (c.type !== 'skill') return base
+    if ((GENERIC_SKILL_NAMES as readonly string[]).includes(c.name)) return base
+    const paar = paarNachName.get(c.name)
+    return paar ? `${base} (${paar})` : base
+  }).join(' + ')
+}
 
 function autoRowSelections(origin: Origin): Record<number, string> {
   const result: Record<number, string> = {}
@@ -42,20 +55,26 @@ export default function AbstammungStep({ onValid }: AbstammungStepProps) {
   const [originId, setOriginId] = useState<string | null>(null)
   const [rowSelections, setRowSelections] = useState<Record<number, string>>({})
   const [specializations, setSpecializations] = useState<Record<number, string>>({})
-  const [combatSkills, setCombatSkills] = useState<{ id: string; name: string }[]>([])
-  const [magicSkills, setMagicSkills] = useState<{ id: string; name: string }[]>([])
+  const [combatSkills, setCombatSkills] = useState<{ id: string; name: string; paar: string }[]>([])
+  const [magicSkills, setMagicSkills] = useState<{ id: string; name: string; paar: string }[]>([])
   const [skillsLoading, setSkillsLoading] = useState(true)
+  // INT-000088: Paar-Nachschlag je Talentname für die Herkunfts-Chips.
+  const [paarNachName, setPaarNachName] = useState<Map<string, string>>(new Map())
 
   useEffect(() => {
     fetch(`${API_BASE}/api/library/skills`)
       .then((r) => r.json())
       .then((data: Array<{ id: string; name: string; config: string | null }>) => {
+        const paarMap = new Map<string, string>()
         const parsed = data.map((s) => {
           const cfg = s.config ? JSON.parse(s.config) : {}
-          return { id: s.id, name: s.name, kategorie: cfg.kategorie as string }
+          const paar = formatAttributePair(cfg.attribut1, cfg.attribut2)
+          if (paar) paarMap.set(s.name, paar)
+          return { id: s.id, name: s.name, kategorie: cfg.kategorie as string, paar }
         })
-        setCombatSkills(parsed.filter((s) => s.kategorie === 'kampf').map((s) => ({ id: s.id, name: s.name })))
-        setMagicSkills(parsed.filter((s) => s.kategorie === 'magie').map((s) => ({ id: s.id, name: s.name })))
+        setPaarNachName(paarMap)
+        setCombatSkills(parsed.filter((s) => s.kategorie === 'kampf').map((s) => ({ id: s.id, name: s.name, paar: s.paar })))
+        setMagicSkills(parsed.filter((s) => s.kategorie === 'magie').map((s) => ({ id: s.id, name: s.name, paar: s.paar })))
         setSkillsLoading(false)
       })
       .catch(() => {
@@ -290,7 +309,7 @@ export default function AbstammungStep({ onValid }: AbstammungStepProps) {
                       if (isAuto) {
                         return (
                           <span key={key} style={{ ...styles.choiceChip, ...styles.choiceChipAuto }}>
-                            {choiceLabel(choice)}
+                            {choiceLabelMitPaar(choice, paarNachName)}
                           </span>
                         )
                       }
@@ -300,7 +319,7 @@ export default function AbstammungStep({ onValid }: AbstammungStepProps) {
                           style={{ ...styles.choiceChip, ...(isSelected ? styles.choiceChipSelected : {}) }}
                           onClick={() => handleRowChoice(rowIdx, key)}
                         >
-                          {choiceLabel(choice)}
+                          {choiceLabelMitPaar(choice, paarNachName)}
                         </button>
                       )
                     })}
@@ -329,7 +348,9 @@ export default function AbstammungStep({ onValid }: AbstammungStepProps) {
                             )
                             return (
                               <option key={opt.id} value={opt.id} disabled={takenElsewhere}>
-                                {opt.name}
+                                {/* INT-000088: Auch hier zeigt jedes Talent
+                                    seine beiden Attributkürzel. */}
+                                {opt.paar ? `${opt.name} (${opt.paar})` : opt.name}
                               </option>
                             )
                           })}
