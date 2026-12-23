@@ -1957,7 +1957,11 @@ waffe vorgeben soll welche beiden atribute die probe modifizieren, das kommt
 aber später."
 
 Stand: 23.12.2026. Dokumentiert ist ausschließlich das implementierte und
-automisiert geprüfte Verhalten. Anwendersicht:
+geprüfte Verhalten (PR #46, Rework-Zyklus 1: Vorreview mit zwei LOW-Findings,
+beide behoben und testseitig abgedeckt; Re-Review ohne Findings; gemergt
+23.12.2026 21:21 UTC; automatisierte Tests grün seit 23.12.2026 21:18 UTC;
+QA-Testfälle TC-01 bis TC-14 am 23.12.2026 auf QA-Commit
+`9329301636c52861225382286b97158bdac73d24` alle PASSED). Anwendersicht:
 [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
 [`../README.md`](../README.md).
 
@@ -1971,7 +1975,7 @@ und Änderungen an gespeicherten Daten.
 |---|---|
 | Anzeige | Kampffertigkeiten (Kategorie `kampf`) zeigen in keiner Ansicht ein Attributpaar — weder ein Kürzelpaar („GEW · KRA") noch einen Platzhalter („—"). |
 | Nicht-Kampftalente | Fertigkeiten und Magieschulen zeigen ihre Attributpaare unverändert gemäß INT-000088 (nur Kürzel, kein Modifikator). |
-| Spalte „Attribute" | In den Kampffertigkeits-Tabellen (Chronik-Bogen, Erstellung Schritt 5 und 8) entfällt die Spalte „Attribute" vollständig; die Tabellen bleiben mit Name, Wert (und Aktion in der Erstellung) intakt. |
+| Spalte „Attribute" | In den Kampffertigkeits-Tabellen (Chronik-Bogen, Erstellung Schritt 5, 6 und 8) entfällt die Spalte „Attribute" vollständig; die Tabellen bleiben mit Name, Wert (und Aktion in der Erstellung) intakt. |
 | Bibliothek | Liste und Detailkopf zeigen für Kampffertigkeiten kein Paar. Das Bearbeitungsformular bietet für die Kategorie „Kampffertigkeit" keine Felder „Attribut 1"/„Attribut 2" an; ein Hinweis erklärt, dass die Zuordnung später über die spezifische Waffe erfolgt. |
 | Daten | Die gespeicherten Attributwerte der Kampffertigkeiten bleiben unverändert erhalten — keine Löschung, keine Migration, keine Überschreibung mit leeren Werten. Die Anzeige lässt sich später ohne Datenverlust wieder einspielen. |
 | Bestand | Die 7 Kampffertigkeiten bleiben vollständig vorhanden (Namen und Kategorie unverändert); es entfällt ausschließlich die Attributanzeige. |
@@ -2009,6 +2013,64 @@ und Änderungen an gespeicherten Daten.
 4. **Punktevergabe, Chronik-XP, Charakterstände:** unverändert; `attribut1`/
    `attribut2` fließen in keine Berechnung.
 
+### Validierung
+
+- `istKampffertigkeit` vergleicht bewusst strikt (`kategorie === 'kampf'`,
+  Rework-Finding 2, ohne Trim/Normierung): Die Unterdrückung ist damit an
+  dieselbe Bedingung gebunden wie Klassierung (`baueTalentZeilen`) und
+  Filterung (`KindheitStep`, `PointDistributionStep`, `AbstammungStep`,
+  `SkillsView`). Ein Eintrag kann nicht gleichzeitig als Kampffertigkeit
+  behandelt werden (Paar unterdrückt) und als Fertigkeit gelistet
+  (Platzhalter „—" sichtbar).
+- `formatTalentAttributpaar` liefert für Kategorie `kampf` exakt `''` — kein
+  Kürzel und kein Platzhalter — und für alle übrigen Kategorien unverändert
+  `formatAttributePair` (inkl. FF→FIN-Normierung, ohne Modifikator, Option A).
+- `baueTalentPaarNachName` merkt Namen von Kampffertigkeiten in einer eigenen
+  Menge und überspringt sie auch im Tabellen-Fallback (Rework-Finding 1):
+  Trägt eine Kampffertigkeit einen Namen aus `NICHT_KAMPF_TALENT_ATTRIBUTE`
+  (z. B. „Akrobatik"), erscheint in Schritt 3 (Herkunfts-Chips,
+  Spezialisierungs-Auswahl) und Schritt 4 (Kulturabschnitte,
+  Entweder/Oder-Gruppen) kein Paar.
+- `baueSkillConfig` übernimmt für Kampffertigkeiten `attribut1`/`attribut2`
+  unverändert aus der gespeicherten Konfiguration des Eintrags; für alle
+  übrigen Talente steuern die Formularfelder (leeres Feld entfernt das
+  Attribut — unverändertes Verhalten).
+
+### Fehlerverhalten
+
+- **Kampffertigkeit mit Tabellennamen:** Der Tabellen-Fallback setzt kein
+  Paar wieder ein — auch nicht in Schritt 3 und 4, die diese Auflösung
+  nutzen (eigener automatisierter Test nach Rework-Finding 1).
+- **Nicht-kanonische Kategorie** (über die Bibliotheksmaske nicht
+  herstellbar, da das Kategorie-Auswahlfeld nur „Fertigkeit",
+  „Kampffertigkeit" und „Magieschule" anbietet; denkbar nur bei direkter
+  API-Pflege): Der Eintrag wird überall einheitlich als Nicht-Kampftalent
+  behandelt — er erscheint in der Fertigkeiten-Tabelle mit Paar bzw. mit dem
+  Platzhalter „—" ohne Zuordnung. Ein widersprüchlicher Mischzustand (Paar
+  unterdrückt, aber Platzhalter sichtbar) ist ausgeschlossen.
+- **Tabellenintegrität:** Der Schalter liegt je Tabelle an einer Stelle
+  (`renderTalentTable` im Chronik-Bogen, `renderSkillSection` in Schritt 5,
+  dieselbe Tabelle in Schritt 6/8 über `PointDistributionStep`): Kopf- und
+  Körperzellen bleiben konsistent; es entsteht weder ein fehlender
+  Spaltenkopf noch ein leerer Platzhalter in der Attribut-Spalte.
+- **Fetch-Fehler der Bibliotheksdaten:** unverändert — die betroffenen
+  Anzeigen entfallen, ohne Auswahl oder Punktevergabe zu beeinträchtigen;
+  die Unterdrückung für Kategorie `kampf` hängt nicht von geladenen Daten ab.
+
+### Persistenz
+
+- Keine Migration und keine Datenänderung: Die Unterdrückung ist reine
+  Anzeige. Die gespeicherten `attribut1`/`attribut2` der Kampffertigkeiten
+  bleiben im `config`-JSON der Tabelle `skills` erhalten (automatisierter
+  Test; QA TC-11).
+- Der Seed-Sync (`syncSkillAttributes`) bleibt unverändert und überspringt
+  Kampffertigkeiten weiterhin über den Kategorie-Guard; an den
+  Bibliotheksdaten wird nichts geändert.
+- Step-Deltas, `characters.state` und die XP-Flüsse bleiben unverändert;
+  `attribut1`/`attribut2` fließen in keine Berechnung. Sobald die
+  waffenspezifische Zuordnung kommt, lässt sich die Anzeige ohne
+  Datenverlust wieder einspielen.
+
 ### Sicherheitsgrenzen
 
 - Keine neuen Endpunkte und keine neuen Berechtigungswege; es werden
@@ -2020,15 +2082,31 @@ und Änderungen an gespeicherten Daten.
 ### Prüfungen
 
 - `backend/src/chronicle/kampf-attribute.test.ts` (in `backend/package.json`
-  registriert, über `npm test` lauffähig): fünf Tests — kein Paar und kein
-  Platzhalter für Kampffertigkeiten (`formatTalentAttributpaar`), unverändertes
-  Paar für alle übrigen Talente, Chronik-Bogen ohne Paar in den
-  Kampffertigkeitszeilen bei vollständigem Bestand, Paar-Auflösung je
-  Talentname ohne Kampffertigkeiten (mit Tabellen-Fallback), sowie
-  Erhalt der gespeicherten Attributwerte beim Speichern einer Kampffertigkeit
-  gegenüber steuernden Formularfeldern bei Nicht-Kampftalenten.
-- Projektprüfungen laut Profil: `npm test` (115 Tests grün),
+  registriert, über `npm test` lauffähig): sechs Tests — kein Paar und kein
+  Platzhalter für Kampffertigkeiten inkl. strikter Kategorieprüfung
+  (Rework-Finding 2), unverändertes Paar für alle übrigen Talente,
+  Chronik-Bogen ohne Paar in den Kampffertigkeitszeilen bei vollständigem
+  Bestand (0-Wert-Zeilen eingeschlossen), Paar-Auflösung je Talentname ohne
+  Kampffertigkeiten (mit Tabellen-Fallback), Tabellen-Fallback fügt
+  Kampffertigkeiten mit Tabellennamen kein Paar wieder ein (Rework-Finding 1)
+  sowie Erhalt der gespeicherten Attributwerte beim Speichern einer
+  Kampffertigkeit gegenüber steuernden Formularfeldern bei Nicht-Kampftalenten.
+- Projektprüfungen laut Profil: `npm test`,
   `npm run typecheck --workspace=backend` und
-  `npm run build --workspace=frontend` — grün (23.12.2026).
+  `npm run build --workspace=frontend` — grün (automatisierte Tests seit
+  23.12.2026 21:18 UTC; PR #46 nach Re-Review ohne Findings gemergt
+  23.12.2026 21:21 UTC).
+- Manuelle QA am 23.12.2026 auf QA-Commit
+  `9329301636c52861225382286b97158bdac73d24` — 14 von 14 PASSED (TC-01 bis
+  TC-14): Chronik-Bogen und Info-/Detailfenster ohne Paar und Platzhalter,
+  Erstellung Schritt 5 und 8 inkl. Punktevergabe, Bibliothek
+  Liste/Detail/Bearbeiten sowie Neuanlage und Löschen, unveränderte Paare der
+  Nicht-Kampftalente, Speichern ohne Datenverlust, vollständiger
+  Erstellungslauf mit unveränderten XP-Funktionen.
+- Review INT-000097 (Rework-Zyklus 1): Das Vorreview meldete zwei
+  LOW-Findings (Tabellen-Fallback fügte Kampffertigkeiten mit Tabellennamen
+  wieder Paare ein; die Kategorieprüfung normalisierte im Widerspruch zu
+  Klassierung und Filter). Beide sind behoben und testseitig abgedeckt; das
+  Re-Review war ohne Findings.
 - Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
   über die QA-Testfälle TC-01 bis TC-14 des Tickets INT-000097.

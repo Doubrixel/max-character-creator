@@ -1609,10 +1609,13 @@ Alle übrigen Talente — Fertigkeiten und Magieschulen — behalten ihre
 Attributpaare unverändert (z. B. Akrobatik **GEW · KRA**, Bannmagie
 **MYS · KLU**). Nur bei den Kampffertigkeiten entfällt die Anzeige:
 
-- **Erstellung, Schritte „5. Kindheit" und „8. Hobbybedarf":** Die Tabelle
-  **„Kampffertigkeiten"** hat keine Spalte **„Attribute"** mehr. Name, Wert und
-  die **+**/**−**-Buttons sind unverändert bedienbar; die Tabellen der
-  Fertigkeiten und Magieschulen behalten ihre Spalte „Attribute".
+- **Erstellung, Schritte „5. Kindheit", „6. Ausbildung" und „8. Hobbybedarf":**
+  Die Tabelle **„Kampffertigkeiten"** hat keine Spalte **„Attribute"** mehr.
+  Name, Wert und die **+**/**−**-Buttons sind unverändert bedienbar; die
+  Tabellen der Fertigkeiten und Magieschulen behalten ihre Spalte „Attribute".
+- **Erstellung, Schritte „3. Abstammung", „4. Kultur" und „9. Meisterschaften":**
+  Auch dort, wo Talente als Auswahl-Karten, Herkunfts-Chips, Kultur-Einträge
+  oder Zeilen erscheinen, tragen Kampffertigkeiten keine Attributkürzel.
 - **Chronik-Charakterbogen:** Die Tabelle **„Kampffertigkeiten"** hat ebenfalls
   keine Spalte **„Attribute"**; alle sieben Einträge stehen mit Name und Wert
   da. Ein Klick öffnet wie bisher das Info-/Detailfenster mit Regeltext — ohne
@@ -1653,3 +1656,29 @@ Anzeige ohne Datenverlust wieder eingespielt werden.
 | Sie möchten einer Kampffertigkeit trotzdem Attribute zuweisen | Das ist im Bibliotheks-Editor nicht vorgesehen; die Felder „Attribut 1"/„Attribut 2" werden für diese Kategorie nicht angeboten. |
 | Eine Kampffertigkeit ist nach dem Bearbeiten verändert | Name, Kategorie und Beschreibung lassen sich wie geändert speichern. Die hinterlegten Attributwerte bleiben dabei erhalten. |
 | Eine Fertigkeit oder Magieschule zeigt kein Paar | Meist waren die Bibliotheksdaten gerade nicht geladen. Laden Sie die Seite neu; die Auswahl- und Punktevergabe funktioniert auch ohne Paar weiter. |
+
+### Speicherung
+
+- Die Unterdrückung ist reine Anzeige: Es wird nichts gelöscht, nichts
+  migriert und nichts mit einem leeren Wert überschrieben. Die in der
+  Bibliothek hinterlegten Attributwerte der Kampffertigkeiten bleiben beim
+  Speichern unverändert erhalten — auch wenn das Formular keine
+  Attributfelder anbietet.
+- Ihre Charaktere und deren Werte ändern sich nicht; Punktevergabe,
+  „Charakter fertigstellen" und die XP-Funktionen der Chronik laufen wie
+  zuvor.
+- Sobald die waffenspezifische Zuordnung eingeführt wird, kann die Anzeige
+  ohne Datenverlust wieder eingespielt werden.
+
+### Grenzen
+
+- Die Zuordnung „welche zwei Attribute die Probe modifizieren" bleibt offen
+  und wird später pro spezifischer Waffe festgelegt; bis dahin wird bewusst
+  nichts angezeigt — weder Kürzel noch Platzhalter.
+- Maßgeblich ist die Kategorie des Bibliothekseintrags: Nur die Kategorie
+  „Kampffertigkeit" zeigt kein Paar. Die Magieschule „Kampfmagie" ist und
+  bleibt eine Magieschule und zeigt ihr Paar (MUT · MYS).
+- Im Bibliotheks-Editor lassen sich die Attributwerte einer Kampffertigkeit
+  weder ansehen noch ändern: Die Felder „Attribut 1"/„Attribut 2" werden für
+  diese Kategorie nicht angeboten. Name, Kategorie und Beschreibung bleiben
+  bearbeitbar.
