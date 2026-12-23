@@ -1002,14 +1002,19 @@ const styles: Record<string, React.CSSProperties> = {
   identityRow: {
     display: 'flex',
     gap: 8,
-    fontSize: 14,
     color: 'var(--text-secondary)',
     background: 'transparent',
     border: 'none',
     padding: 0,
-    font: 'inherit',
     textAlign: 'left',
     minWidth: 0,
+    // Review-Finding (INT-000095): kein `font`-Kurzschlusssatz nach `fontSize`
+    // – der Shorthand würde die 14px der Identitätszeilen zurücksetzen (React
+    // wendet Inline-Styles in Property-Reihenfolge an). Die Button-Neutrali-
+    // sierung erfolgt wie bei styles.tag (Review-Finding 8, INT-000089)
+    // einzeln in Langform, fontSize zuletzt.
+    fontFamily: 'inherit', fontWeight: 'inherit', fontStyle: 'inherit',
+    fontSize: 14,
   },
   identityRowClickable: { cursor: 'pointer', color: 'var(--text-primary)' },
   infoLabel: { fontWeight: 600, color: 'var(--text-primary)' },
