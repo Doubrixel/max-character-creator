@@ -112,6 +112,60 @@ export interface ChronikAttributEintrag {
 }
 
 /**
+ * INT-000096 (SF-000027): Inhalt des Info-/Detailfensters im Chronik-Bogen.
+ * Die Struktur liegt in @mcc/shared, damit der Fall „Element ohne
+ * hinterlegten Regeltext" einheitlich behandelt und automatisiert geprüft
+ * werden kann.
+ */
+export interface ChronikDetailInfo {
+  /** Anzeigetyp des Elements (z. B. „Attribut", „Kultur", „Fertigkeit"). */
+  type: string
+  /** Anzeigename des Elements. */
+  name: string
+  /** Regeltext/Erklärung; leer, wenn kein Regeltext hinterlegt ist. */
+  description: string
+  /** Zusatztext (z. B. Effekt einer Meisterschaft). */
+  extra?: string
+  /** Weitere Textdaten (z. B. Zauberdaten). */
+  meta?: string[]
+  /**
+   * Vorhandene Daten des Elements (z. B. „Wert: 0"), die auch ohne
+   * Regeltext angezeigt werden.
+   */
+  daten?: string[]
+  /** Neutraler Hinweis, wenn in der Bibliothek kein Regeltext hinterlegt ist. */
+  note?: string
+}
+
+/**
+ * INT-000096: Neutraler Hinweistext für Elemente ohne hinterlegten
+ * Regeltext. Er ist bewusst ohne Aussage über Regeln, damit das
+ * Info-/Detailfenster nie leer oder abgebrochen wirkt.
+ */
+export const KEIN_REGELTEXT_HINWEIS =
+  'Für dieses Element ist in der Bibliothek kein Regeltext hinterlegt.';
+
+/**
+ * INT-000096: Baut den Fensterinhalt für ein Element ohne hinterlegten
+ * Regeltext. Name und Typ bleiben erhalten, die vorhandenen Daten werden
+ * angezeigt und der neutrale Hinweis ersetzt den fehlenden Regeltext —
+ * das Fenster ist damit nie leer.
+ */
+export function detailOhneRegeltext(
+  type: string,
+  name: string,
+  daten: string[] = [],
+): ChronikDetailInfo {
+  return {
+    type,
+    name,
+    description: '',
+    daten: daten.filter(d => d.trim().length > 0),
+    note: KEIN_REGELTEXT_HINWEIS,
+  };
+}
+
+/**
  * Normiert gespeicherte Attributschlüssel auf das kanonische Schema (Alt-
  * kürzel wie FF → FIN) und liefert sie in der festen Anzeigereihenfolge
  * ATTRIBUTE_KEYS (Review-Finding 5): die Darstellung hängt nicht mehr von der

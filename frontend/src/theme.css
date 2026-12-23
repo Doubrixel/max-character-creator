@@ -89,6 +89,12 @@ a {
    Spalten 1+2 tragen den Inhalt (Kopffeld, Sticky-Balken für Attribute
    und abgeleitete Werte, zwei Talentspalten), die rechte Spalte bleibt
    das Info-/Detailfenster.
+
+   INT-000096: Das rechte Drittel ist dauerhaft für das Info-/Detail-
+   fenster reserviert. Der Bogen (Spalten 1+2) behält dadurch beim
+   Öffnen und Schließen des Fensters exakt dieselbe Geometrie — es
+   entsteht kein Reflow und kein Sprung. Bei geschlossenem Fenster
+   bleibt der reservierte Bereich leer.
    --------------------------------------------------------------- */
 .chronicle-layout {
   display: flex;
@@ -96,9 +102,19 @@ a {
   align-items: flex-start;
   max-width: 1440px;
 }
+/* INT-000096: Der Bogen nimmt zwei Drittel, das reservierte rechte
+   Drittel ist immer vorhanden (unabhängig vom Fensterzustand). */
 .chronicle-sheet {
-  flex: 1;
+  flex: 2 1 0;
   min-width: 0;
+}
+/* INT-000096: Platzhalter für das Info-/Detailfenster. Er wird immer
+   gerendert; nur sein Inhalt (das Fenster selbst) ist optional. */
+.chronicle-detail-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  position: sticky;
+  top: 20px;
 }
 
 /* INT-000095: Kopfbereich — Spalte 1 ist das Feld für Name und EXP mit den
@@ -230,10 +246,10 @@ a {
 }
 
 .chronicle-detail {
-  width: 360px;
+  /* INT-000096: Das Fenster füllt das reservierte rechte Drittel; die
+     Breite ergibt sich aus dem Platzhalter, nicht aus einem festen Wert. */
+  width: 100%;
   flex-shrink: 0;
-  position: sticky;
-  top: 20px;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
   background: var(--bg-primary);
@@ -245,6 +261,16 @@ a {
   display: none;
 }
 @media (max-width: 1279px) {
+  /* INT-000096: Auf schmalen Viewports gibt es kein reserviertes Drittel —
+     das Fenster liegt als Drawer über dem Bogen (Scrim inklusive). */
+  .chronicle-layout {
+    gap: 0;
+  }
+  .chronicle-detail-slot {
+    position: static;
+    flex: 0 0 0;
+    width: 0;
+  }
   .chronicle-detail {
     position: fixed;
     top: 0;

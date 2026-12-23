@@ -16,7 +16,9 @@ import {
   normiereAttribute,
   sortiereAbgeleiteteWerte,
   talentBeschreibung,
+  detailOhneRegeltext,
   type AttributeKey,
+  type ChronikDetailInfo,
   type ChronikTalentZeile,
   type TalentBibliothekEintrag,
 } from '@mcc/shared'
@@ -34,13 +36,11 @@ interface CharacterSheetProps {
   onDelete: (id: string) => void
 }
 
-interface DetailInfo {
-  type: string
-  name: string
-  description: string
-  extra?: string
-  meta?: string[]
-}
+// INT-000096: Die Struktur des Info-/Detailfensters liegt in @mcc/shared
+// (chronicleSheet.ts) — auch der Fall „Element ohne hinterlegten Regeltext"
+// (neutraler Hinweis statt leerem Fenster) wird dort einheitlich gebaut und
+// automatisiert geprüft.
+type DetailInfo = ChronikDetailInfo
 
 const SKILL_NAMES: Record<string, string> = {
   akrobatik: 'Akrobatik', schleichen: 'Schleichen', wahrnehmung: 'Wahrnehmung',
@@ -396,10 +396,18 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
     baueTalentZeilen(skillMap, skills, SKILL_NAMES)
 
   const openTalentDetail = (t: ChronikTalentZeile) => {
-    if (!t.beschreibung) return
-    // Review-Finding 6: Der Fenstertyp folgt der Kategorie der Zeile
-    // („Fertigkeit", „Kampffertigkeit", „Magieschule", „Talent").
-    setSelectedDetail({ type: t.typ, name: t.name, description: t.beschreibung })
+    if (t.beschreibung) {
+      // Review-Finding 6: Der Fenstertyp folgt der Kategorie der Zeile
+      // („Fertigkeit", „Kampffertigkeit", „Magieschule", „Talent").
+      setSelectedDetail({ type: t.typ, name: t.name, description: t.beschreibung })
+      return
+    }
+    // INT-000096: Auch Talente ohne hinterlegten Regeltext sind anklickbar
+    // und öffnen ein sinnvolles Fenster (Typ, Wert, Attributpaar, neutraler
+    // Hinweis) statt gar nichts zu tun.
+    const daten = [`Wert: ${t.wert}`]
+    if (t.paar) daten.push(`Attribute: ${t.paar}`)
+    setSelectedDetail(detailOhneRegeltext(t.typ, t.name, daten))
   }
 
   const openAttributeDetail = (key: string, val: number | string) => {
@@ -456,27 +464,34 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
     const info = id ? strengthMap[id] : undefined
     if (info?.description) {
       setSelectedDetail({ type: typ, name: info.name, description: info.description })
-      return true
+      return
     }
-    return false
+    // INT-000096: Rassen-Vorteile/-Nachteile ohne hinterlegten Regeltext
+    // bleiben anklickbar und zeigen Name und neutralen Hinweis.
+    setSelectedDetail(detailOhneRegeltext(typ, info?.name ?? raw, [`Eintrag: ${raw}`]))
   }
 
   // ---------------------------------------------------------------
   // INT-000095: Identitätsangaben wandern in den Kopfbereich (Feld für
   // Name und EXP) statt als separater Info-Zeilen-Block unter dem XP-Panel.
-  // Jede Angabe behält ihr Klick-Infofenster; ohne hinterlegten Regeltext
-  // erscheint sie als reine Zeile. Die accessible Namen lauten wie bisher
-  // „Schicksal: …", „Rasse: … (Größenklasse n)", „Kultur: …", „Abstammung: …".
+  // Jede Angabe behält ihr Klick-Infofenster.
+  // INT-000096: Alle Identitätsangaben sind ausnahmslos anklickbar — auch
+  // ohne hinterlegten Regeltext öffnen sie ein Fenster mit Name, Typ,
+  // vorhandenen Daten und neutralem Hinweis. Die accessible Namen lauten wie
+  // bisher „Schicksal: …", „Rasse: … (Größenklasse n)", „Kultur: …",
+  // „Abstammung: …".
   // ---------------------------------------------------------------
   const rasseAnzeige = rasseName
     ? `${rasseName}${groessenklasse !== null ? ` (Größenklasse ${groessenklasse})` : ''}`
     : null
-  const rasseKlickbar = Boolean(rasseId && raceMap[rasseId]?.description)
-  const kulturKlickbar = Boolean(kulturId && cultureMap[kulturId]?.description)
+  const abstammungDaten = [
+    abstammungRaw?.className ? `Klasse: ${abstammungRaw.className}` : '',
+    abstammungRaw?.originName ? `Herkunft: ${abstammungRaw.originName}` : '',
+  ].filter(d => d.length > 0)
 
   const identityRows = (
     <div style={styles.identityList}>
-      {schicksalName && (schicksalRuleText ? (
+      {schicksalName && (
         <button
           type="button"
           style={{ ...styles.identityRow, ...styles.identityRowClickable }}
@@ -487,19 +502,16 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
                 name: schicksalName,
                 description: schicksalRuleText,
               })
+              return
             }
+            setSelectedDetail(detailOhneRegeltext('Schicksal', schicksalName, [`Schicksal: ${schicksalName}`]))
           }}
         >
           <span style={styles.infoLabel}>Schicksal:</span>
           <span>{schicksalName}</span>
         </button>
-      ) : (
-        <div style={styles.identityRow}>
-          <span style={styles.infoLabel}>Schicksal:</span>
-          <span>{schicksalName}</span>
-        </div>
-      ))}
-      {rasseAnzeige && (rasseKlickbar ? (
+      )}
+      {rasseAnzeige && (
         <button
           type="button"
           style={{ ...styles.identityRow, ...styles.identityRowClickable }}
@@ -510,19 +522,16 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
                 name: rasseName as string,
                 description: raceMap[rasseId].description,
               })
+              return
             }
+            setSelectedDetail(detailOhneRegeltext('Rasse', rasseAnzeige, [`Rasse: ${rasseAnzeige}`]))
           }}
         >
           <span style={styles.infoLabel}>Rasse:</span>
           <span>{rasseAnzeige}</span>
         </button>
-      ) : (
-        <div style={styles.identityRow}>
-          <span style={styles.infoLabel}>Rasse:</span>
-          <span>{rasseAnzeige}</span>
-        </div>
-      ))}
-      {kulturName && (kulturKlickbar ? (
+      )}
+      {kulturName && (
         <button
           type="button"
           style={{ ...styles.identityRow, ...styles.identityRowClickable }}
@@ -533,23 +542,24 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
                 name: kulturName,
                 description: cultureMap[kulturId].description,
               })
+              return
             }
+            setSelectedDetail(detailOhneRegeltext('Kultur', kulturName, [`Kultur: ${kulturName}`]))
           }}
         >
           <span style={styles.infoLabel}>Kultur:</span>
           <span>{kulturName}</span>
         </button>
-      ) : (
-        <div style={styles.identityRow}>
-          <span style={styles.infoLabel}>Kultur:</span>
-          <span>{kulturName}</span>
-        </div>
-      ))}
+      )}
       {abstammungText && (
-        <div style={styles.identityRow}>
+        <button
+          type="button"
+          style={{ ...styles.identityRow, ...styles.identityRowClickable }}
+          onClick={() => setSelectedDetail(detailOhneRegeltext('Abstammung', abstammungText, abstammungDaten))}
+        >
           <span style={styles.infoLabel}>Abstammung:</span>
           <span>{abstammungText}</span>
-        </div>
+        </button>
       )}
     </div>
   )
@@ -569,13 +579,14 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
           {rows.map((t) => (
             <tr
               key={t.id}
-              style={{ ...styles.tr, ...(t.beschreibung ? styles.clickable : {}) }}
+              style={{ ...styles.tr, ...styles.clickable }}
               onClick={() => openTalentDetail(t)}
             >
               <td style={styles.td}>
-                {t.beschreibung
-                  ? <button type="button" style={styles.talentNameBtn} onClick={() => openTalentDetail(t)}>{t.name}</button>
-                  : <span>{t.name}</span>}
+                {/* INT-000096: Jede Talentzeile ist eine echte Schaltfläche –
+                    auch ohne hinterlegten Regeltext öffnet sie das
+                    Info-/Detailfenster. */}
+                <button type="button" style={styles.talentNameBtn} onClick={() => openTalentDetail(t)}>{t.name}</button>
               </td>
               <td style={{ ...styles.td, ...styles.attributeCell }}>{t.paar || '—'}</td>
               <td style={{ ...styles.td, ...styles.valueCell }}>{t.wert}</td>
@@ -583,6 +594,43 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
           ))}
         </tbody>
       </table>
+    </Section>
+  )
+
+  // INT-000096: Rassen-Vorteile und Rassen-Nachteile stehen jetzt in der
+  // zweiten Spalte des Kopfbereichs, oberhalb der Stärken. Sie erscheinen
+  // weiterhin nur, wenn der Charakter Einträge hat, und bleiben anklickbar.
+  const rassenVorteileBereich = effectiveRassenVorteile.length > 0 && (
+    <Section title="Rassen-Vorteile">
+      <div style={styles.tagList}>
+        {effectiveRassenVorteile.map((name, i) => (
+          <button
+            key={i}
+            type="button"
+            style={{ ...styles.tag, ...styles.clickable }}
+            onClick={() => openRassenDetail(name, 'Rassen-Vorteil')}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </Section>
+  )
+
+  const rassenNachteileBereich = effectiveRassenNachteile.length > 0 && (
+    <Section title="Rassen-Nachteile">
+      <div style={styles.tagList}>
+        {effectiveRassenNachteile.map((name, i) => (
+          <button
+            key={i}
+            type="button"
+            style={{ ...styles.tag, ...styles.clickable }}
+            onClick={() => openRassenDetail(name, 'Rassen-Nachteil')}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
     </Section>
   )
 
@@ -607,27 +655,31 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
                 <div key={i} style={styles.spellItem}>
                   <span style={styles.spellGrade}>Grad {spell.grade}:</span>
                   {(() => {
+                    // INT-000096: Auch Zauber ohne hinterlegten Text sind
+                    // anklickbar und öffnen ein Fenster mit Name, Typ,
+                    // vorhandenen Daten und neutralem Hinweis.
                     const info = spellMap[spell.spellId]
-                    const klickbar = Boolean(info?.description || info?.meta.length)
-                    return klickbar ? (
+                    return (
                       <button
                         type="button"
                         style={styles.talentNameBtn}
                         onClick={() => {
+                          const daten = [`Grad: ${spell.grade}`, `Magieschule: ${schoolName}`]
                           if (info?.description || info?.meta.length) {
                             setSelectedDetail({
                               type: 'Zauber',
                               name: spell.spellName,
                               description: info.description,
-                              meta: info.meta
+                              meta: info.meta,
+                              daten,
                             })
+                            return
                           }
+                          setSelectedDetail(detailOhneRegeltext('Zauber', spell.spellName, daten))
                         }}
                       >
                         {spell.spellName}
                       </button>
-                    ) : (
-                      <span>{spell.spellName}</span>
                     )
                   })()}
                 </div>
@@ -640,6 +692,8 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
 
   // INT-000095: Stärken rücken neben das EXP-Feld in die 2. Spalte des
   // Kopfbereichs; Rendering (inkl. Klick-Infofenster) bleibt unverändert.
+  // INT-000096: Auch Stärken ohne hinterlegten Regeltext sind anklickbar
+  // und öffnen ein Fenster mit neutralem Hinweis.
   const staerkenBereich = displayedStaerken.length > 0 && (
     <Section title="Stärken">
       <div style={styles.tagList}>
@@ -647,18 +701,18 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
           <button
             key={i}
             type="button"
-            style={{
-              ...styles.tag,
-              ...(strengthMap[item.id]?.description ? styles.clickable : {})
-            }}
+            style={{ ...styles.tag, ...styles.clickable }}
             onClick={() => {
-              if (strengthMap[item.id]?.description) {
+              const info = strengthMap[item.id]
+              if (info?.description) {
                 setSelectedDetail({
                   type: 'Stärke',
                   name: item.displayName,
-                  description: strengthMap[item.id].description
+                  description: info.description
                 })
+                return
               }
+              setSelectedDetail(detailOhneRegeltext('Stärke', item.displayName))
             }}
           >
             {item.displayName}
@@ -680,8 +734,9 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
 
         {/* INT-000095: Kopfbereich des Bogens. Spalte 1 = Feld für Name,
             Level und EXP mit den integrierten Identitätsangaben; Spalte 2 =
-            Stärken neben dem EXP-Feld. Der bisherige separate Info-Zeilen-
-            Block unter dem XP-Panel entfällt (keine Dopplung der Labels). */}
+            Rassen-Vorteile/-Nachteile (INT-000096) und Stärken neben dem
+            EXP-Feld. Der bisherige separate Info-Zeilen-Block unter dem
+            XP-Panel entfällt (keine Dopplung der Labels). */}
         <div className="chronicle-head">
           <div className="chronicle-head-main">
             <XpPanel
@@ -706,8 +761,12 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
               onChanged={load}
             />
           </div>
-          {staerkenBereich && (
-            <div className="chronicle-head-side">{staerkenBereich}</div>
+          {(rassenVorteileBereich || rassenNachteileBereich || staerkenBereich) && (
+            <div className="chronicle-head-side">
+              {rassenVorteileBereich}
+              {rassenNachteileBereich}
+              {staerkenBereich}
+            </div>
           )}
         </div>
 
@@ -783,8 +842,8 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
         {/* INT-000095: Talentverteilung auf zwei Inhaltsspalten: Spalte 1 =
             Fertigkeiten (+ „Weitere Talente" des Altbestands), Spalte 2 =
             Kampffertigkeiten, Magieschulen und Zauber. Darunter folgen über
-            die volle Breite Meisterschaften, Rassen-Vorteile/-Nachteile und
-            zuletzt Ressourcen. */}
+            die volle Breite Meisterschaften und zuletzt Ressourcen
+            (INT-000096: Rassen-Vorteile/-Nachteile stehen im Kopfbereich). */}
         <div className="chronicle-columns">
           <div className="chronicle-col">
             {renderTalentTable('Fertigkeiten', fertigkeiten)}
@@ -804,70 +863,26 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
                 <button
                   key={i}
                   type="button"
-                  style={{
-                    ...styles.tag,
-                    ...(masteryMap[item.id]?.description || masteryMap[item.id]?.effekt ? styles.clickable : {})
-                  }}
+                  style={{ ...styles.tag, ...styles.clickable }}
                   onClick={() => {
-                    if (masteryMap[item.id]) {
+                    // INT-000096: Meisterschaften ohne hinterlegten Text sind
+                    // ebenfalls anklickbar (neutraler Hinweis statt Nichts).
+                    const info = masteryMap[item.id]
+                    if (info && (info.description || info.effekt)) {
                       setSelectedDetail({
                         type: 'Meisterschaft',
                         name: item.displayName,
-                        description: masteryMap[item.id].description,
-                        extra: masteryMap[item.id].effekt
+                        description: info.description,
+                        extra: info.effekt
                       })
+                      return
                     }
+                    setSelectedDetail(detailOhneRegeltext('Meisterschaft', item.displayName))
                   }}
                 >
                   {item.displayName}
                 </button>
               ))}
-            </div>
-          </Section>
-        )}
-
-        {effectiveRassenVorteile.length > 0 && (
-          <Section title="Rassen-Vorteile">
-            <div style={styles.tagList}>
-              {effectiveRassenVorteile.map((name, i) => {
-                const id = resolveStaerkeId(name)
-                const klickbar = Boolean(id && strengthMap[id]?.description)
-                return klickbar ? (
-                  <button
-                    key={i}
-                    type="button"
-                    style={{ ...styles.tag, ...styles.clickable }}
-                    onClick={() => openRassenDetail(name, 'Rassen-Vorteil')}
-                  >
-                    {name}
-                  </button>
-                ) : (
-                  <span key={i} style={styles.tag}>{name}</span>
-                )
-              })}
-            </div>
-          </Section>
-        )}
-
-        {effectiveRassenNachteile.length > 0 && (
-          <Section title="Rassen-Nachteile">
-            <div style={styles.tagList}>
-              {effectiveRassenNachteile.map((name, i) => {
-                const id = resolveStaerkeId(name)
-                const klickbar = Boolean(id && strengthMap[id]?.description)
-                return klickbar ? (
-                  <button
-                    key={i}
-                    type="button"
-                    style={{ ...styles.tag, ...styles.clickable }}
-                    onClick={() => openRassenDetail(name, 'Rassen-Nachteil')}
-                  >
-                    {name}
-                  </button>
-                ) : (
-                  <span key={i} style={styles.tag}>{name}</span>
-                )
-              })}
             </div>
           </Section>
         )}
@@ -916,59 +931,84 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
         )}
       </div>
 
-      {selectedDetail && (
-        <>
-          {/* INT-000089: Auf schmalen Viewports legt das CSS den Drawer als
-              Overlay an; das Scrim ist auf breiten Viewports ausgeblendet. */}
-          <div
-            className="chronicle-detail-scrim"
-            aria-hidden="true"
-            onClick={() => setSelectedDetail(null)}
-          />
-          <aside
-            className="chronicle-detail"
-            role="dialog"
-            aria-label={`Details: ${selectedDetail.name}`}
-          >
-            <div style={styles.detailHeader}>
-              <h3 style={styles.detailTitle}>{selectedDetail.name}</h3>
-              <button
-                type="button"
-                style={styles.detailClose}
-                aria-label="Schließen"
-                onClick={() => setSelectedDetail(null)}
-              >
-                ×
-              </button>
-            </div>
-            <div style={styles.detailType}>{selectedDetail.type}</div>
-            <div style={styles.detailContent}>
-              {selectedDetail.meta && selectedDetail.meta.length > 0 && (
-                <div style={styles.detailSection}>
-                  <div style={styles.detailSectionTitle}>Zauberdaten</div>
-                  <div style={styles.detailMetaValue}>{selectedDetail.meta.join(' · ')}</div>
-                </div>
-              )}
-              {selectedDetail.description && (
-                <div style={styles.detailSection}>
-                  <div style={styles.detailSectionTitle}>Beschreibung</div>
-                  <div className="markdown" style={styles.detailText}>
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.description}</ReactMarkdown>
+      {/* INT-000096: Das rechte Drittel des Bogenbereichs ist dauerhaft für
+          das Info-/Detailfenster reserviert. Der Platzhalter wird immer
+          gerendert — dadurch bleibt die Geometrie des Bogens beim Öffnen und
+          Schließen des Fensters unverändert (kein Reflow, kein Sprung). Bei
+          geschlossenem Fenster bleibt der reservierte Bereich leer. */}
+      <div className="chronicle-detail-slot">
+        {selectedDetail && (
+          <>
+            {/* INT-000089: Auf schmalen Viewports legt das CSS den Drawer als
+                Overlay an; das Scrim ist auf breiten Viewports ausgeblendet. */}
+            <div
+              className="chronicle-detail-scrim"
+              aria-hidden="true"
+              onClick={() => setSelectedDetail(null)}
+            />
+            <aside
+              className="chronicle-detail"
+              role="dialog"
+              aria-label={`Details: ${selectedDetail.name}`}
+            >
+              <div style={styles.detailHeader}>
+                <h3 style={styles.detailTitle}>{selectedDetail.name}</h3>
+                <button
+                  type="button"
+                  style={styles.detailClose}
+                  aria-label="Schließen"
+                  onClick={() => setSelectedDetail(null)}
+                >
+                  ×
+                </button>
+              </div>
+              <div style={styles.detailType}>{selectedDetail.type}</div>
+              <div style={styles.detailContent}>
+                {selectedDetail.meta && selectedDetail.meta.length > 0 && (
+                  <div style={styles.detailSection}>
+                    <div style={styles.detailSectionTitle}>Zauberdaten</div>
+                    <div style={styles.detailMetaValue}>{selectedDetail.meta.join(' · ')}</div>
                   </div>
-                </div>
-              )}
-              {selectedDetail.extra && (
-                <div style={styles.detailSection}>
-                  <div style={styles.detailSectionTitle}>Effekt</div>
-                  <div className="markdown" style={styles.detailText}>
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.extra}</ReactMarkdown>
+                )}
+                {selectedDetail.description && (
+                  <div style={styles.detailSection}>
+                    <div style={styles.detailSectionTitle}>Beschreibung</div>
+                    <div className="markdown" style={styles.detailText}>
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.description}</ReactMarkdown>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </aside>
-        </>
-      )}
+                )}
+                {/* INT-000096: Vorhandene Daten des Elements (z. B. aktueller
+                    Wert) — auch dann sichtbar, wenn kein Regeltext hinterlegt
+                    ist. */}
+                {selectedDetail.daten && selectedDetail.daten.length > 0 && (
+                  <div style={styles.detailSection}>
+                    <div style={styles.detailSectionTitle}>Daten</div>
+                    <div style={styles.detailMetaValue}>{selectedDetail.daten.join(' · ')}</div>
+                  </div>
+                )}
+                {/* INT-000096: Neutraler Hinweis, wenn in der Bibliothek kein
+                    Regeltext hinterlegt ist — das Fenster bleibt dadurch
+                    nie leer. */}
+                {selectedDetail.note && (
+                  <div style={styles.detailSection}>
+                    <div style={styles.detailSectionTitle}>Hinweis</div>
+                    <div style={styles.detailText}>{selectedDetail.note}</div>
+                  </div>
+                )}
+                {selectedDetail.extra && (
+                  <div style={styles.detailSection}>
+                    <div style={styles.detailSectionTitle}>Effekt</div>
+                    <div className="markdown" style={styles.detailText}>
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedDetail.extra}</ReactMarkdown>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          </>
+        )}
+      </div>
     </div>
   )
 }

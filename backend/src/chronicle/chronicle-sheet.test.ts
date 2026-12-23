@@ -4,10 +4,12 @@ import {
   ATTRIBUTE_KEYS,
   PASSIVE_DERIVED_STATS,
   baueTalentZeilen,
+  detailOhneRegeltext,
   normiereAttribute,
   sortiereAbgeleiteteWerte,
   talentBeschreibung,
   talentTyp,
+  KEIN_REGELTEXT_HINWEIS,
   type TalentBibliothekEintrag,
 } from '@mcc/shared';
 
@@ -181,4 +183,48 @@ test('INT-000095: Balken „Abgeleitete Werte" in kanonischer Reihenfolge, Rest 
   assert.deepEqual(mitRest, [['LP', 20], ['ALT_WERT', 5]]);
 
   assert.deepEqual(sortiereAbgeleiteteWerte({}, kanonisch), []);
+});
+
+test('INT-000096: Element ohne Regeltext öffnet ein Fenster mit Daten und Hinweis', () => {
+  // Kulturzeile ohne hinterlegten Regeltext: Das Infofenster darf weder
+  // leer sein noch gar nicht aufgehen.
+  const detail = detailOhneRegeltext('Kultur', 'QA-Kultur-Talentwahl', ['Kultur: QA-Kultur-Talentwahl']);
+
+  assert.equal(detail.type, 'Kultur');
+  assert.equal(detail.name, 'QA-Kultur-Talentwahl');
+  assert.equal(detail.description, '', 'ohne Regeltext bleibt die Beschreibung leer');
+  assert.equal(detail.note, KEIN_REGELTEXT_HINWEIS);
+  assert.deepEqual(detail.daten, ['Kultur: QA-Kultur-Talentwahl']);
+
+  // Leere Datenangaben werden nicht als leerer Abschnitt angezeigt.
+  const ohneDaten = detailOhneRegeltext('Zauber', 'Synthetischer Zauber');
+  assert.deepEqual(ohneDaten.daten, []);
+  assert.equal(ohneDaten.note, KEIN_REGELTEXT_HINWEIS);
+
+  // Der Hinweis ist ein neutraler Text ohne Regelaussage.
+  assert.ok(KEIN_REGELTEXT_HINWEIS.includes('kein Regeltext'));
+});
+
+test('INT-000096: Talentzeilen bleiben auch ohne Regeltext vollständig befüllt', () => {
+  // Talent ohne Beschreibung (z. B. frisch angelegter Bibliothekseintrag):
+  // Die Zeile behält Name, Attributpaar und Wert — das Fenster dazu wird
+  // über detailOhneRegeltext befüllt.
+  const bibliothek: Record<string, TalentBibliothekEintrag> = {
+    'sk-1': eintrag({ name: 'Alchemie', beschreibung: '', attribut1: 'FIN', attribut2: 'KLU' }),
+  };
+
+  const zeilen = baueTalentZeilen(bibliothek, {});
+  assert.equal(zeilen.fertigkeiten.length, 1);
+  assert.equal(zeilen.fertigkeiten[0].beschreibung, '');
+  assert.equal(zeilen.fertigkeiten[0].wert, 0);
+  assert.equal(zeilen.fertigkeiten[0].paar, 'FIN · KLU');
+  assert.equal(zeilen.fertigkeiten[0].typ, 'Fertigkeit');
+
+  const detail = detailOhneRegeltext(
+    zeilen.fertigkeiten[0].typ,
+    zeilen.fertigkeiten[0].name,
+    [`Wert: ${zeilen.fertigkeiten[0].wert}`, `Attribute: ${zeilen.fertigkeiten[0].paar}`],
+  );
+  assert.deepEqual(detail.daten, ['Wert: 0', 'Attribute: FIN · KLU']);
+  assert.equal(detail.note, KEIN_REGELTEXT_HINWEIS);
 });
