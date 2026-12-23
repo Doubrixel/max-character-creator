@@ -22,6 +22,7 @@ Inhalt:
 - Attributschema: 10 Attribute, Wert + Modifikator, HIN = Hingabe (INT-000087 / SF-000027)
 - Talentanzeige mit Attributpaaren (Option A) und Korrektur der Bibliotheks-Zuordnung aller Nicht-Kampftalente (INT-000088 / SF-000027)
 - Einheitlicher Chronik-Charakterbogen mit Talenten ab Wert 0 und Klick-Info-Fenster (INT-000089 / SF-000027)
+- Chronik-Bogen im 3-Spalten-Layout: Identität im Kopffeld, Sticky-Balken für Attribute/abgeleitete Werte, balancierte Talentverteilung (INT-000095 / SF-000027)
 
 ---
 
@@ -1668,3 +1669,105 @@ Charakterstände und Änderungen an der Bibliothek.
   Klick-Handler einer Talentzeile wird beim Klick auf Zeile und Namens-Button
   zweimal ausgelöst (identischer Effekt), und der Drawer ≤ 1279 px hat keine
   Focus-Falle — „×" und Escape sind immer erreichbar.
+
+---
+
+## Chronik-Bogen im 3-Spalten-Layout: Identität im Kopffeld, Sticky-Balken, balancierte Talentverteilung (INT-000095 / SF-000027)
+
+Ziel-Ticket INT-000095 (SF-000027, Rework-Runde 1): Der Charakterbogen aus
+INT-000089 wird neu angeordnet, ohne Inhalte, Werte oder den Lesemodus zu
+ändern. Die Gesamtbreite wird in 3 Spalten geteilt: Spalten 1+2 tragen den
+Inhalt, die rechte Spalte bleibt das Info-/Detailfenster (≤ 1279 px weiterhin
+Drawer mit Scrim). Die Identitätsangaben (Schicksal, Rasse inkl. Größenklasse,
+Kultur, ggf. Abstammung) stehen im Kopffeld für Name und EXP; der bisherige
+separate Info-Zeilen-Block darunter entfällt. Stärken rücken neben das
+EXP-Feld in Spalte 2. Darunter überspannen zwei Balken die Spalten 1+2 —
+„Attribute" (10 Kacheln „Wert (+Mod)") und „Abgeleitete Werte" (LP, FK, SP,
+VTD, KW, GW, SS, INI, GES) —, die auf breiten Viewports beim Scrollen sticky
+am oberen Rand bleiben. Die Talente verteilen sich auf zwei Spalten
+(Fertigkeiten + „Weitere Talente" links, Kampffertigkeiten + Magieschulen +
+Zauber rechts); danach folgen Meisterschaften, Rassen-Vorteile/-Nachteile und
+zuletzt Ressourcen über die volle Breite. Stand: 23.12.2026. Dokumentiert ist
+das implementierte und QA-geprüfte Verhalten (PR #42, Rework-Review ohne
+Findings, gemergt 23.12.2026 14:40 UTC; automatisierte Tests grün seit
+23.12.2026 14:38 UTC; QA am 23.12.2026 auf QA-Commit
+`4578d5ebc721d29beece5410ad44f5025dea2291`: 11 von 12 Testfällen bestanden,
+1 FAILED-Befund — siehe „Prüfungen"). Baut auf INT-000087/88/89 auf und
+übernimmt deren Anzeigen unverändert. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: jede Bearbeitung des Charakters über den Bogen (Lesestand),
+Änderungen an gespeicherten Daten, Formeln oder der Spielbalance, Änderungen
+am XP-Panel und an der Chronik-Liste sowie eine Datenmigration.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| 3 Spalten | `.chronicle-layout` teilt die Breite: Spalten 1+2 Inhalt, rechts die 360-px-Info-/Detailspalte. ≤ 1279 px unverändert Drawer mit Scrim; z-Index-Kette ohne Konflikte (Sticky-Balken 900 nur ≥ 1280 px, Scrim 1100, Drawer 1200, Inline-Modals 1000). |
+| Identität im Kopf | Schicksal, Rasse (inkl. Größenklasse), Kultur und — falls im Charakter vorhanden — Abstammung stehen als Zeilen im XP-Kopffeld (neue optionale `XpPanel`-Props `name`/`identity` → keine Breaking Changes). Die Labels „Schicksal:", „Rasse:", „Kultur:" kommen je genau einmal im Bogen vor (kein Doppelblock); `styles.infoRow` ist vollständig entfernt. |
+| Stärken | Die Sektion „Stärken" steht in `.chronicle-head-side` (Spalte 2) neben dem EXP-Feld und oberhalb des Attributbalkens; Rendering inkl. Klick-Infofenster unverändert. |
+| Balken | `.chronicle-bars`: Attributbalken (10 klickbare Kacheln mit Vollname und „14 (+2)", Schema INT-000087) über dem Balken „Abgeleitete Werte" (klickbare Kacheln Kürzel + Wert). Beide überspannen die volle Breite der Spalten 1+2 und bleiben ≥ 1280 px sticky am oberen Viewport-Rand (opaker `--body-bg`-Hintergrund, in beiden Themes definiert; Dokument-Scroll ohne Overflow-Primärachse). Unter 1280 px bleiben die Balken im Seitenfluss (Bedienbarkeit vor Klebrigkeit, dieselben Kacheln). |
+| Balkenordnung | Die Kacheln des abgeleiteten Balkens folgen `sortiereAbgeleiteteWerte` (`@mcc/shared/chronicleSheet.ts`) der kanonischen Reihenfolge `PASSIVE_DERIVED_STATS` (LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES) statt der Speicherreihenfolge; unbekannte Altbestandsschlüssel bleiben wert-erhaltend am Ende. |
+| Talentverteilung | Spalte 1: „Fertigkeiten" (+ „Weitere Talente" bei Altbestand); Spalte 2: „Kampffertigkeiten", „Magieschulen", „Zauber". Zeilenformat unverändert (Name, Attributpaar Option A, Wert inkl. 0er-Zeilen; `baueTalentZeilen` unangetastet). Die Spalten enden nach QA-Beobachtung nahe beieinander, die Gesamtbogenhöhe ist deutlich kürzer als im Einspalten-Layout. |
+| Volle Breite darunter | „Meisterschaften", „Rassen-Vorteile" und „Rassen-Nachteile" laufen über die volle Breite der Spalten 1+2; „Ressourcen" ist die letzte Sektion des Bogens. |
+| Lesemodus/Infofenster | Reiner Lesemodus unverändert; XP-Panel unverändert („+ XP hinzufügen", „XP ausgeben", „XP-Verlauf"). Klick-Infofenster für Attribute, abgeleitete Werte, Talente, Zauber, Ressourcen, Stärken, Meisterschaften, Rassen-Vorteile/-Nachteile sowie die Identitätsangaben Schicksal und Rasse (QA-bestanden); die Klickbarkeit der Kultur-Zeile ist durch den FAILED-Befund (siehe „Fehlerverhalten" und „Prüfungen") nicht belegt. |
+| Responsive | ≥ 1280 px: 3 Spalten mit Sticky-Balken. 1024–1279 px: flex mit `flex-shrink`/`min-width: 0` bedienbar. ≤ 1023 px: Kopfbereich und Talentspalten stapeln sich, die Balkenkacheln brechen um. ≤ 700 px unverändert Navigationszeile (INT-000089). Mobile 375×800 geprüft: alle Sektionen erreichbar, nichts abgeschnitten. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Bogen-UI: `.chronicle-head` (XP-Feld mit `identity`-Prop, daneben `.chronicle-head-side` für Stärken), `.chronicle-bars` (Attributbalken über `normiereAttribute`, abgeleiteter Balken über `sortiereAbgeleiteteWerte`), `.chronicle-columns` (Talentverteilung), volle Breite für Meisterschaften/Rassen-Sektionen/Ressourcen. Identitätszeilen sind echte Buttons mit dem Zeilentext als accessible name (z. B. „Rasse: Mensch (Größenklasse 3)"), sofern der zugehörige Bibliothekseintrag einen Text liefert; sonst reine Textzeile. |
+| `frontend/src/components/chronicle/XpPanel.tsx` | Neue optionale Props `name` (Charaktername) und `identity` (ReactNode): rendert beides im Kopffeld; ohne die Props bleibt das Verhalten unverändert. |
+| `frontend/src/components/chronicle/ChronicleView.tsx` | Übergibt den bereits aus der Chronik-Liste bekannten Namen als `characterName` — kein zusätzlicher Request. |
+| `frontend/src/theme.css` | Layout-Klassen `.chronicle-head`/`-main`/`-side`, `.chronicle-bars`/`-tile*` (Sticky ≥ 1280 px mit opakem `--body-bg`; Attributkacheln zweizeilig, desktop 5 je Reihe), `.chronicle-columns`/`-col`; Media-Queries ≤ 1023 px (Stacking) sowie unverändert ≤ 1279 px (Drawer/Scrim) und ≤ 700 px (Navigation). |
+| `shared/src/chronicleSheet.ts` | Neu: `sortiereAbgeleiteteWerte(werte, kanonischeSchluessel)` — rein lesend, wert-erhaltend, stabile Ordnung nach kanonischer Liste, Restschlüssel wert-erhaltend hinten. |
+| `backend/src/chronicle/chronicle-sheet.test.ts` | Neuer automatisierter Test für `sortiereAbgeleiteteWerte` (verdrehte Speicherreihenfolge, Restschlüssel, Leerstand). |
+
+### Datenfluss
+
+1. **Öffnen:** `ChronicleView` reicht den Listennamen an `CharacterSheet` weiter; die übrigen Fetches (Charakterzustand plus sieben Bibliothekslisten inkl. derived-values) sind unverändert.
+2. **Kopfbereich:** `CharacterSheet` baut `identityRows` aus `state.schicksal`, `state.rasse` (Name + Größenklasse), `state.kultur` und — falls vorhanden — `state.abstammung` und rendert sie über die `XpPanel`-Prop `identity` im Kopffeld; die Stärken-Sektion steht daneben in `.chronicle-head-side`.
+3. **Balken:** `normiereAttribute` (INT-000089) liefert die 10 Attributkacheln; `sortiereAbgeleiteteWerte(derived, PASSIVE_DERIVED_STATS.map(s => s.key))` ordnet den abgeleiteten Balken kanonisch.
+4. **Talente:** `baueTalentZeilen` unverändert; die zwei `.chronicle-col`-Container verteilen Fertigkeiten (+ „Weitere Talente") und Kampffertigkeiten/Magieschulen/Zauber auf die Spalten.
+5. **Details:** Klickverhalten und Info-/Detailfenster folgen unverändert INT-000089; nur die Position der Auslöser ändert sich (Kopffeld, Balken, Talentspalten).
+6. **Kein Schreibpfad:** Die Layout-Umstellung berührt keinen Endpoint, kein Step-Delta und keinen gespeicherten Zustand.
+
+### Validierung
+
+- Keine neue Formular- oder Speichervalidierung; die toleranten Leseregeln der Vorgänger-Pakete (Attributnormierung whitelist-basiert, Option-A-Paare ohne Modifikator, 0er-Zeilen, try/catch um Config-JSON) gelten unverändert.
+- `sortiereAbgeleiteteWerte` filtert und sortiert rein lesend: bekannte Schlüssel in kanonischer Reihenfolge, Werte unverändert (0 bleibt sichtbar), unbekannte Schlüssel hinten.
+- Die Sticky-Bedingung ist rein CSS (Media Query ≥ 1280 px) und verändert das Verhalten auf schmalen Viewports nicht.
+- Identitätszeilen sind genau dann Buttons, wenn der Charakterstand die zugehörige Bibliotheks-Id liefert und der Eintrag (`raceMap`/`cultureMap`) eine Beschreibung hat; andernfalls erscheinen sie als reine Textzeile.
+
+### Fehlerverhalten
+
+- **Altbestand ohne Abstammungsdaten:** Ältere Bestände ohne `state.abstammung` erscheinen ohne Abstammungszeile; die Zeile wird nur bei vorhandenen Daten gerendert.
+- **Verdrehte Speicherzustände:** Die Balkenreihenfolge folgt der kanonischen Liste unabhängig von der Speicherreihenfolge; unbekannte Restschlüssel bleiben wert-erhaltend am Ende (automatisiert geprüft).
+- **Identitätszeile ohne Bibliothekstext bzw. ohne auffindbare Id:** Die Zeile ist nicht klickbar und bleibt Anzeige. *Offener QA-Befund (23.12.2026, FAILED `CHRON-95-INFOFENSTER-IDENTITAET-WERTE`): Auf dem geprüften Charakter „QA-Held-T02" blieb die Kultur-Zeile „QA-Kultur-Talentwahl" ohne Button-Role und öffnete kein Dialogfenster, während Schicksal- und Rasse-Zeile korrekt klicken. Der Befund steht zur Bewertung als möglicher Rework-Punkt gegen Abnahmekriterium 8 beim PO aus; die Klickbarkeit der Kultur-Zeile ist hier nicht als bestätigtes Verhalten dargestellt.*
+- **Fetch-Fehler:** unveränderte Meldung „Charakter konnte nicht geladen werden." (bestehender Pfad).
+- **Sticky-Konflikte:** Keine: Drawer (1200) liegt über Scrim (1100) und Sticky-Balken (900, nur ≥ 1280 px); die Inline-Modals (1000) bleiben über den Balken.
+
+### Persistenz
+
+- Rein lesend und darstellend: keine neuen Datenbankfelder, keine Migration, keine Änderung an `characters.state`, `character_steps.delta` oder Formeln; der Backend-Test bestätigt die Wert-Erhaltung der neuen Sortierlogik.
+- XP-Ausgaben laufen unverändert über `POST /api/characters/:id/xp/spend`; nach einer XP-Aktion lädt der Bogen neu.
+- Die neuen `XpPanel`-Props sind optional — bestehende Aufrufer verhalten sich unverändert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; gelesen werden weiterhin die bestehenden GET-Routen.
+- Der Bogen hat keine clientseitige Schreibfläche; Regeltexte werden weiterhin über ReactMarkdown ohne Roh-HTML gerendert.
+- Der Scrim fängt Klicks auf den Hintergrund bei offenem Drawer ab (QA-geprüft); „Schließen" und Escape sind jederzeit erreichbar.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/chronicle/chronicle-sheet.test.ts`: neuer INT-000095-Test — kanonische Balkenreihenfolge trotz verdrehter Speicherreihenfolge, wert-erhaltende Ordnung inkl. sichtbarer 0, Restschlüssel hinten, Leerstand.
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`, `npm run build --workspace=frontend` — grün (automatisierte Tests seit 23.12.2026 14:38 UTC; PR #42 gemergt 23.12.2026 14:40 UTC).
+- Manuelle QA am 23.12.2026 auf QA-Commit `4578d5ebc721d29beece5410ad44f5025dea2291` — 11 PASSED: Altbestand FIN/„Weitere Talente" unverändert, Balkenaufbau (genau 10 + 9 klickbare Kacheln über volle Spaltenbreite 1+2, Attributbalken oberhalb), Sticky-Verhalten ≥ 1280 px in beide Scrollrichtungen, Drawer ≤ 1279 px mit Scrim und Hintergrund-Sperre, Infofenster für Talente/Ressourcen/Stärken/Meisterschaften/Rassen-V/N, Identität im Kopffeld ohne Doppelblock plus Stärken in Spalte 2, reiner Lesemodus ohne Speichern/Bearbeiten, Reihenfolge Meisterschaften → Rassen-V/N → Ressourcen als letzte Sektion, Mobile 375×800 vollständig bedienbar, 2-Spalten-Talentverteilung inkl. 0er-Zeilen und nahezu gleicher Spaltenhöhen, XP-Sperre bei 0 XP unverändert.
+- FAILED: `CHRON-95-INFOFENSTER-IDENTITAET-WERTE` — die Kultur-Zeile auf „QA-Held-T02" war nicht klickbar (kein Button-Role, kein Dialog); Schicksal-, Rasse-, Attribut- und LP-Kachel-Infofenster bestanden. Der Befund ist als offener Punkt beim PO; siehe „Fehlerverhalten".
+- Abdeckungsgrenzen laut Testfällen: Kein QA-Charakter besitzt Abstammungs- oder Zauberdaten; die Anzeige beider Anteile ist mit Bestandsdaten nicht belegt (Implementierung vorhanden, Prüfung folgt mit entsprechenden Beständen).
+- Review INT-000095 (Rework-Runde 1): ohne Findings; der LOW-Finding der Vorreview (`styles.identityRow`: `font`-Kurzschlusssatz nach `fontSize`) ist behoben — Langform-Eigenschaften mit `fontSize` zuletzt, wie bei `styles.tag` (INT-000089).
