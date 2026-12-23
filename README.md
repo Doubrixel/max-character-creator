@@ -32,7 +32,15 @@
   10-attribute schema (INT-000087): the abbreviations MUT, KLU, INT, CHA, MYS,
   HIN, FIN, GEW, KON, KRA with the full names (HIN = Hingabe, FIN instead of FF),
   attribute value and modifier shown together everywhere („12 (+1)"), and
-  legacy FF data read as FIN with stored values preserved.
+  legacy FF data read as FIN with stored values preserved. It also covers the
+   talent attribute-pair display (INT-000088): every talent display in the
+   library and creation shows the talent's two attribute abbreviations in the
+   „GEW · KRA" format without modifiers, the binding attribute mapping of all
+   46 non-combat talents is enforced by a seed sync at server start (combat
+   skills unchanged), the library editor locks the attribute fields of
+   table-bound talents with a visible hint and logs every reset, and the
+   documented naming discrepancies (library „Motorik" vs table „Feinmotorik",
+   extra entry „Kampfmagie") are kept visible without silent remapping.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -55,7 +63,15 @@
    reloading bonuses stay the same. It also explains reading attribute value and
    modifier together („12 (+1)") and the unified attribute abbreviations in
    creation, chronicle and library (INT-000087): exactly ten attributes,
-   HIN = Hingabe, FIN instead of FF.
+   HIN = Hingabe, FIN instead of FF. It also explains the talent attribute-pair
+   display (INT-000088): reading the two attribute abbreviations of a talent
+   („GEW · KRA", without modifiers) in the library list and detail header, in
+   the creation step tables („5. Kindheit", „6. Ausbildung", „8. Hobbybedarf"),
+   on the ancestry/culture choice cards and in the „9. Meisterschaften" step;
+   the locked attribute fields in the library editor for table-bound talents
+   (hint „Verbindliche Zuordnung laut SF-000027"), the server-start reset of
+   manually changed pairs with a server log, and the kept-visible discrepancies
+   „Motorik" (FIN · GEW) and „Kampfmagie" (MUT · MYS).
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

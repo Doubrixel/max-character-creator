@@ -18,6 +18,7 @@ Inhalt:
 - Nicht mehrfach wählbare Stärken nur einmal pro Charakter (INT-000031 / SF-000014)
 - Bonus-Felder direkt hinter dem Kürzel anordnen (INT-000032 / SF-000014)
 - Attribute: Wert und Modifikator zusammen, einheitliche Kürzel (INT-000087 / SF-000027)
+- Attributpaare an jedem Talent sehen (INT-000088 / SF-000027)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -1035,6 +1036,13 @@ Gewandtheit wird vollständig „Gewandtheit" geschrieben und Kraft heißt „Kr
 (nicht „Körperkraft"). Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000088 (23.12.2026):** In der Bibliothek tragen alle 46
+Nicht-Kampftalente jetzt die verbindliche Zuordnung (z. B. Alchemie
+**„FIN · KLU"** statt „INT/FIN"); überall, wo ein Talent angezeigt wird,
+erscheinen seine beiden Attributkürzel im Format „GEW · KRA" ohne Modifikator
+(siehe Abschnitt „Attributpaare an jedem Talent sehen" unten). Für diese
+Talente sind die Bearbeiten-Dropdowns „Attribut 1"/„Attribut 2" gesperrt.
+
 ### Worum es geht
 
 Der Modifikator ergibt sich aus dem Attributwert: 12 → +1, 14 → +2, 11/10 → 0,
@@ -1106,3 +1114,99 @@ Lesen automatisch auf **FIN** abgebildet — ihre Werte bleiben erhalten.
   „Stärke"-Attribut) gibt es nicht — Stä/KK sind das Kürzel KRA.
 - Bereits fertig erstellte Charaktere werden nicht nachträglich umgeschrieben;
   die Normierung erfolgt beim Lesen.
+
+---
+
+## Attributpaare an jedem Talent sehen (INT-000088 / SF-000027)
+
+Anwenderhandbuch für Bibliothek und Charaktererstellung (Stand: 23.12.2026).
+Immer, wo ein Talent angezeigt wird, stehen jetzt auch die **beiden Attribute**
+dazu, die es modifiziert — als Kürzel im Format **„GEW · KRA"**, ohne
+Modifikatorwert. Alle 46 Nicht-Kampftalente tragen in der Bibliothek die
+verbindliche Zuordnung aus Ihrer Liste; die Kampffertigkeiten bleiben
+unverändert. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Jedes Talent hängt an genau zwei Attributen, z. B. Wahrnehmung an Intuition und
+Klugheit („INT · KLU"). Diese Zuordnung wird jetzt an jeder Anzeige mitgeliefert:
+in der Bibliothek, in den Punkteschritten der Erstellung, an den Auswahl-Karten
+von Abstammung und Kultur und im Meisterschaften-Schritt. Es stehen nur die
+Kürzel da — nie „(+1)" oder „(−2)" an der Talentzeile. Der Modifikator am
+Attribut selbst (z. B. „Mut 14 (+2)" in Schritt 7 oder im Charakterbogen) ist
+eine andere Anzeige und bleibt wie gehabt.
+
+### Voraussetzungen
+
+- Sie haben die App geöffnet und erreichen in der Seitenleiste
+  **„Bibliothek"** oder **„Creation"**.
+- Die Instanz läuft mit der aktuellen Version (Update vom 23.12.2026); nach
+  einem Update einmal die Seite neu laden.
+
+### Wo Sie die Attributpaare ablesen
+
+1. **Bibliothek → Fähigkeiten:** Jede Zeile listet Talentname und
+   Attributkürzel, z. B. Akrobatik **GEW · KRA** oder Alchemie **FIN · KLU**.
+   Über die Filterbuttons **„Fertigkeit"**, **„Kampffertigkeit"** und
+   **„Magieschule"** grenzen Sie die Liste ein. Ein Klick auf einen Eintrag
+   öffnet rechts den Detailbereich; seine Kopfzeile zeigt das Paar ebenfalls,
+   z. B. **„Fertigkeit · Max: 18 · INT · KLU"** für Wahrnehmung.
+2. **Erstellung, Schritte „5. Kindheit", „6. Ausbildung" und „8. Hobbybedarf":**
+   Die drei Talenttabellen (Fertigkeiten, Kampffertigkeiten, Magieschulen)
+   haben eine zusätzliche Spalte **„Attribute"** mit dem Paar je Zeile.
+3. **Erstellung, Schritt „3. Abstammung" und Schritt „4. Kultur":** Die
+   Auswahl-Karten und Einträge (auch die Entweder/Oder-Gruppen der Kultur)
+   zeigen das Paar neben dem Talentwert.
+4. **Erstellung, Schritt „9. Meisterschaften":** Die Talentzeilen und die
+   Magieschul-Header tragen das Paar.
+
+### Erwartete Rückmeldungen
+
+- Alle Nicht-Kampftalente zeigen exakt die vereinbarten Paare, z. B.
+  Wahrnehmung **INT · KLU**, Anführen **MUT · CHA**, Überleben **INT · KON**,
+  Stärkungsmagie **MYS · KRA**.
+- Die sieben Kampffertigkeiten sind unverändert: Handgemenge, Hiebwaffen,
+  Kettenwaffen, Klingenwaffen und Stangenwaffen **GEW · KRA**; Schusswaffen und
+  Wurfwaffen **FIN · GEW**.
+- An keiner Talentzeile und in keinem Talent-Detailkopf steht ein
+  Modifikatorwert wie „(+1)" — nur die Kürzel.
+- Zwei sichtbare Besonderheiten bleiben erhalten (bewusst nicht stillschweigend
+  angepasst): Der Bibliothekseintrag heißt **„Motorik"** mit **FIN · GEW**
+  (Ihre Liste führt „Feinmotorik"; in der Erstellung zeigt der Name
+  „Feinmotorik" das Paar FIN · GEW, ohne den Bibliothekseintrag zu ändern), und
+  die Magieschule **„Kampfmagie"** zeigt **MUT · MYS**.
+- Die Modifikatoranzeigen an den Attributen selbst (Schritt 7, Charakterbogen,
+  z. B. „Mut 14 (+2)") sind unverändert.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Im Bibliotheks-Editor sind „Attribut 1"/„Attribut 2" gesperrt | Erwartet: Für alle 46 Nicht-Kampftalente gilt die verbindliche Zuordnung; es erscheint der Hinweis „Verbindliche Zuordnung laut SF-000027 – die Attributfelder dieses Talents sind gesperrt." Nur freie Talente (z. B. Kampffertigkeiten) bleiben editierbar. |
+| Eine selbst geänderte Attributzuordnung ist nach Neustart weg | Die tabellengebundenen Paare werden beim Start der Instanz auf die verbindliche Tabelle zurückgesetzt; jede Rücksetzung wird im Serverprotokoll protokolliert. Der Serverbetreiber kann es dort nachlesen. |
+| „Feinmotorik" fehlt in der Bibliothek | Die Bibliothek führt diesen Eintrag unter dem Namen „Motorik" (FIN · GEW). Diese Namensdiskrepanz ist dokumentiert und wird nicht stillschweigend umbenannt; die Anzeigen in der Erstellung zeigen für „Feinmotorik" das korrekte Paar. |
+| Ein Talent zeigt ohne Attributpaar | Meist waren die Bibliotheksdaten gerade nicht geladen. Laden Sie die Seite neu; die Auswahl- und Punktevergabe funktioniert auch ohne Paar weiter. |
+| Sie vermissen den Modifikator neben dem Kürzel | Das ist die vereinbarte Anzeige (nur Kürzel). Den Modifikator sehen Sie am Attribut selbst, z. B. in Schritt 7. |
+
+### Speicherung
+
+- Die Paaranzeige ist reine Darstellung; es wird nichts Neues an Ihrem
+  Charakter gespeichert.
+- Die Zuordnung liegt in der Bibliothek und wird beim Start der Instanz mit der
+  verbindlichen Tabelle abgeglichen. Gespeicherte Charaktere und deren Werte
+  ändern sich dadurch nicht.
+- Die Punktevergabe („+"/„−"-Buttons, Punktzähler) funktioniert wie zuvor; eine
+  vergebene Zahl bleibt über das Vor- und Zurücknavigieren zwischen den
+  Schritten erhalten.
+
+### Grenzen
+
+- Die Kampffertigkeiten sind ausgenommen; ihre waffenspezifische Zuordnung
+  kommt später und bleibt bis dahin unverändert.
+- Der Chronik-Charakterbogen zeigt die Paare noch nicht (folgt mit Paket 3).
+- Für tabellengebundene Talente lässt sich die Zuordnung weder in der UI noch
+  dauerhaft über die Bibliothek ändern; sie ist an die verbindliche Tabelle
+  gebunden.
+- Die Namen „Motorik"/„Kampfmagie" und deren Paare bleiben bewusst unverändert,
+  bis die Diskrepanz geklärt ist.

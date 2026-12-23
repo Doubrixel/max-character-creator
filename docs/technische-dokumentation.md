@@ -20,6 +20,7 @@ Inhalt:
 - Charakterweite Sperre nicht mehrfach wählbare Stärken: nur einmal pro Charakter, in Folge-Schritten nicht mehr angeboten (INT-000031 / SF-000014)
 - Anordnung der Bonus-Eingabefelder im Passiv-Bonus-Editor (INT-000032 / SF-000014)
 - Attributschema: 10 Attribute, Wert + Modifikator, HIN = Hingabe (INT-000087 / SF-000027)
+- Talentanzeige mit Attributpaaren (Option A) und Korrektur der Bibliotheks-Zuordnung aller Nicht-Kampftalente (INT-000088 / SF-000027)
 
 ---
 
@@ -1248,6 +1249,15 @@ Nicht im Umfang: Änderungen an gespeicherten Charakterwerten oder
 Spielbalance-Daten (nur Anzeige, Beschriftung und interne Kürzel-Konstanten),
 eine Datenmigration und neue oder entfernte Attribute.
 
+**Stand INT-000088 (23.12.2026):** Mit Paket 2 wurden die Attributpaare aller 46
+Nicht-Kampftalente in der Bibliothek auf die verbindliche Zuordnungstabelle
+gesetzt (z. B. Alchemie jetzt „FIN · KLU"); die Talentanzeigen in Erstellung und
+Bibliothek zeigen die Paare im Format „GEW · KRA" ohne Modifikatorwerte. Die
+Kampffertigkeiten sind ausgenommen. Siehe Abschnitt „Talentanzeige mit
+Attributpaaren (Option A) und Bibliothekskorrektur der Nicht-Kampftalente
+(INT-000088 / SF-000027)" am Ende dieses Dokuments; das Beispiel „Alchemie
+INT/FIN" in der Tabelle unten zeigt den Stand vor INT-000088.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
@@ -1356,3 +1366,146 @@ eine Datenmigration und neue oder entfernte Attribute.
   Bearbeiten-Dropdowns, Regression der Attributvergabe; Negativprüfungen: kein
   „Hinterhalt", kein FF, kein Wert ohne Modifikator) — am 23.12.2026 auf
   QA-Commit `6881ec04` alle bestanden.
+
+---
+
+## Talentanzeige mit Attributpaaren (Option A) und Bibliothekskorrektur der Nicht-Kampftalente (INT-000088 / SF-000027)
+
+Ziel-Ticket INT-000088 (SF-000027, Paket 2 von 3, Rework): Immer wenn ein Talent
+angezeigt wird, sind auch die beiden Attribute sichtbar, die es modifiziert —
+als reine Kürzel im Format „GEW · KRA", ohne Modifikatorwerte (Nutzerentscheidung
+23.12.2026, Option A). Die Zuordnung aller 46 Nicht-Kampftalente in der
+Bibliothek entspricht exakt der verbindlichen Nutzerliste inklusive
+Reihenfolge. Kampffertigkeiten sind ausgenommen; ihre waffenspezifische
+Zuordnung kommt laut Anfragenden später und bleibt unverändert. Stand:
+23.12.2026. Dokumentiert ist ausschließlich das implementierte und QA-geprüfte
+Verhalten (PR #38, Rework-Review ohne Findings, gemergt 23.12.2026 08:37 UTC;
+automatisierte Tests grün seit 23.12.2026 08:33 UTC; QA-Testfälle
+TC-BIB-DETAIL-PAARE, TC-BIB-FERTIGKEITEN-PAARE, TC-BIB-KAMPF-UNVERAENDERT,
+TC-BIB-MAGIESCHULEN-PAARE, TC-ERST-SCH5-SCH8-PAARE, TC-KUERZEL-PAKET1-SCHEMA,
+TC-NEG-DISKREPANZ-UMMAPPING, TC-NEG-KEIN-MODIFIKATOR,
+TC-REG-PUNKTEVERGABE-SCH8 und TC-REG-SPEICHERSTAENDE-CHRONIK bestanden).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: die waffenspezifische Zuordnung der Kampffertigkeiten, die
+Paaranzeige im Chronik-Charakterbogen (Paket 3), eine Umbenennung von
+Bibliothekseinträgen und eine Datenmigration der Charakterstände.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Anzeigeform | Jede Talentanzeige trägt die beiden Attributkürzel des Talents im Format „GEW · KRA" — nur Kürzel, kein Modifikator (Option A). Modifikatoranzeigen an den Attributen selbst (Erstellung Schritt 7, Chronik-Bogen, z. B. „Mut 14 (+2)") stammen aus INT-000087 und bleiben unverändert. |
+| Bibliotheksdaten | Alle 46 Nicht-Kampftalente (27 Fertigkeiten inkl. „Feinmotorik", 19 Magieschulen) tragen exakt die verbindliche Zuordnung inklusive Reihenfolge (erster/zweiter Wert). Der Seed-Sync setzt sie bei jedem Serverstart durch. |
+| Kampffertigkeiten | Ausgenommen und unverändert: Handgemenge, Hiebwaffen, Kettenwaffen, Klingenwaffen, Stangenwaffen GEW/KRA; Schusswaffen, Wurfwaffen FIN/GEW. Der Sync greift durch den Kategorie-Guard „kampf" nicht ein. |
+| Anzeigeorte | Bibliothek (Liste und Detailkopf), Erstellung Schritte 5/6/8 (neue Spalte „Attribute" in den drei Tabellen), Abstammung (Chips und Spezialisierungs-Select), Kultur (Abschnitte und Entweder/Oder-Gruppen), Schritt „9. Meisterschaften" (Talentzeilen und Magieschul-Header). Der Chronik-Bogen ist Paket 3. |
+| Diskrepanzregel | Die Bibliothek listet „Motorik" (FIN · GEW) statt des Tabellennamens „Feinmotorik" und zusätzlich „Kampfmagie" (MUT · MYS), das nicht in der Tabelle steht. Beides wird nicht stillschweigend gemappt oder erfunden; Anzeigekomponenten zeigen das Tabellenpaar für den Namen „Feinmotorik", ohne Bibliotheksdaten zu verändern. |
+| Regression | Punktevergabe und Tabellenlogik sind unverändert; keine Rechenpfade lesen `attribut1`/`attribut2`; Speicherstände bleiben kompatibel. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/talentAttribute.ts` | `NICHT_KAMPF_TALENT_ATTRIBUTE`: die 46 verbindlichen Zuordnungen (Name → geordnetes Paar) als einzige Quelle in `@mcc/shared`, damit Backend-Seed und alle Frontend-Anzeigen aus derselben Tabelle auflösen statt sie pro Komponente aus der Bibliothek zu rekonstruieren. Dokumentiert die Diskrepanzregel im Code. |
+| `shared/src/attributes.ts` | `formatAttributePair(a1, a2)`: normiert Altbestände über `normalizeAttributeKey` (FF → FIN) und liefert nur die Kürzel, mit „ · " verbunden, ohne Modifikator. |
+| `backend/src/db/seed.ts` | `syncSkillAttributes` beim Serverstart: für exakt namensgleiche, nicht-kampffertige Einträge mit lesbarer Config wird das Paar auf die Tabelle gesetzt; gepatcht wird nur `{ ...cfg, attribut1, attribut2 }` (Kategorie, maxWert, Beschreibung bleiben erhalten). Configlose und nicht parsebare Configs werden übersprungen; jede Rücksetzung wird per Protokollzeile beobachtbar gemacht. |
+| `frontend/src/components/library/SkillsView.tsx` | Liste und Detailkopf zeigen das Paar (z. B. Kopfzeile „Fertigkeit · Max: 18 · INT · KLU"). Im Editor sind „Attribut 1"/„Attribut 2" für Einträge mit Tabellenbezug gesperrt (`tabelleGebunden` via `hasOwnProperty` auf `name.trim()`) mit dem Hinweis „Verbindliche Zuordnung laut SF-000027 – die Attributfelder dieses Talents sind gesperrt." |
+| `frontend/src/components/creation/KindheitStep.tsx`, `PointDistributionStep.tsx` | Schritte 5/6/8: neue Spalte „Attribute" in den drei Talenttabellen (Fertigkeiten, Kampffertigkeiten, Magieschulen) über `formatAttributePair` aus der Config. |
+| `frontend/src/components/creation/ZauberStep.tsx` | Schritt „9. Meisterschaften": Paar an den Talentzeilen und in den Magieschul-Headern. |
+| `frontend/src/components/creation/AbstammungStep.tsx` | Paar-Nachschlag für Herkunfts-Chips und Spezialisierungs-Select: zuerst Bibliothek, dann Tabellen-Fallback aus `NICHT_KAMPF_TALENT_ATTRIBUTE` — ohne Namens-Mapping auf das Bibliotheks-„Motorik". |
+| `frontend/src/components/creation/KulturSelectStep.tsx` | `formatEntry`/`formatGruppenEintrag` hängen in den Abschnitten Talente/Waffentalente/Magieschulen das Kürzel-Paar an (gated über `TALENT_FELDER`, Stärken bleiben ohne Paar). Bei Fetch-Fehlern entfällt nur die Paaranzeige. |
+| `backend/src/db/seed-attributes.test.ts` (+ `seed-attributes-test-child.ts`) | Automatisierte Prüfung (Kindprozess, isolierte SQLite-DB, in `backend/package.json` registriert); siehe „Prüfungen". |
+
+### Datenfluss
+
+1. **Serverstart:** `seedIfNeeded` ruft `syncSkillAttributes` auf. Für alle 45
+   in der Bibliothek vorhandenen Tabellentalente wird `attribut1`/`attribut2`
+   auf die Tabelle gesetzt, wenn sie abweichen; Kampffertigkeiten und die
+   Diskrepanzeinträge „Motorik"/„Kampfmagie" bleiben unangetastet. Jede
+   Rücksetzung erzeugt eine Protokollzeile.
+2. **Anzeige:** Die Komponenten lesen `config.attribut1`/`attribut2` (Bibliothek)
+   bzw. das Tabellenpaar (Fallback für Tabellennamen, die die Bibliothek nicht
+   führt) und rendern über `formatAttributePair` nur die Kürzel — in Listen,
+   Detailköpfen, Spalten, Chips und Headern.
+3. **Punktevergabe:** Unverändert. Die Reducer mappen Talentnamen per Slug;
+   `attribut1`/`attribut2` fließen in keine Berechnung. Die neue
+   Attribut-Spalte ist eine reine Anzeige.
+4. **Abschluss:** `POST /api/characters` speichert wie bisher; die Step-Deltas
+   enthalten die Roheingaben ohne Paar, der Endzustand die unveränderten Werte.
+
+### Validierung
+
+- Die Zuordnungstabelle ist die verbindliche Quelle; die Reihenfolge
+  (erster/zweiter Wert) ist verbindlich. Für keinen Eintrag wurden Zuordnungen
+  erfunden oder stillschweigend gemappt.
+- `formatAttributePair` normiert Altbestände (FF → FIN) und gibt unbekannte
+  Schlüssel unverändert weiter; es liefert nie Modifikatorwerte (Option A).
+- Der Editor-Sperrmechanismus entscheidet über den exakten Tabellennamen
+  (`hasOwnProperty` auf `name.trim()`); Kampffertigkeiten sind nicht
+  tabellengebunden und bleiben editierbar.
+- Der Seed-Sync greift nur bei lesbarer Config und exakt namensgleichen
+  Nicht-Kampf-Einträgen; der Guard `cfg.kategorie === 'kampf'` schützt die
+  Kampffertigkeiten zusätzlich.
+
+### Fehlerverhalten
+
+- **Fetch-Fehler der Bibliotheksdaten:** Die Paaranzeige entfällt in den
+  betroffenen Anzeigen (z. B. Kultur-Details), ohne dass die Auswahl oder die
+  Punktevergabe beeinträchtigt wird.
+- **Configlose oder defekte Bibliothekseinträge:** `syncSkillAttributes`
+  überspringt sie (`continue`), statt die Config zu überschreiben — Kategorie,
+  maxWert und Beschreibung gehen nicht verloren. Beide Pfade sind im Kind-Test
+  abgedeckt (Naturkunde config=NULL, Länderkunde kaputtes JSON → unverändert
+  nach erneutem Seed).
+- **Manuelle Attribut-Änderung an einem tabellengebundenen Talent:** Wird
+  sofort in Liste und Detail angezeigt, aber beim nächsten Serverstart auf die
+  Tabelle zurückgesetzt — mit sichtbarer Protokollzeile je Eintrag (beobachtbare
+  Rücksetzung, kein stiller Verlust). Das Frontend-Editorfeld ist dafür gesperrt;
+  der API-Pfad `PATCH /api/library/skills/:id` bleibt offene Grenze (siehe
+  Sicherheitsgrenzen).
+- **Diskrepanzeinträge:** „Motorik" (FIN · GEW) und „Kampfmagie" (MUT · MYS)
+  bleiben unverändert sichtbar; „Feinmotorik" wird nicht in der Bibliothek
+  erfunden. Die Namensdiskrepanz ist in den Testfällen
+  (TC-NEG-DISKREPANZ-UMMAPPING) und in den Codekommentaren dokumentiert.
+
+### Persistenz
+
+- Keine Migration und keine neuen Datenbankspalten: Der Sync schreibt nur
+  `attribut1`/`attribut2` im bestehenden `config`-JSON der Tabelle `skills`.
+- Gespeicherte Charakterstände werden nicht verändert; Step-Deltas und
+  `characters.state` bleiben kompatibel (Punktevergabe- und
+  Speicherstand-Regressionstfälle bestanden).
+- Die Zuordnungstabelle liegt im Code (`@mcc/shared`) und ist nicht über die
+  UI pflegbar; die tabellengebundenen Bibliothekszeilen werden beim Start
+  an sie angeglichen.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; der Sync läuft
+  serverseitig beim Start über die bestehenden Seedpfade.
+- Die Paaranzeige ist reine Darstellung ohne Eingabefläche; die Sperrung der
+  Attribut-Selects verhindert UI-seitig Konfigurationen, die der Sync ohnehin
+  zurücksetzen würde. Die API-seitige PATCH-Möglichkeit bleibt für
+  tabellengebundene Talente offen (Frontend-Sperre plus Start-Protokoll
+  entsprechen der abgestimmten Variante); die waffenspezifische
+  Kampffertigkeitszuordnung und Paket 3 bleiben wie beauftragt ausgenommen.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/db/seed-attributes.test.ts` (in `backend/package.json`
+  registriert, Kindprozessmuster wie `seed.test.ts`): Frischseed-Stichproben,
+  alle 45 Bibliothekstreffer inkl. Reihenfolge, Diskrepanz- und
+  Kampfeinträge, Sync über Bestands-DB mit Schutz configloser und kaputter
+  Configs sowie Erhalt von `beschreibung`/`maxWert`.
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün (automatisierte Tests seit
+  23.12.2026 08:33 UTC).
+- Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgte
+  über die zehn QA-Testfälle (PASSED, 23.12.2026, QA-Commit `7c14943a`):
+  Paaranzeige in der Bibliothek (Liste, Detailköpfe, alle 26 Tabellen-Fertigkeiten,
+  19 Magieschulen), unveränderte 7 Kampffertigkeiten, Attributspalte in
+  Schritten 5/8, Kürzelschema aus Paket 1 (HIN = Hingabe, FIN statt FF), keine
+  Modifikatorwerte, keine stillschweigende Ummapping, Punktevergabe-Regression
+  und Speicherstände.
