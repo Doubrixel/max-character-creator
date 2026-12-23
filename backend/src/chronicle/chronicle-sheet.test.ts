@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ATTRIBUTE_KEYS,
+  PASSIVE_DERIVED_STATS,
   baueTalentZeilen,
   normiereAttribute,
+  sortiereAbgeleiteteWerte,
   talentBeschreibung,
   talentTyp,
   type TalentBibliothekEintrag,
@@ -150,4 +152,33 @@ test('INT-000089: Talent-Regeltext kommt aus config.beschreibung, Spalte ist Fal
   // Leere oder nicht-textliche Konfigurationswerte zählen nicht als Text.
   assert.equal(talentBeschreibung({ beschreibung: '' }, 'Spaltentext'), 'Spaltentext');
   assert.equal(talentBeschreibung({ beschreibung: 42 }, null), '');
+});
+
+test('INT-000095: Balken „Abgeleitete Werte" in kanonischer Reihenfolge, Rest wert-erhaltend', () => {
+  // Speicherreihenfolge absichtlich verdreht; kanonische Reihenfolge gemäß
+  // PASSIVE_DERIVED_STATS (LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES).
+  const kanonisch = PASSIVE_DERIVED_STATS.map((s) => s.key);
+
+  const liste = sortiereAbgeleiteteWerte(
+    { GES: 7, LP: 25, INI: 18, KW: 12, VTD: 18, FK: -6, SS: 2, GW: 16, SP: 0 },
+    kanonisch,
+  );
+
+  assert.deepEqual(
+    liste.map(([key]) => key),
+    ['LP', 'FK', 'SP', 'VTD', 'KW', 'GW', 'SS', 'INI', 'GES'],
+    'Balkenreihenfolge folgt PASSIVE_DERIVED_STATS, nicht der Speicherreihenfolge',
+  );
+  assert.deepEqual(
+    liste.map(([, wert]) => wert),
+    [25, -6, 0, 18, 12, 16, 2, 18, 7],
+    'Werte bleiben wert-erhaltend, 0 bleibt sichtbar',
+  );
+
+  // Unbekannte Restschlüssel (Altbestände) hängen hinten an, statt
+  // stillschweigend verworfen zu werden.
+  const mitRest = sortiereAbgeleiteteWerte({ LP: 20, ALT_WERT: 5 }, kanonisch);
+  assert.deepEqual(mitRest, [['LP', 20], ['ALT_WERT', 5]]);
+
+  assert.deepEqual(sortiereAbgeleiteteWerte({}, kanonisch), []);
 });

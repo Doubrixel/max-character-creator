@@ -84,18 +84,151 @@ a {
    Sticky-Spalte neben dem Bogen; auf schmalen Viewports wird es als
    Overlay/Drawer am rechten Rand gelegt, damit nichts abgeschnitten
    wird und alles bedienbar bleibt.
+
+   INT-000095: Der Bogen selbst wird in 3 Spalten unterteilt — die
+   Spalten 1+2 tragen den Inhalt (Kopffeld, Sticky-Balken für Attribute
+   und abgeleitete Werte, zwei Talentspalten), die rechte Spalte bleibt
+   das Info-/Detailfenster.
    --------------------------------------------------------------- */
 .chronicle-layout {
   display: flex;
   gap: 20px;
   align-items: flex-start;
-  max-width: 1240px;
+  max-width: 1440px;
 }
 .chronicle-sheet {
   flex: 1;
   min-width: 0;
-  max-width: 720px;
 }
+
+/* INT-000095: Kopfbereich — Spalte 1 ist das Feld für Name und EXP mit den
+   integrierten Identitätsangaben, Spalte 2 daneben die Stärken. Flex statt
+   Grid, damit ohne Stärken das XP-Feld die volle Breite nutzt. */
+.chronicle-head {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.chronicle-head-main {
+  flex: 1 1 460px;
+  min-width: 0;
+}
+.chronicle-head-side {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+/* INT-000095: Balken für Attribute und abgeleitete Werte über den Spalten
+   1+2. Auf Desktop-Viewports (≥ 1280 px, 3-Spalten-Layout) bleiben beide
+   Balken beim vertikalen Scrollen sticky am oberen Bildschirmrand; der
+   opake Hintergrund verdeckt den darunter hindurchscrollenden Inhalt. Auf
+   schmalen Viewports bleiben sie im Seitenfluss stehen (Bedienbarkeit vor
+   Klebrigkeit — beide Varianten zeigen dieselben Kacheln). */
+.chronicle-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--body-bg);
+  padding: 4px 0 12px;
+}
+.chronicle-bar {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px 10px;
+}
+.chronicle-bar-tiles {
+  display: grid;
+  gap: 6px;
+}
+.chronicle-bar-tiles-attribute {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.chronicle-bar-tiles-derived {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+@media (min-width: 1280px) {
+  .chronicle-bars {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+  }
+  /* Fünf Kacheln je Reihe: auf dem Desktop enden alle 10 Attribute in
+     zwei gleichmäßig gefüllten Reihen statt in einer Restzeile. */
+  .chronicle-bar-tiles-attribute {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.chronicle-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+/* Attributkacheln zweizeilig (Name über Wert+Modifikator), damit auch
+   „Fingerfertigkeit 9 (-1)" ohne abgeschnittene Namen passt. */
+.chronicle-tile-attr {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.chronicle-tile-name {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.chronicle-tile-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* INT-000095: Zwei Talentspalten unter den Balken; die Abschnitte darunter
+   (Meisterschaften, Rassen-Vorteile/-Nachteile, Ressourcen) laufen über die
+   volle Breite der Spalten 1+2. */
+.chronicle-columns {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.chronicle-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* INT-000095: Auf schmalen Viewports stapeln sich Kopfbereich und
+   Talentspalten in einer Spalte, die Balkenkacheln brechen um. */
+@media (max-width: 1023px) {
+  .chronicle-head,
+  .chronicle-columns {
+    flex-direction: column;
+  }
+  .chronicle-head-main,
+  .chronicle-head-side,
+  .chronicle-col {
+    width: 100%;
+  }
+  .chronicle-bar-tiles-attribute {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  }
+  .chronicle-bar-tiles-derived {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+}
+
 .chronicle-detail {
   width: 360px;
   flex-shrink: 0;
