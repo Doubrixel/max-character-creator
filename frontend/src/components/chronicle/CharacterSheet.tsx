@@ -9,10 +9,15 @@ import {
   ATTRIBUTE_FULL_NAMES,
   ATTRIBUTE_ERKLAERUNGEN,
   RESSOURCEN_ERKLAERUNGEN,
+  PASSIVE_DERIVED_STATS,
   formatAttributeModifier,
-  formatAttributePair,
   normalizeAttributeKey,
+  baueTalentZeilen,
+  normiereAttribute,
+  talentBeschreibung,
   type AttributeKey,
+  type ChronikTalentZeile,
+  type TalentBibliothekEintrag,
 } from '@mcc/shared'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
@@ -38,27 +43,9 @@ const SKILL_NAMES: Record<string, string> = {
 
 // INT-000087: Attribut-Kürzel und Vollnamen kommen zentral aus @mcc/shared
 // (10-Attribute-Schema); Altkürzel wie FF werden beim Lesen auf FIN normiert.
-
-/**
- * INT-000089: Ein Talentzeile des Chronik-Bogens – Name, Attributpaar
- * (Option A aus Paket 2, z. B. „MYS · KLU") und der gespeicherte Wert.
- * Talente ohne gespeicherten Wert erscheinen mit Wert 0.
- */
-interface TalentZeile {
-  id: string
-  name: string
-  paar: string
-  value: number
-  description: string
-}
-
-interface LibrarySkill {
-  name: string
-  description: string
-  kategorie: string
-  attribut1: string
-  attribut2: string
-}
+// INT-000089 (Rework): Die Talentzeilen-Logik (Klassierung, 0-Auffüllung,
+// Altbestands-Fallback) und die Attributnormierung kommen ebenfalls aus
+// @mcc/shared (chronicleSheet.ts) und sind dort automatisiert geprüft.
 
 export default function CharacterSheet({ characterId, onDelete }: CharacterSheetProps) {
   const { reportApiError } = useAppContext()
@@ -70,7 +57,10 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
   const [deleteConfirm, setDeleteConfirm] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<DetailInfo | null>(null)
 
-  const [skillMap, setSkillMap] = useState<Record<string, LibrarySkill>>({})
+  const [skillMap, setSkillMap] = useState<Record<string, TalentBibliothekEintrag>>({})
+  // INT-000089 (Rework): Bibliothekstexte der abgeleiteten Werte (Beschreibung
+  // + Formel) für das Info-/Detailfenster; Schlüssel ist der Bibliotheksname.
+  const [derivedInfoMap, setDerivedInfoMap] = useState<Record<string, { name: string; description: string; formel: string }>>({})
   const [strengthMap, setStrengthMap] = useState<Record<string, { name: string; description: string }>>({})
   const [masteryMap, setMasteryMap] = useState<Record<string, { name: string; description: string; effekt: string }>>({})
   const [spellMap, setSpellMap] = useState<Record<string, { name: string; description: string; meta: string[] }>>({})
@@ -114,9 +104,15 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           if (!r.ok) throw new Error(`HTTP ${r.status}`)
           return r.json()
         }),
+      fetch(`${API_BASE}/api/library/derived-values`)
+        .then(async r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`)
+          return r.json()
+        }),
     ])
-      .then(([charData, strengthsData, skillsData, masteriesData, spellsData, racesData, culturesData]: [
+      .then(([charData, strengthsData, skillsData, masteriesData, spellsData, racesData, culturesData, derivedData]: [
         { state: Record<string, unknown> },
+        { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
@@ -144,12 +140,20 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
         // INT-000089: Die Talentzeilen des Chronik-Bogens kommen aus der
         // Bibliothek (Name, Beschreibung, Kategorie, Attributpaar). Die
         // Attributpaare stammen aus derselben Quelle wie in der Erstellung.
-        const skMap: Record<string, LibrarySkill> = {}
+        // INT-000089 (Rework, Finding 4): Auch ein unlesbares config-Feld darf
+        // den gesamten Bogen nicht ausfallen lassen — wie bei Stärken und in
+        // der Bibliotheksmaske wird der Fehler abgefangen.
+        const skMap: Record<string, TalentBibliothekEintrag> = {}
         for (const s of skillsData) {
-          const cfg = s.config ? JSON.parse(s.config) : {}
+          let cfg: Record<string, unknown> = {}
+          try { cfg = s.config ? JSON.parse(s.config) : {} } catch { cfg = {} }
           skMap[s.id] = {
             name: s.name,
-            description: s.description || '',
+            // Review-Finding 3: Die Bibliotheksmaske pflegt Regeltexte im
+            // Konfigurationsfeld `beschreibung` (Spalte `description` bleibt
+            // NULL); erst diese Quelle macht über "+ Neu" gepflegte Talente
+            // im Bogen anklickbar. Die Spalte dient als Fallback.
+            beschreibung: talentBeschreibung(cfg, s.description),
             kategorie: typeof cfg.kategorie === 'string' ? cfg.kategorie : '',
             attribut1: typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
             attribut2: typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
@@ -192,6 +196,21 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
         for (const c of culturesData) cMap[c.id] = { name: c.name, description: c.description || '' }
         setCultureMap(cMap)
 
+        // INT-000089 (Rework, Finding 7): Regeltexte der abgeleiteten Werte
+        // (Bibliothek „derived-values" mit Beschreibung und Formel), damit
+        // auch die Kacheln „Abgeleitete Werte" das Infofenster öffnen.
+        const dvMap: Record<string, { name: string; description: string; formel: string }> = {}
+        for (const d of derivedData) {
+          let cfg: Record<string, unknown> = {}
+          try { cfg = d.config ? JSON.parse(d.config) : {} } catch { cfg = {} }
+          dvMap[d.name] = {
+            name: d.name,
+            description: d.description || '',
+            formel: typeof cfg.formel === 'string' ? cfg.formel : '',
+          }
+        }
+        setDerivedInfoMap(dvMap)
+
         setLoading(false)
       })
       .catch(() => {
@@ -231,10 +250,11 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
   const attribute = (state.attribute ?? {}) as Record<string, number | string>
   // INT-000087: Altkürzel von Altbeständen (z. B. FF für Fingerfertigkeit)
   // beim Lesen auf das kanonische 10-Attribute-Schema normieren.
-  const normalizedAttribute: Record<string, number | string> = {}
-  for (const [key, val] of Object.entries(attribute)) {
-    normalizedAttribute[normalizeAttributeKey(key)] = val
-  }
+  // INT-000089 (Rework, Finding 5): Der Bogen iteriert über die feste
+  // Anzeigereihenfolge ATTRIBUTE_KEYS statt über die Speicherreihenfolge —
+  // jedes Gespeicherte erscheint in derselben Struktur und Reihenfolge,
+  // unbekannte Restschlüssel bleiben wert-erhaltend am Ende.
+  const attributListe = normiereAttribute(attribute)
   const derived = (state.derived ?? {}) as Record<string, number>
   const staerken = (state.staerken ?? []) as string[]
   const resources = (state.ressourcen ?? {}) as Record<string, number>
@@ -343,40 +363,19 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
   // INT-000089: Talentzeilen im einheitlichen Bogenlayout. Grundlage ist
   // die Bibliothek: Jede Fertigkeit, jedes Kampftalent und jede Magieschule
   // erscheint mit Name, Attributpaar und Wert – auch mit Wert 0. Talente
-  // aus Altbständen, die es in der Bibliothek nicht mehr gibt, bleiben als
+  // aus Altbeständen, die es in der Bibliothek nicht mehr gibt, bleiben als
   // eigene Zeilen erhalten und werden nie stillschweigend verworfen.
+  // INT-000089 (Rework, Finding 8): Die reine Logik dafür liegt in
+  // @mcc/shared (chronicleSheet.ts) und ist dort automatisiert geprüft.
   // ---------------------------------------------------------------
-  const fertigkeiten: TalentZeile[] = []
-  const kampffertigkeiten: TalentZeile[] = []
-  const magieschulen: TalentZeile[] = []
-  const libraryIds = new Set<string>()
-  for (const [id, s] of Object.entries(skillMap)) {
-    libraryIds.add(id)
-    const zeile: TalentZeile = {
-      id,
-      name: s.name,
-      paar: formatAttributePair(s.attribut1, s.attribut2),
-      value: skills[id] ?? 0,
-      description: s.description,
-    }
-    if (s.kategorie === 'kampf') kampffertigkeiten.push(zeile)
-    else if (s.kategorie === 'magie') magieschulen.push(zeile)
-    else fertigkeiten.push(zeile)
-  }
-  // Altbestand: gespeicherte Talente ohne Bibliothekseintrag.
-  const weitereTalente: TalentZeile[] = Object.entries(skills)
-    .filter(([id]) => !libraryIds.has(id))
-    .map(([id, value]) => ({
-      id,
-      name: SKILL_NAMES[id] ?? id,
-      paar: '',
-      value,
-      description: '',
-    }))
+  const { fertigkeiten, kampffertigkeiten, magieschulen, weitereTalente } =
+    baueTalentZeilen(skillMap, skills, SKILL_NAMES)
 
-  const openTalentDetail = (t: TalentZeile) => {
-    if (!t.description) return
-    setSelectedDetail({ type: 'Fertigkeit', name: t.name, description: t.description })
+  const openTalentDetail = (t: ChronikTalentZeile) => {
+    if (!t.beschreibung) return
+    // Review-Finding 6: Der Fenstertyp folgt der Kategorie der Zeile
+    // („Fertigkeit", „Kampffertigkeit", „Magieschule", „Talent").
+    setSelectedDetail({ type: t.typ, name: t.name, description: t.beschreibung })
   }
 
   const openAttributeDetail = (key: string, val: number | string) => {
@@ -410,6 +409,24 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
     })
   }
 
+  const openDerivedDetail = (key: string, val: number) => {
+    // INT-000089 (Rework, Finding 7): Auch die Kacheln „Abgeleitete Werte"
+    // öffnen das Info-/Detailfenster mit dem vorhandenen Regeltext und der
+    // Formel aus der Bibliothek (Kürzel → Bibliotheksname über die zentrale
+    // PASSIVE_DERIVED_STATS-Zuordnung).
+    const label = PASSIVE_DERIVED_STATS.find(s => s.key === key)?.label ?? key
+    const info = derivedInfoMap[label]
+    const teile: string[] = []
+    if (info?.description) teile.push(info.description)
+    if (info?.formel) teile.push(`Formel: **${info.formel}**`)
+    teile.push(`Aktueller Wert: **${val}**`)
+    setSelectedDetail({
+      type: 'Abgeleiteter Wert',
+      name: info?.name ?? key,
+      description: teile.join('\n\n'),
+    })
+  }
+
   const openRassenDetail = (raw: string, typ: 'Rassen-Vorteil' | 'Rassen-Nachteil') => {
     const id = resolveStaerkeId(raw)
     const info = id ? strengthMap[id] : undefined
@@ -420,7 +437,7 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
     return false
   }
 
-  const renderTalentTable = (title: string, rows: TalentZeile[]) => (
+  const renderTalentTable = (title: string, rows: ChronikTalentZeile[]) => (
     <Section title={title}>
       <table style={styles.table}>
         <thead>
@@ -434,16 +451,16 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           {rows.map((t) => (
             <tr
               key={t.id}
-              style={{ ...styles.tr, ...(t.description ? styles.clickable : {}) }}
+              style={{ ...styles.tr, ...(t.beschreibung ? styles.clickable : {}) }}
               onClick={() => openTalentDetail(t)}
             >
               <td style={styles.td}>
-                {t.description
+                {t.beschreibung
                   ? <button type="button" style={styles.talentNameBtn} onClick={() => openTalentDetail(t)}>{t.name}</button>
                   : <span>{t.name}</span>}
               </td>
               <td style={{ ...styles.td, ...styles.attributeCell }}>{t.paar || '—'}</td>
-              <td style={{ ...styles.td, ...styles.valueCell }}>{t.value}</td>
+              <td style={{ ...styles.td, ...styles.valueCell }}>{t.wert}</td>
             </tr>
           ))}
         </tbody>
@@ -545,34 +562,34 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
           </div>
         )}
 
-        {Object.keys(normalizedAttribute).length > 0 && (
+        {attributListe.length > 0 && (
           <Section title="Attribute">
             <div style={styles.attrGrid}>
               {/* INT-000087: Wert und Modifikator stehen appweit im
                   einheitlichen Format „12 (+1)" gemeinsam sichtbar.
                   INT-000089: Jedes Attribut ist anklickbar und öffnet das
                   Info-/Detailfenster mit Erklärung und aktuellem Wert. */}
-              {Object.entries(normalizedAttribute).map(([key, val]: [string, unknown]) => {
+              {attributListe.map(({ key, value }: { key: string; value: number | string }) => {
                 // Review INT-000087: Altbestände können Attributwerte auch als
                 // String speichern. Für die Anzeige werden ganzzahlige Strings
                 // in Zahlen überführt, damit Wert und Modifikator weiterhin im
                 // einheitlichen Format „12 (+1)" gemeinsam erscheinen; andere
                 // nicht-numerische Werte werden wert-erhaltend angezeigt.
-                const numeric = typeof val === 'number'
-                  ? val
-                  : typeof val === 'string' && /^-?\d+$/.test(val.trim())
-                    ? parseInt(val.trim(), 10)
+                const numeric = typeof value === 'number'
+                  ? value
+                  : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+                    ? parseInt(value.trim(), 10)
                     : null
                 const fullName = ATTRIBUTE_FULL_NAMES[normalizeAttributeKey(key) as AttributeKey] ?? key
                 const display = numeric !== null
                   ? `${numeric} (${formatAttributeModifier(attributeModifier(numeric))})`
-                  : String(val)
+                  : String(value)
                 return (
                   <button
                     key={key}
                     type="button"
                     style={styles.attrItem}
-                    onClick={() => openAttributeDetail(key, val as number | string)}
+                    onClick={() => openAttributeDetail(key, value)}
                   >
                     <span style={styles.attrName}>{fullName}</span>
                     <span style={styles.attrValue}>{display}</span>
@@ -586,11 +603,19 @@ export default function CharacterSheet({ characterId, onDelete }: CharacterSheet
         {Object.keys(derived).length > 0 && (
           <Section title="Abgeleitete Werte">
             <div style={styles.attrGrid}>
+              {/* INT-000089 (Rework, Finding 7): Die Kacheln sind echte
+                  Buttons und öffnen das Info-/Detailfenster mit Regeltext
+                  und Formel aus der Bibliothek – wie die Attribute. */}
               {Object.entries(derived).map(([key, val]) => (
-                <div key={key} style={styles.attrItem}>
+                <button
+                  key={key}
+                  type="button"
+                  style={styles.attrItem}
+                  onClick={() => openDerivedDetail(key, val)}
+                >
                   <span style={styles.attrName}>{key}</span>
                   <span style={styles.attrValue}>{val}</span>
-                </div>
+                </button>
               ))}
             </div>
           </Section>
@@ -942,8 +967,12 @@ const styles: Record<string, React.CSSProperties> = {
   tagList: { display: 'flex', flexWrap: 'wrap', gap: 8 },
   tag: {
     background: 'var(--bg-tertiary)', border: '1px solid var(--border)',
-    borderRadius: 6, padding: '4px 10px', fontSize: 13, color: 'var(--text-primary)',
-    font: 'inherit', cursor: 'default',
+    borderRadius: 6, padding: '4px 10px', color: 'var(--text-primary)',
+    // Review-Finding 8: kein `font`-Kurzschlusssatz nach `fontSize` – der
+    // Shorthand würde die 13px der Chips zurücksetzen. Die Button-Neutrali-
+    // sierung erfolgt einzeln, fontSize zuletzt.
+    fontFamily: 'inherit', fontWeight: 'inherit', fontStyle: 'inherit',
+    fontSize: 13, cursor: 'default',
   },
   modalOverlay: {
     position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
