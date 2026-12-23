@@ -19,6 +19,7 @@ Inhalt:
 - Charakterweite, über alle Creation-Schritte kumulierte Auswahl-Obergrenze für mehrfach wählbare Stärken (INT-000030 / SF-000014)
 - Charakterweite Sperre nicht mehrfach wählbare Stärken: nur einmal pro Charakter, in Folge-Schritten nicht mehr angeboten (INT-000031 / SF-000014)
 - Anordnung der Bonus-Eingabefelder im Passiv-Bonus-Editor (INT-000032 / SF-000014)
+- Attributschema: 10 Attribute, Wert + Modifikator, HIN = Hingabe (INT-000087 / SF-000027)
 
 ---
 
@@ -313,7 +314,7 @@ passenden Einträge bereithält.
 
 Ziel-Ticket INT-000019 (SF-000011): Charaktere erhalten den abgeleiteten Wert
 „Geschwindigkeit" (GES) mit der verbindlichen Formel **GES = GK + GE** —
-Größenklasse plus Modifikator des Attributs Gewandheit (GEW). Er wird in der
+Größenklasse plus Modifikator des Attributs Gewandtheit (GEW). Er wird in der
 Charaktererstellung (Schritt „7. Attribute"), in der Chronik (Charakterbogen) und
 in der Bibliothek (Tab „Abgeleitete Werte") angezeigt.
 Stand: 27.11.2026. Dokumentiert ist ausschließlich das implementierte und
@@ -413,12 +414,18 @@ Nicht im Umfang: neue Attribute oder abgeleitete Werte, Änderungen an bestehend
 Formeln, passive Boni per Dateiimport und eine nachträgliche Änderung bereits
 fertig erstellter Charaktere.
 
+**Stand INT-000087 (23.12.2026):** Mit dem zentralen 10-Attribute-Schema heißt das
+Kürzel der Fingerfertigkeit jetzt **FIN** (nicht mehr FF) und die Reihenfolge der
+Attributkürzel ist MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA. Die unten
+genannte Liste zeigt den Stand vor INT-000087; die Kürzel→Wert-Zuordnung und die
+Bonuslogik sind unverändert.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
 |---|---|
 | Bibliothek | Im Erstellungs-/Bearbeitungsformular von Meisterschaften und Stärken/Vorteilen (Kategorie „Stärke" und „Rassenvorteil/-nachteil" mit Unterkategorie „Vorteil") aktiviert die Checkbox „Passiver Bonus" die Werte-Ansicht „Passive Boni". |
-| Werte-Ansicht | Zehn Attribute (MUT, KLU, INT, CHA, HIN, MYS, FF, GEW, KON, KRA) und zehn abgeleitete Werte (Lebenspunkte/LP, Focus/FK, Spirit/SP, Verteidigung/VTD, Körperlicher Widerstand/KW, Geistiger Widerstand/GW, Schadensschwelle/SS, Initiative/INI, GK, Geschwindigkeit/GES), je mit einem Eingabefeld. Die Felder sind ausschließlich mit den Kürzeln beschriftet (INT-000021, siehe unten). |
+| Werte-Ansicht | Zehn Attribute (MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA) und zehn abgeleitete Werte (Lebenspunkte/LP, Focus/FK, Spirit/SP, Verteidigung/VTD, Körperlicher Widerstand/KW, Geistiger Widerstand/GW, Schadensschwelle/SS, Initiative/INI, GK, Geschwindigkeit/GES), je mit einem Eingabefeld. Die Felder sind ausschließlich mit den Kürzeln beschriftet (INT-000021, siehe unten). |
 | Eingabe | Nur ganze Zahlen (auch negative); ein leeres Feld oder 0 bedeutet keinen Bonus. |
 | Erstellung | Bei Wahl der Stärke/des Vorteils, des Rassenvorteils oder der Meisterschaft werden die gespeicherten Boni einmalig auf den fertigen Charakter angewendet. |
 | Chronik | Beim XP-Erlernen einer Stärke werden deren passive Boni auf den gespeicherten Zustand angewendet. |
@@ -509,11 +516,16 @@ zwischen den Paaren). Die zugänglichen Namen bleiben die Kürzel; jedes Paar is
 zusätzlich eine eigene benannte Gruppe. Siehe Abschnitt „Anordnung der
 Bonus-Eingabefelder im Passiv-Bonus-Editor (INT-000032)" am Ende dieses Dokuments.
 
+**Stand INT-000087 (23.12.2026):** Das Attributkürzel der Fingerfertigkeit heißt
+jetzt **FIN** (nicht FF) und die Reihenfolge der Attributkürzel ist
+MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA. Die Feldbeschriftung bleibt
+ausschließlich Kürzel; Eingabe, Speicherung und Anrechnung der Boni sind unverändert.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
 |---|---|
-| Bonus-Ansicht | Die 20 Eingabefelder der Gruppe „Passive Boni" tragen als sichtbare Beschriftung und als zugänglichen Namen ausschließlich das Kürzel: MUT, KLU, INT, CHA, HIN, MYS, FF, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES. |
+| Bonus-Ansicht | Die 20 Eingabefelder der Gruppe „Passive Boni" tragen als sichtbare Beschriftung und als zugänglichen Namen ausschließlich das Kürzel: MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES. |
 | Geltung | Meisterschaften sowie reguläre und rassenspezifische Vorteile/Stärken, jeweils im Erstellungs- und Bearbeitungsformular der Bibliothek (dieselbe geteilte Komponente). |
 | Zuordnung | Jedes Kürzel steht bei demselben Wert wie zuvor; `key` bleibt zugleich der Schlüssel im `config`-JSON. |
 
@@ -1149,13 +1161,18 @@ Creation-, Chronik- oder Mehrfachauswahl-Logik (INT-000023 bis INT-000031).
 Die exakte CSS-Ausprägung der „großen Lücke" ist Gestaltungsentscheidung und
 nicht verbindliche Abnahmegröße.
 
+**Stand INT-000087 (23.12.2026):** Das Attributkürzel der Fingerfertigkeit heißt
+jetzt **FIN** (nicht FF) und die Reihenfolge der Attributkürzel ist
+MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA. Die Paar-Liste unten zeigt den
+Stand vor INT-000087; Struktur, Anordnung und Speicherung der Paare sind unverändert.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
 |---|---|
 | Stärken/Vorteile | Bibliothek → Stärken, Erstellen und Bearbeiten: Im Abschnitt „Passive Boni" steht jedes Textfeld direkt hinter dem Label seines Kürzels. |
 | Meisterschaften | Bibliothek → Meisterschaften nutzt dieselbe Komponente und zeigt dieselbe Anordnung. |
-| Paare | Alle 20 Kürzel-Feld-Paare sind konsistent aufgebaut: MUT, KLU, INT, CHA, HIN, MYS, FF, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES — in dieser Lesereihenfolge. |
+| Paare | Alle 20 Kürzel-Feld-Paare sind konsistent aufgebaut: MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES — in dieser Lesereihenfolge. |
 | Struktur | Innerhalb der Gruppe „Passive Boni" ist jedes Paar eine eigene benannte Gruppe (zugänglicher Name = Kürzel) mit genau einem Textfeld (zugänglicher Name = Kürzel). |
 | Unverändert | Zugängliche Namen der Felder, Kürzel→Wert-Zuordnung, Konfiguration „mehrfach wählbar"/„maximale Auswahl-Obergrenze", Speichern/Laden der Boni und Bonusauswertung in Creation/Chronik. |
 
@@ -1207,3 +1224,135 @@ nicht verbindliche Abnahmegröße.
 - Das Frontend besitzt keine Unit-Test-Infrastruktur. Die UI-Abnahme erfolgt über die a11y-basierten Testfälle MCC-032-01 bis -08 (Strukturvertrag im Accessibility Tree beim Erstellen und Bearbeiten von Stärken, gleiche Struktur im Meisterschafts-Formular, unveränderte Werte-Zuordnung, Checkbox-Sichtbarkeit, unveränderte Obergrenzen-Validierung und „mehrfach wählbar"-Konfiguration) — am 29.11.2026 auf QA-Commit `c1929c43` alle bestanden.
 - Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend` und `npm run build --workspace=frontend` — grün (automatisierte Tests seit 29.11.2026 06:27 UTC; PR #33 ohne Review-Findings gemergt 29.11.2026 06:29 UTC).
 - Der Arbeitsauftrag verlangt, dass die früheren Fälle MCC-001 bis -010, MCC-027-01 bis -11, MCC-028-01 bis -08, MCC-029-01 bis -10, MCC-030-01 bis -05 und MCC-031-01 bis -06 grün bleiben; Review und QA dieses Tickets meldeten keine Regression.
+
+---
+
+## Attributschema: 10 Attribute, Wert + Modifikator, HIN = Hingabe (INT-000087 / SF-000027)
+
+Ziel-Ticket INT-000087 (SF-000027, Paket 1 von 3): Das System nutzt appweit genau
+zehn Attribute mit einheitlichen Kürzeln und Vollnamen; überall, wo in
+Charaktererstellung oder Chronik ein Attributwert **oder** ein Attributmodifikator
+angezeigt wird, sind beide gleichzeitig sichtbar (Format „12 (+1)"). HIN steht
+überall für „Hingabe", niemals für „Hinterhalt"; das Altkürzel FF
+(Fingerfertigkeit) ist appweit durch FIN ersetzt und wird beim Lesen von
+Altbeständen wert-erhaltend normiert. Stand: 23.12.2026. Dokumentiert ist
+ausschließlich das implementierte und QA-geprüfte Verhalten (PR #36, gemergt
+23.12.2026 07:37 UTC; automatisierte Tests grün seit 23.12.2026 07:31 UTC;
+manuelle QA TC-01 bis TC-10 bestanden). Die Folgepakete 2
+(Talentattribut-Anzeige/Bibliothekskorrektur) und 3 (Chronik-Charakterbogen)
+bauen auf diesem Schema auf. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: Änderungen an gespeicherten Charakterwerten oder
+Spielbalance-Daten (nur Anzeige, Beschriftung und interne Kürzel-Konstanten),
+eine Datenmigration und neue oder entfernte Attribute.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Attributschema | Genau 10 Attribute; Kürzel = die ersten 3 Buchstaben in Caps (Nutzerentscheidung 23.12.2026): MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA. Vollnamen: Mut, Klugheit, Intuition, Charisma, Mystik, Hingabe, Fingerfertigkeit, Gewandtheit, Konstitution, Kraft. Informelle Schreibweisen werden abgebildet: Bew = GEW, Stä/KK = KRA, FF = FIN, Klu = KLU, Kon = KON. |
+| Wert + Modifikator | In der Erstellung (Schritt „7. Attribute") und im Chronik-Charakterbogen stehen Wert und Modifikator gemeinsam im Format „wert (mod)", z. B. „12 (+1)". Modifikator = `Math.floor((Wert − 10) / 2)`, positiv mit „+", negativ mit „-" (z. B. Kraft 7 (-2)). Unzugewiesene Attribute zeigen „—" ohne Wert und ohne Modifikator. |
+| Beschriftung HIN | HIN ist überall „Hingabe"; der Begriff „Hinterhalt" erscheint in UI-Texten und Datenbeschriftungen nicht mehr. GEW heißt „Gewandtheit", KRA „Kraft". |
+| Bibliothek | Die Attributangaben der Fertigkeiten und Magieschulen sowie die Bearbeiten-Dropdowns „Attribut 1"/„Attribut 2" zeigen ausschließlich Kürzel des 10er-Schemas (Option „Keines" plus die zehn Kürzel mit Vollnamen); die Attributpaare der Einträge bleiben inhaltlich unverändert (z. B. Alchemie „INT/FIN"). |
+| Bestandskompatibilität | Altbestände mit FF werden beim Lesen wert-erhaltend auf FIN normiert; unbekannte Schlüssel und nicht-numerische Einträge bleiben erhalten — auch über die Rückschreibung bei `POST /xp/spend`. |
+| Datenkeys | Ein interner Statblock-Schlüssel bleibt `attr_FF` mit Beschriftung „FIN" — dokumentierter, in der UI nicht sichtbarer Kompromiss (keine Datenänderung). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/attributes.ts` | Source of Truth: `ATTRIBUTE_KEYS`, `ATTRIBUTE_FULL_NAMES`, `normalizeAttributeKey` (Legacy-Mapping FF→FIN; unbekannte Schlüssel werden unverändert zurückgegeben), `attributeModifier`, `formatAttributeModifier`. |
+| `frontend/src/components/creation/AttributeStep.tsx` | Schritt „7. Attribute": 10 Attributkarten mit Kürzel und Vollname aus `@mcc/shared`; zugeordnete Karten zeigen Wert und Modifikator gemeinsam. |
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Charakterbogen rendert jedes der 10 Attribute als „wert (mod)"; Kürzel/Vollnamen zentral, Lesen über `normalizeAttributeKey`. |
+| `frontend/src/components/library/SkillsView.tsx` | Fähigkeiten-Ansicht: Attributangaben der Einträge und die Dropdown-Optionen aus dem zentralen Schema („Keines" plus `KÜRZEL (Vollname)`). |
+| `shared/src/passiveBonus.ts` | `PASSIVE_ATTRIBUTE_STATS` mit FIN statt FF (Reihenfolge wie `ATTRIBUTE_KEYS`). |
+| `shared/src/formula.ts` | Attribut-Alias bildet gespeicherte FF-Formeln auf FIN ab. |
+| `shared/src/reducers.ts` | `attributeReducer`/`recalculateStats` normieren Attribute und slotAssignments beim Lesen; ein FF-Delta wirkt auf FIN. |
+| `backend/src/routes/characters.ts` | `normalizeStateAttributeKeys` bei `GET /state` und `POST /xp/spend` — dreistufig, wert-erhaltend (siehe Persistenz). |
+| `backend/src/db/seed.ts` | Seed setzt die Attributpaare (`a1`/`a2`) der Fertigkeiten und Magieschulen auf FIN. |
+| `backend/src/bonus/passive-bonus.test.ts`, `passive-bonus-test-child.ts` | Automatisierte Prüfung der FF→FIN-Normierung (siehe „Prüfungen"). |
+
+### Datenfluss
+
+1. Alle Beschriftungsquellen (Attributkarten, Charakterbogen, Bibliotheks-Optionen)
+   lesen Kürzel und Vollnamen ausschließlich aus `@mcc/shared` — die Anzeige ist
+   damit appweit einheitlich.
+2. **Erstellung:** Die Attributzuordnung ist slot-index-basiert; beim
+   Wiederherstellen gespeicherter Zustände werden Attribute über
+   `normalizeAttributeKey` auf FIN normiert, sodass Altbestände mit FF korrekt
+   dargestellt werden.
+3. **Chronik:** `GET /api/characters/:id/state` normiert die Attribut-Schlüssel
+   wert-erhaltend, bevor der Charakterbogen rendert; ganzzahlige Strings werden
+   für die Anzeige in Zahlen überführt, nicht-numerische Werte roh angezeigt.
+4. **XP-Ausgabe:** `POST /xp/spend` schreibt den normalisierten Zustand zurück in
+   die DB; die Normierung ist dafür wert-erhaltend ausgebaut (siehe Persistenz).
+5. **Bibliothek/Seed:** Beim Serverstart setzt der Seed die Attributpaare auf FIN;
+   bestehende Bibliothekseinträge ändern ihre Attributpaare nicht, nur die
+   Beschriftung (TC-05).
+
+### Validierung
+
+- `normalizeAttributeKey` gibt unbekannte Schlüssel unverändert zurück — nichts
+  wird stillschweigend verworfen.
+- `normalizeStateAttributeKeys` übernimmt kanonische numerische Werte unverändert,
+  bildet numerische Altkürzel (FF→FIN) ab — der kanonische Wert gewinnt — und
+  behält unbekannte Schlüssel sowie nicht-numerische Einträge (z. B. String „14"
+  unter FF) unter ihrem Originalschlüssel.
+- Es gibt keine Änderung an Werten, Preisen oder Spielbalance; die Umstellung
+  betrifft Anzeige, Beschriftung und interne Kürzel-Konstanten. Die
+  GES/LP/INI-Regressionstests wurden an FF→FIN angepasst, ohne die
+  Berechnungssemantik zu ändern.
+
+### Fehlerverhalten
+
+- **FF-Altbestand:** Nach dem Lesen steht der Wert unter FIN, FF ist nicht mehr im
+  Zustand; passive FIN-Boni addieren auf den normierten Wert statt FF und FIN zu
+  splitten.
+- **Kombinierter Bestand:** Existieren FF und FIN gleichzeitig (nur synthetisch
+  herstellbar), gewinnt der kanonische FIN-Wert; ein String-FF-Wert bleibt unter
+  FF erhalten und wird roh angezeigt, ohne die Rechnung zu verfälschen. Reale
+  Altbestände kannten FIN nie, daher greift der kanonische Wert zuerst.
+- **Unbekannte Schlüssel** (z. B. XYZ) überstehen Lesen und XP-Rückschreibung
+  unverändert; durch die Kürzel-Umstellung entstehen keine gebrochenen Verweise
+  oder Fehlerbanner (TC-07).
+
+### Persistenz
+
+- Keine Datenmigration: Gespeicherte Zustände werden beim Lesen normiert; der
+  Datenbankzustand bleibt unverändert.
+- `POST /xp/spend` persistiert den Zustand neu; die dreistufige, wert-erhaltende
+  Normierung stellt sicher, dass ein Altbestand (z. B. `{FF:"14", MUT:12, XYZ:7}`)
+  die Rückschreibung ohne Verlust übersteht — Abnahmekriterium
+  „Bestandspeicherstände bleiben kompatibel".
+- Der interne Statblock-Schlüssel `attr_FF` bleibt unverändert; er ist in der UI
+  nicht sichtbar.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Normierung läuft
+  serverseitig in den bestehenden Charakter-Routen und clientseitig in den
+  bestehenden Anzeige-Komponenten.
+- Die Normierung ist whitelist-basiert (bekannte Kürzel) und toleriert Unbekanntes,
+  statt es zu verwerfen; manipulierte oder defekte Zustände erzeugen keinen
+  Absturz.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/bonus/passive-bonus.test.ts` (mit `passive-bonus-test-child.ts`,
+  isolierte SQLite-DB): FIN-vs-FF-Assertionen im Erstellungszustand und beim
+  Chronik-Lesen (`state.attribute.FIN === 12`, `FF === undefined`), zwei
+  Altbestand-Szenarien für `POST /xp/spend` (String-FF + unbekannter Schlüssel
+  bzw. numerisches FF) mit Neu-Laden- und Persist-Prüfung,
+  `recalculateStats`-Einheitstest FF→FIN und `readPassiveBonusConfig`-FF→FIN-Test.
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün (automatisierte Tests seit
+  23.12.2026 07:31 UTC).
+- Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt über
+  die manuellen Testfälle TC-01 bis TC-10 (Wert+Modifikator in Erstellung und
+  Chronik, 10er-Schema in Schritt 7, Chronik-Vollnamen, Bibliothekskürzel,
+  Bearbeiten-Dropdowns, Regression der Attributvergabe; Negativprüfungen: kein
+  „Hinterhalt", kein FF, kein Wert ohne Modifikator) — am 23.12.2026 auf
+  QA-Commit `6881ec04` alle bestanden.

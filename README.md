@@ -28,7 +28,11 @@
   editor layout (INT-000032): each abbreviation/text-field pair is a named
   accessibility group with the input directly behind its abbreviation and a
   larger gap between pairs, in both strengths and masteries; labels, values,
-  validation and storage are unchanged.
+  validation and storage are unchanged. It also covers the unified
+  10-attribute schema (INT-000087): the abbreviations MUT, KLU, INT, CHA, MYS,
+  HIN, FIN, GEW, KON, KRA with the full names (HIN = Hingabe, FIN instead of FF),
+  attribute value and modifier shown together everywhere („12 (+1)"), and
+  legacy FF data read as FIN with stored values preserved.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -48,7 +52,10 @@
    passive-bonus editor layout (INT-000032): in the library each abbreviation
    has its input field directly behind it, with a larger gap to the next pair,
    when creating or editing strengths and masteries; entering, saving and
-   reloading bonuses stay the same.
+   reloading bonuses stay the same. It also explains reading attribute value and
+   modifier together („12 (+1)") and the unified attribute abbreviations in
+   creation, chronicle and library (INT-000087): exactly ten attributes,
+   HIN = Hingabe, FIN instead of FF.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
