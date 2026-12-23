@@ -88,7 +88,10 @@ export const TYPE_SCHEMAS: Record<string, { label: string; fields: FieldSchema[]
       { key: 'attr_CHA', label: 'CHA', type: 'number', placeholder: '10' },
       { key: 'attr_HIN', label: 'HIN', type: 'number', placeholder: '10' },
       { key: 'attr_MYS', label: 'MYS', type: 'number', placeholder: '10' },
-      { key: 'attr_FF', label: 'FF', type: 'number', placeholder: '10' },
+      // INT-000087: Beschriftung auf das 10-Attribute-Schema umgestellt (FIN
+      // statt FF). Der config-Schlüssel attr_FF bleibt für Bestandseinträge
+      // kompatibel erhalten — gespeicherte Werte werden nicht verschoben.
+      { key: 'attr_FF', label: 'FIN', type: 'number', placeholder: '10' },
       { key: 'attr_GEW', label: 'GEW', type: 'number', placeholder: '10' },
       { key: 'attr_KON', label: 'KON', type: 'number', placeholder: '10' },
       { key: 'attr_KRA', label: 'KRA', type: 'number', placeholder: '10' },

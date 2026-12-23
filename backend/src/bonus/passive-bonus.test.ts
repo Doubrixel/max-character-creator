@@ -9,11 +9,15 @@ import {
   PASSIVE_ATTRIBUTE_STATS,
   PASSIVE_DERIVED_STATS,
   passiveStatFieldLabel,
+  readPassiveBonusConfig,
+  recalculateStats,
 } from '@mcc/shared';
+import type { StepDeltas } from '@mcc/shared';
 
 test('INT-000021: Bonus-Felder der Bibliothek tragen ausschließlich die etablierten Kürzel', () => {
+  // INT-000087: 10-Attribute-Schema mit FIN statt FF (Reihenfolge wie im Formular).
   const expectedKeys = [
-    'MUT', 'KLU', 'INT', 'CHA', 'HIN', 'MYS', 'FF', 'GEW', 'KON', 'KRA',
+    'MUT', 'KLU', 'INT', 'CHA', 'MYS', 'HIN', 'FIN', 'GEW', 'KON', 'KRA',
     'LP', 'FK', 'SP', 'VTD', 'KW', 'GW', 'SS', 'INI', 'GK', 'GES',
   ];
   const stats = [...PASSIVE_ATTRIBUTE_STATS, ...PASSIVE_DERIVED_STATS];
@@ -30,6 +34,23 @@ test('INT-000021: Bonus-Felder der Bibliothek tragen ausschließlich die etablie
       `Langname als Feldbezeichnung: ${stat.label}`,
     );
   }
+});
+
+test('INT-000087: passive Boni unter dem Altkürzel FF werden beim Lesen auf FIN normiert', () => {
+  const cfg = readPassiveBonusConfig({
+    passive_bonus_aktiv: 'true',
+    passive_bonus: { FF: 2 },
+  });
+  assert.deepEqual(cfg.werte, { FIN: 2 }, 'Altkürzel FF wird auf FIN abgebildet');
+});
+
+test('INT-000087: recalculateStats bildet ein FF-Delta auf FIN ab', () => {
+  const deltas = {
+    attribute: { attribute: { FF: 12 }, rolls: [12], slotAssignments: {} },
+  } as unknown as StepDeltas;
+  const state = recalculateStats(deltas);
+  assert.equal(state.attribute?.FIN, 12, 'FF-Delta wirkt auf FIN');
+  assert.ok(state.attribute && !('FF' in state.attribute), 'Altkürzel FF bleibt nicht im Zustand');
 });
 
 test('INT-000020: passive Boni werden validiert, in Erstellung und Chronik additiv angewandt', async () => {

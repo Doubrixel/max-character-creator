@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAppContext } from '../../context/AppContext'
+import { ATTRIBUTE_KEYS, ATTRIBUTE_FULL_NAMES, normalizeAttributeKey } from '@mcc/shared'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -21,6 +22,12 @@ const KATEGORIE_LABELS: Record<string, string> = {
   fertigkeit: 'Fertigkeit',
   kampf: 'Kampffertigkeit',
   magie: 'Magieschule',
+}
+
+// INT-000087: Attribut-Dropdowns und Beschriftungen nutzen das zentrale
+// 10-Attribute-Schema aus @mcc/shared (FIN statt FF, HIN = Hingabe).
+function attributeOption(key: string) {
+  return `${key} (${ATTRIBUTE_FULL_NAMES[key as keyof typeof ATTRIBUTE_FULL_NAMES] ?? key})`
 }
 
 export default function SkillsView() {
@@ -124,8 +131,10 @@ export default function SkillsView() {
     const cfg = parseConfig(entry.config)
     setKategorie(cfg.kategorie ?? 'fertigkeit')
     setBeschreibung(cfg.beschreibung ?? '')
-    setAttribut1(cfg.attribut1 ?? '')
-    setAttribut2(cfg.attribut2 ?? '')
+    // INT-000087: Altkürzel von Altbeständen (FF) beim Laden des Formulars
+    // auf das kanonische Schema normieren.
+    setAttribut1(normalizeAttributeKey(cfg.attribut1 ?? ''))
+    setAttribut2(normalizeAttributeKey(cfg.attribut2 ?? ''))
     setEditingId(entry.id)
     setShowForm(true)
   }
@@ -220,16 +229,9 @@ export default function SkillsView() {
                   onChange={e => setAttribut1(e.target.value)}
                 >
                   <option value="">Keines</option>
-                  <option value="MUT">MUT (Mut)</option>
-                  <option value="KLU">KLU (Klugheit)</option>
-                  <option value="INT">INT (Intuition)</option>
-                  <option value="CHA">CHA (Charisma)</option>
-                  <option value="HIN">HIN (Hinterhalt)</option>
-                  <option value="MYS">MYS (Mystik)</option>
-                  <option value="FF">FF (Fingerfertigkeit)</option>
-                  <option value="GEW">GEW (Gewandheit)</option>
-                  <option value="KON">KON (Konstitution)</option>
-                  <option value="KRA">KRA (Körperkraft)</option>
+                  {ATTRIBUTE_KEYS.map(key => (
+                    <option key={key} value={key}>{attributeOption(key)}</option>
+                  ))}
                 </select>
               </div>
               <div style={{ ...styles.formRow, flex: 1 }}>
@@ -240,16 +242,9 @@ export default function SkillsView() {
                   onChange={e => setAttribut2(e.target.value)}
                 >
                   <option value="">Keines</option>
-                  <option value="MUT">MUT (Mut)</option>
-                  <option value="KLU">KLU (Klugheit)</option>
-                  <option value="INT">INT (Intuition)</option>
-                  <option value="CHA">CHA (Charisma)</option>
-                  <option value="HIN">HIN (Hinterhalt)</option>
-                  <option value="MYS">MYS (Mystik)</option>
-                  <option value="FF">FF (Fingerfertigkeit)</option>
-                  <option value="GEW">GEW (Gewandheit)</option>
-                  <option value="KON">KON (Konstitution)</option>
-                  <option value="KRA">KRA (Körperkraft)</option>
+                  {ATTRIBUTE_KEYS.map(key => (
+                    <option key={key} value={key}>{attributeOption(key)}</option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -278,8 +273,10 @@ export default function SkillsView() {
           {filteredEntries.map(entry => {
             const cfg = parseConfig(entry.config)
             const kategorie = cfg.kategorie ?? 'talent'
-            const a1 = cfg.attribut1
-            const a2 = cfg.attribut2
+            // INT-000087: Altkürzel (FF) nur bei der Anzeige auf FIN normieren;
+            // gespeicherte Werte bleiben unverändert.
+            const a1 = cfg.attribut1 ? normalizeAttributeKey(cfg.attribut1) : ''
+            const a2 = cfg.attribut2 ? normalizeAttributeKey(cfg.attribut2) : ''
             return (
               <div
                 key={entry.id}
@@ -319,8 +316,9 @@ export default function SkillsView() {
                 const parts: string[] = []
                 parts.push(KATEGORIE_LABELS[cfg.kategorie] ?? cfg.kategorie)
                 parts.push('Max: 18')
-                if (cfg.attribut1) parts.push(cfg.attribut1)
-                if (cfg.attribut2) parts.push(cfg.attribut2)
+                // INT-000087: Anzeige mit kanonischen Kürzeln (FIN statt FF).
+                if (cfg.attribut1) parts.push(normalizeAttributeKey(cfg.attribut1))
+                if (cfg.attribut2) parts.push(normalizeAttributeKey(cfg.attribut2))
                 return parts.join(' · ')
               })()}
             </div>

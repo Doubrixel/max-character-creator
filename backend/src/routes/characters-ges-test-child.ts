@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
  *  - Bibliothek: Seed legt „Geschwindigkeit" mit Formel „GK + GE" an,
  *    bestehende Definitionen bleiben unverändert.
  *  - Erstellung (Formel-Semantik der Kachel): „GK + GE" ergibt GK plus
- *    Gewandheits-Modifikator; ohne zugeordnete Gewandheit erscheint „—".
+ *    Gewandtheits-Modifikator; ohne zugeordnete Gewandtheit erscheint „—".
  *  - Zentrale Berechnung: Beispiele der Abnahmekriterien (3+4=7 usw.).
  *  - Chronik: neue Charaktere persistieren GES, Bestandscharaktere ohne
  *    gespeichertes GES erhalten den Wert zur Laufzeit aus GK und GEW,
@@ -74,16 +74,16 @@ try {
   assert.equal(gewandheit14.value, 5, 'GK 3 + GE 2 ergibt GES 5');
   const elf = evaluateFormula('GK + GE', { attribute: { GEW: 2 }, groessenklasse: 2 });
   assert.equal(elf.value, 4, 'GK 2 + GE 2 ergibt GES 4');
-  const ohneGewandheit = evaluateFormula('GK + GE', { attribute: {}, groessenklasse: 3 });
-  assert.equal(ohneGewandheit.value, null, 'ohne zugeordnete Gewandheit bleibt GES unberechnet');
-  assert.equal(ohneGewandheit.display, '—', 'ohne Gewandheit zeigt die Kachel den Platzhalter „—"');
+  const ohneGewandtheit = evaluateFormula('GK + GE', { attribute: {}, groessenklasse: 3 });
+  assert.equal(ohneGewandtheit.value, null, 'ohne zugeordnete Gewandtheit bleibt GES unberechnet');
+  assert.equal(ohneGewandtheit.display, '—', 'ohne Gewandtheit zeigt die Kachel den Platzhalter „—"');
 
   // --- Zentrale Berechnung: Abnahmebeispiele ---
   assert.equal(geschwindigkeit(3, 18), 7, 'GES(3, 18) = 7');
   assert.equal(geschwindigkeit(3, 14), 5, 'GES(3, 14) = 5');
   assert.equal(geschwindigkeit(2, 14), 4, 'GES(2, 14) = 4');
   assert.equal(geschwindigkeit(3, 12), 4, 'GES(3, 12) = 4');
-  assert.equal(geschwindigkeit(3, undefined), 3, 'fehlende Gewandheit fällt auf GE 0 zurück');
+  assert.equal(geschwindigkeit(3, undefined), 3, 'fehlende Gewandtheit fällt auf GE 0 zurück');
 
   // --- Chronik (TC-GES-04): neuer Charakter speichert GES = GK + GE ---
   const createResponse = await app.request('/api/characters', {

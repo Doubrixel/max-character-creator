@@ -17,6 +17,9 @@ const ATTRIBUTE_ALIASES: Record<string, string> = {
   HH: 'HIN',
   KO: 'KON',
   KK: 'KRA',
+  // INT-000087: Gespeicherte Formeln können das Altkürzel FF enthalten;
+  // es wird beim Auswerten auf das kanonische FIN abgebildet.
+  FF: 'FIN',
 }
 
 type Token =

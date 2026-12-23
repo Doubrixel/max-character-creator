@@ -17,9 +17,56 @@ import {
   collectPassiveBonusesForSelections,
   readMehrfachConfig,
   zaehleAuswahlen,
+  normalizeAttributeKey,
 } from '@mcc/shared'
 
 const app = new Hono()
+
+/**
+ * INT-000087: Bestandscharaktere können Attribute noch unter dem Altkürzel FF
+ * speichern. Beim Lesen des Zustands werden die Schlüssel auf das kanonische
+ * 10-Attribute-Schema abgebildet — der gespeicherte Zustand selbst bleibt
+ * unverändert (keine Datenmigration nötig).
+ *
+ * Review INT-000087: Die Normierung ist wert-erhaltend. POST /xp/spend
+ * schreibt den hier normalisierten Zustand zurück in die DB; unbekannte
+ * Schlüssel und nicht-numerische Einträge (z. B. als String gespeicherte
+ * Altwerte) dürfen dadurch nicht stillschweigend verworfen werden.
+ */
+function normalizeStateAttributeKeys(state: Record<string, unknown>): Record<string, unknown> {
+  const attribute = state.attribute
+  if (!attribute || typeof attribute !== 'object' || Array.isArray(attribute)) return state
+  const source = attribute as Record<string, unknown>
+  const normalized: Record<string, unknown> = {}
+
+  // 1. Kanonische numerische Werte (auch unter unbekannten Schlüsseln)
+  //    unverändert übernehmen.
+  for (const [key, value] of Object.entries(source)) {
+    if (typeof value === 'number' && normalizeAttributeKey(key) === key) {
+      normalized[key] = value
+    }
+  }
+
+  // 2. Altkürzel (z. B. FF) wert-erhaltend auf den kanonischen Schlüssel
+  //    abbilden. Existiert der kanonische Wert bereits, gewinnt dieser.
+  for (const [key, value] of Object.entries(source)) {
+    if (typeof value !== 'number') continue
+    const canonical = normalizeAttributeKey(key)
+    if (canonical !== key && !(canonical in normalized)) {
+      normalized[canonical] = value
+    }
+  }
+
+  // 3. Übrige Einträge wert-erhaltend übernehmen: unbekannte Schlüssel und
+  //    nicht-numerische Werte bleiben unter ihrem ursprünglichen Schlüssel
+  //    erhalten, damit eine Rückgabe in die DB nichts verliert.
+  for (const [key, value] of Object.entries(source)) {
+    if (key in normalized) continue
+    if (typeof value === 'number' && normalizeAttributeKey(key) in normalized) continue
+    normalized[key] = value
+  }
+  return { ...state, attribute: normalized }
+}
 
 /** Bibliothekskatalog der passiven Boni (Vorteile/Stärken und Meisterschaften). */
 async function loadBonusCatalog() {
@@ -185,7 +232,7 @@ app.get('/api/characters/:id/state', async (c) => {
         )
       }
     }
-    return c.json({ state: final, deltas: null })
+    return c.json({ state: normalizeStateAttributeKeys(final), deltas: null })
   }
 
   const upToParam = c.req.query('upTo')
@@ -370,7 +417,9 @@ app.post('/api/characters/:id/xp/spend', async (c) => {
     return c.json({ error: 'Nicht genug XP verfügbar' }, 400)
   }
 
-  const state = character[0].state ? JSON.parse(character[0].state) : {}
+  const state = character[0].state
+    ? normalizeStateAttributeKeys(JSON.parse(character[0].state) as Record<string, unknown>)
+    : {}
   const skills = (state.skills ?? {}) as Record<string, number>
   const staerken = (state.staerken ?? []) as string[]
   let strengthRow: { id: string; name: string; config: string | null } | undefined
