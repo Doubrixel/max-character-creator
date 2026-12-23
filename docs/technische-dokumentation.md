@@ -25,6 +25,7 @@ Inhalt:
 - Chronik-Bogen im 3-Spalten-Layout: Identität im Kopffeld, Sticky-Balken für Attribute/abgeleitete Werte, balancierte Talentverteilung (INT-000095 / SF-000027)
 - Chronik-Bogen: festes rechtes Drittel für das Infofenster, Rassen-Vorteile/-Nachteile über den Stärken, alle Bogenelemente anklickbar (INT-000096 / SF-000027)
 - Kampffertigkeiten ohne Attributpaare in Chronik-Bogen, Erstellung und Bibliothek (INT-000097 / SF-000027)
+- Chronik-Bogen in voller Breite: Info-/Detailfenster im rechten Bildschirmdrittel (INT-000101 / SF-000027)
 
 ---
 
@@ -1822,6 +1823,16 @@ Nicht im Umfang: Attributpaare der Kampffertigkeiten (eigenes Arbeitspaket),
 Änderungen an Erstellung oder Bibliothek, Änderungen an gespeicherten Daten,
 Formeln oder Spielbalance sowie eine Datenmigration.
 
+**Stand INT-000101 (23.12.2026):** Der Messbezug des reservierten rechten
+Drittels hat sich geändert: Der bisherige 1440-px-Deckel an `.chronicle-layout`
+ist entfernt, der Bogenbereich füllt die volle, rechts der Navigation verfügbare
+Breite, und das rechte Drittel bezieht sich auf die **Bildschirmbreite**
+(abzüglich Navigation und Seiten-Padding) statt auf den 1440-px-Container. Die
+Mechanik (immer gerenderter Platzhalter, kein Reflow, leerer reservierter
+Bereich bei geschlossenem Fenster, Drawer ≤ 1279 px) ist unverändert; siehe
+Abschnitt „Chronik-Bogen in voller Breite: Info-/Detailfenster im rechten
+Bildschirmdrittel (INT-000101 / SF-000027)" am Ende dieses Dokuments.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
@@ -2110,3 +2121,137 @@ und Änderungen an gespeicherten Daten.
   Re-Review war ohne Findings.
 - Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
   über die QA-Testfälle TC-01 bis TC-14 des Tickets INT-000097.
+
+---
+
+## Chronik-Bogen in voller Breite: Info-/Detailfenster im rechten Bildschirmdrittel (INT-000101 / SF-000027)
+
+Ziel-Ticket INT-000101 (SF-000027, Nachfolgepaket zu INT-000096): Nach INT-000096
+meldete der Anfragende, dass das rechte Drittel des **Bildschirms** auf breiten
+Viewports ungenutzt blieb: `.chronicle-layout` war auf `max-width: 1440px`
+begrenzt (beobachtet bei 2560×1440: Bogenende x=1664, ungenutzte Region
+x=1664–2560; bei 1920×1080: Leerraum x=1664–1920), und das Info-/Detailfenster
+lag im rechten Drittel des 1440-px-Containers statt des Bildschirms — der Bogen
+wirkte gequetscht. Der Anfragende entschied am 23.12.2026 verbindlich (wortlautnah):
+„jetzt wird zwar die größe der ersten und zweiten spalte nicht mehr verringert
+wenn ein infofenster aufgeht, aber das rechte drittel des bildschirms ist
+immernoch ungenutzt … da soll aber der infotext hin damit nicht alles so
+gequetscht aussieht".
+
+Stand: 23.12.2026. Dokumentiert ist ausschließlich das implementierte und
+QA-geprüfte Verhalten (PR #48, Review ohne Findings, gemergt 23.12.2026
+22:25 UTC; automatisierte Tests grün seit 23.12.2026 22:23 UTC; QA-Testfälle
+TC-INT101-01 bis TC-INT101-12 am 23.12.2026 auf QA-Commit
+`96ee6cbf0cbf22025bf94afca17c68f06f1e2441` alle PASSED). Baut auf
+INT-000087/88/89/95/96/97 auf, die inhaltlich unangetastet bleiben — geändert
+wird nur die Layoutbreite/Verankerung des rechten Drittels. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: waffenspezifische Attributzuordnung der Kampffertigkeiten,
+Änderungen an Erstellung und Bibliothek, Änderungen am Drawer-Verhalten
+≤ 1279 px sowie Änderungen an gespeicherten Daten, Formeln oder der
+Spielbalance.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Volle Breite | `.chronicle-layout` trägt keinen `max-width`-Deckel mehr; der Bogenbereich (Inhaltsspalten 1+2 plus reserviertes rechtes Drittel) füllt die volle, rechts der fixen 200-px-Navigation verfügbare Breite abzüglich des bestehenden 24-px-Seiten-Paddings (QA: Region „main" [200, 0, 1720, 1080] bei 1920×1080, [200, 0, 2360, 1440] bei 2560×1440). |
+| Rechtes Drittel | Das Info-/Detailfenster belegt das rechte Drittel der verfügbaren Breite; seine rechte Kante liegt an der rechten Kante des verfügbaren Bereichs. QA-Messung „Details: Mut": bei 1920×1080 Box [1345, 60, 551, 239] (Breite 551, rechte Kante 1896 = 1920 − 200 − 24); bei 2560×1440 Box [1772, 60, 764, 216] (Breite 764, rechte Kante 2536 = 2560 − 200 − 24). Die bisherigen Ist-Fehlerwerte (Kante 1664, Breite 473) treten nicht auf. |
+| Kein Reflow | Beim Öffnen und Schließen des Fensters bleiben Position, Breite und horizontale Lage aller Bogenabschnitte, Inhaltsspalten und Kacheln identisch (QA: Referenzboxen in beiden Zuständen ±0 px); kein Zusammenschieben, kein Sprung. |
+| Reservierter Bereich | Bei geschlossenem Fenster bleibt der reservierte Bereich leer und ohne Bogeninhalt: Bei 1920×1080 enden alle Bogeninhalts-Elemente bei maximal x=1326, der Bereich ab x=1360 ist frei; das geöffnete Fenster liegt ausschließlich dort. |
+| Sticky-Balken | Die Balken „Attribute" und „Abgeleitete Werte" bleiben ≥ 1280 px sticky am oberen Rand und überspannen weiterhin nur die Inhaltsspalten 1+2 (rechte Kante 1325 < 1360), nicht die volle Bogenbreite. |
+| Bogeninhalt unverändert | Inhalte, Reihenfolge und Bedienung des Bogens bleiben unverändert und weiten sich nur mit: Kopfbereich mit Name/EXP und integrierten Identitätsangaben, Rassen-Vorteile/-Nachteile in Spalte 2 oberhalb der Stärken, Sticky-Balken, Talentspalten (Fertigkeiten links; Kampffertigkeiten ohne Attributpaare, Magieschulen und Zauber rechts), Meisterschaften, Ressourcen als letzte Sektion. |
+| Fensterinhalt | Unverändert: Attributdialoge zeigen Kategorie, Beschreibung und „Aktueller Wert:" mit „Wert (Modifikator)" (z. B. „14 (+2)", „Hingabe 10 (0)"); Elemente ohne Regeltext öffnen weiterhin das gefüllte Fenster mit dem neutralen Hinweis (INT-000096). |
+| Responsive | ≤ 1279 px bleibt das Drawer-Verhalten mit Scrim unverändert (QA bei 1024×800: Drawer [664, 0, 360, 800] — volle Viewporthöhe, rechte Kante an der Viewportkante, kein fix angedocktes Panel neben einem verengten Bogen); auf 375×800 bleibt der Bogen vollständig sichtbar und bedienbar, nichts ist abgeschnitten. |
+| Regression | Alle gespeicherten Charaktere — inkl. Altbestand mit „Weitere Talente", XP-Panel und Meisterschaften — öffnen fehlerfrei; keine Änderung an gespeicherten Daten, Formeln oder Spielbalance. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/theme.css` | Entfernung des `max-width: 1440px`-Deckels an `.chronicle-layout` — die einzige funktionale Änderung des Pakets. Das bestehende 2:1-Flex-Split (`.chronicle-sheet` `flex: 2 1 0`, `.chronicle-detail-slot` `flex: 1 1 0`, beides `min-width: 0`) bezieht sich damit auf die volle verfügbare Breite; der Drawer/Scrim im Media-Query ≤ 1279 px bleibt unverändert (dort band der Deckel nie, da die verfügbare Breite unter 1440 lag). |
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Nur Kommentarupdate ohne Funktionsänderung: Der reservierte `.chronicle-detail-slot` wird weiterhin immer gerendert, nur sein Inhalt (das Fenster) ist optional — der INT-000096-Mechanismus ist unangetastet. |
+| übrige Chronik-Komponenten | Unverändert (`XpPanel`, `ChronicleView`, Bibliotheks-Fetches, `shared/src/chronicleSheet.ts`); keine Daten-, Formel-, Klickpfad- oder Sticky-Änderungen. |
+
+### Datenfluss
+
+1. **Layout:** `.chronicle-layout` ist ein Flex-Container ohne Breitenbegrenzung;
+   `.app-main` (Navigation fix 200 px, Seiten-Padding 24 px, `flex: 1`) bestimmt
+   die verfügbare Breite. Der bestehende 2:1-Split teilt diese Breite in die
+   Inhaltsspalten (zwei Drittel) und den reservierten Detail-Slot (ein Drittel).
+2. **Fenster:** Ein Klick setzt wie bisher `selectedDetail`; das Fenster füllt
+   mit `width: 100%` den Slot. Da die Breite beider Geschwister allein über den
+   Flex-Algorithmus (`flex-basis: 0`, `min-width: 0`) entsteht, ändert sich die
+   Geometrie beim Öffnen und Schließen nicht.
+3. **Kein Schreibpfad:** Die Änderung ist rein CSS plus Kommentarupdate; sie
+   berührt keinen Endpoint, kein Step-Delta und keinen gespeicherten Zustand.
+
+### Validierung
+
+- Keine neue Formular- oder Speichervalidierung; die toleranten Leseregeln der
+  Vorgänger-Pakete gelten unverändert.
+- Die Layoutänderung ist rein CSS: Reihenfolge, Inhalte, Klickpfade und das
+  Sticky-Verhalten beider Balken (≥ 1280 px, innerhalb `.chronicle-sheet`,
+  damit links des reservierten Bereichs) bleiben unverändert.
+- Der Review-Kommentar bestätigt rechnerisch die QA-Orientierungswerte:
+  verfügbare Breite 1672 px bei 1920×1080 (Slot ≈ 551 px, Dialogrechtskante
+  ≈ 1896) und 2312 px bei 2560×1440 (Slot ≈ 764 px, Kante ≈ 2536).
+
+### Fehlerverhalten
+
+- **Ungenutzte Leerfläche rechts:** behoben — zwischen Dialogrechtskante und
+  Viewportrand verbleibt nur das 24-px-Seiten-Padding; eine ungenutzte
+  Leerfläche ≥ 100 px tritt nicht auf (Negativtest gegen den Ist-Fehlerzustand
+  bestanden).
+- **Kein Funktionsverlust als „Lösung":** Der Dialog zeigt weiterhin „Aktueller
+  Wert: …" und ist per „Schließen" schließbar; Öffnen, Wechseln und Schließen
+  des Fensters verhalten sich unverändert.
+- **Drawer ≤ 1279 px:** unverändert (Negativtest: kein fix angedocktes
+  Drittel-Panel neben einem unverändert sichtbaren Bogen; der Slot bleibt auf
+  0 gesetzt, der Drawer liegt als Overlay über dem Bogen).
+- **Fetch-Fehler:** unveränderte Meldung „Charakter konnte nicht geladen
+  werden." (bestehender Pfad).
+
+### Persistenz
+
+- Rein darstellend: keine neuen Datenbankspalten, keine Migration und keine
+  Änderung an `characters.state`, `character_steps.delta`, Formeln oder
+  Spielbalance.
+- Regression inkl. Altbestand bestanden: Bestände mit „Weitere Talente"
+  (Attribut „—"), XP-Verlauf und Meisterschaften öffnen fehlerfrei und zeigen
+  ihre gespeicherten Werte unverändert an.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Änderung ist
+  reine Darstellung.
+- Der Bogen hat weiterhin keine clientseitige Schreibfläche; Regeltexte werden
+  unverändert über ReactMarkdown ohne Roh-HTML gerendert.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil: `npm test`,
+  `npm run typecheck --workspace=backend` und
+  `npm run build --workspace=frontend` — grün (automatisierte Tests seit
+  23.12.2026 22:23 UTC; PR #48 gemergt 23.12.2026 22:25 UTC).
+- Review INT-000101 (PR #48): ohne Findings. Die zweite Diff-Stelle
+  (`CharacterSheet.tsx`) ist ausschließlich Kommentarupdate; die Prüfung
+  bestätigte zudem, dass es keine weiteren chronik-relevanten Breitenbegrenzungen
+  gibt (verbleibender `maxWidth: 400` betrifft nur den Lösch-Bestätigungsdialog).
+- Manuelle QA am 23.12.2026 auf QA-Commit
+  `96ee6cbf0cbf22025bf94afca17c68f06f1e2441` — 12 von 12 PASSED: volle
+  Bogenbreite und Dialogkante/Breite bei 1920×1080 (TC-01, TC-02), kein Reflow
+  (TC-03), 2560×1440 (TC-04), unveränderte Sektionsreihenfolge inkl.
+  „Hingabe"-Dialog und Hinweisfenster ohne Regeltext (TC-05), Sticky-Balken nur
+  über Spalten 1+2 (TC-06), Drawer bei 1024×800 (TC-07), Mobile 375×800
+  vollständig bedienbar (TC-08), Regression dreier Charaktere inkl. Altbestand
+  (TC-09), Negativtest gegen die Ist-Fehlerwerte Kante 1664/Breite 473 (TC-10),
+  Negativtest leerer reservierter Bereich ab x=1360 (TC-11), Drawer-Erhalt
+  ≤ 1279 px (TC-12). Der in TC-09 aufgetretene transiente Backend-Ausfall wurde
+  nach Backend-Wiederkehr bei unverändertem Commit durch erneuten Lauf
+  abgedeckt und dokumentiert.
+- Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
+  über die genannten Testfälle.
