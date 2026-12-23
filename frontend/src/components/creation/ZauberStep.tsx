@@ -11,7 +11,7 @@ import {
   readMehrfachConfig,
   displayNameWithCount,
   filterVerfuegbareMeisterschaften,
-  formatAttributePair,
+  formatTalentAttributpaar,
 } from '@mcc/shared'
 import type { PickedItem, PflichtMeisterschaft, PickedSpell } from '@mcc/shared'
 
@@ -115,11 +115,15 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
       .then(([masteriesData, skillsData, spellsData]: [LibraryItem[], LibraryItem[], LibraryItem[]]) => {
         setSkills(skillsData.map((s) => {
           const cfg = parseConfig(s.config)
+          const kategorie = typeof cfg.kategorie === 'string' ? cfg.kategorie : ''
           return {
             id: s.id,
             name: s.name,
-            category: typeof cfg.kategorie === 'string' ? cfg.kategorie : '',
-            paar: formatAttributePair(
+            category: kategorie,
+            // INT-000097 (SF-000027): Kampffertigkeiten zeigen kein
+            // Attributpaar – ihre waffenspezifische Zuordnung kommt später.
+            paar: formatTalentAttributpaar(
+              kategorie,
               typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
               typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
             ),

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAppContext } from '../../context/AppContext'
-import { ATTRIBUTE_KEYS, ATTRIBUTE_FULL_NAMES, normalizeAttributeKey, formatAttributePair, NICHT_KAMPF_TALENT_ATTRIBUTE } from '@mcc/shared'
+import { ATTRIBUTE_KEYS, ATTRIBUTE_FULL_NAMES, normalizeAttributeKey, formatAttributePair, NICHT_KAMPF_TALENT_ATTRIBUTE, istKampffertigkeit, baueSkillConfig } from '@mcc/shared'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -45,6 +45,10 @@ export default function SkillsView() {
   const [beschreibung, setBeschreibung] = useState('')
   const [attribut1, setAttribut1] = useState('')
   const [attribut2, setAttribut2] = useState('')
+  // INT-000097 (SF-000027): Unveränderte Konfiguration des bearbeiteten
+  // Eintrags – Basis für das Speichern, damit keine gespeicherten Werte
+  // (insbesondere der Kampffertigkeiten) verloren gehen.
+  const [originalConfig, setOriginalConfig] = useState<Record<string, string>>({})
 
   const [filter, setFilter] = useState<string | null>(null)
 
@@ -73,18 +77,21 @@ export default function SkillsView() {
     setBeschreibung('')
     setAttribut1('')
     setAttribut2('')
+    setOriginalConfig({})
     setEditingId(null)
   }
 
   const buildConfig = () => {
-    const cfg: Record<string, string> = {
+    // INT-000097 (SF-000027): Ausgangspunkt ist die unveränderte
+    // Konfiguration des bearbeiteten Eintrags – so bleiben gespeicherte
+    // Attributwerte (insbesondere der Kampffertigkeiten) beim Speichern
+    // erhalten und werden nicht mit leeren Werten überschrieben.
+    return baueSkillConfig(originalConfig, {
       kategorie,
-      maxWert: '18',
-    }
-    if (beschreibung.trim()) cfg.beschreibung = beschreibung.trim()
-    if (attribut1.trim()) cfg.attribut1 = attribut1.trim()
-    if (attribut2.trim()) cfg.attribut2 = attribut2.trim()
-    return cfg
+      beschreibung,
+      attribut1,
+      attribut2,
+    })
   }
 
   const handleSubmit = async () => {
@@ -129,6 +136,7 @@ export default function SkillsView() {
   const startEdit = (entry: SkillEntry) => {
     setName(entry.name)
     const cfg = parseConfig(entry.config)
+    setOriginalConfig(cfg)
     setKategorie(cfg.kategorie ?? 'fertigkeit')
     setBeschreibung(cfg.beschreibung ?? '')
     // INT-000087: Altkürzel von Altbeständen (FF) beim Laden des Formulars
@@ -227,37 +235,48 @@ export default function SkillsView() {
                 <option value="magie">Magieschule</option>
               </select>
             </div>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <div style={{ ...styles.formRow, flex: 1 }}>
-                <label style={styles.label}>Attribut 1</label>
-                <select
-                  style={styles.select}
-                  value={attribut1}
-                  disabled={tabelleGebunden}
-                  onChange={e => setAttribut1(e.target.value)}
-                >
-                  <option value="">Keines</option>
-                  {ATTRIBUTE_KEYS.map(key => (
-                    <option key={key} value={key}>{attributeOption(key)}</option>
-                  ))}
-                </select>
+            {/* INT-000097 (SF-000027): Für Kampffertigkeiten werden keine
+                Attributfelder angeboten – die Zuordnung der beiden Attribute
+                erfolgt später über die spezifische Waffe. Bereits
+                gespeicherte Werte bleiben erhalten. */}
+            {!istKampffertigkeit(kategorie) && (
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ ...styles.formRow, flex: 1 }}>
+                  <label style={styles.label}>Attribut 1</label>
+                  <select
+                    style={styles.select}
+                    value={attribut1}
+                    disabled={tabelleGebunden}
+                    onChange={e => setAttribut1(e.target.value)}
+                  >
+                    <option value="">Keines</option>
+                    {ATTRIBUTE_KEYS.map(key => (
+                      <option key={key} value={key}>{attributeOption(key)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ ...styles.formRow, flex: 1 }}>
+                  <label style={styles.label}>Attribut 2</label>
+                  <select
+                    style={styles.select}
+                    value={attribut2}
+                    disabled={tabelleGebunden}
+                    onChange={e => setAttribut2(e.target.value)}
+                  >
+                    <option value="">Keines</option>
+                    {ATTRIBUTE_KEYS.map(key => (
+                      <option key={key} value={key}>{attributeOption(key)}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div style={{ ...styles.formRow, flex: 1 }}>
-                <label style={styles.label}>Attribut 2</label>
-                <select
-                  style={styles.select}
-                  value={attribut2}
-                  disabled={tabelleGebunden}
-                  onChange={e => setAttribut2(e.target.value)}
-                >
-                  <option value="">Keines</option>
-                  {ATTRIBUTE_KEYS.map(key => (
-                    <option key={key} value={key}>{attributeOption(key)}</option>
-                  ))}
-                </select>
+            )}
+            {istKampffertigkeit(kategorie) && (
+              <div style={styles.tableHint}>
+                Die Attributzuordnung von Kampffertigkeiten erfolgt später über die spezifische Waffe – hier werden daher keine Attribute gepflegt.
               </div>
-            </div>
-            {tabelleGebunden && (
+            )}
+            {tabelleGebunden && !istKampffertigkeit(kategorie) && (
               <div style={styles.tableHint}>
                 {/* INT-000088 (Rework, Finding 4): Attributfelder von Talenten
                     der verbindlichen Zuordnungstabelle sind gesperrt – der
@@ -292,8 +311,10 @@ export default function SkillsView() {
             const kategorie = cfg.kategorie ?? 'talent'
             // INT-000087: Altkürzel (FF) nur bei der Anzeige auf FIN normieren;
             // gespeicherte Werte bleiben unverändert.
-            const a1 = cfg.attribut1 ? normalizeAttributeKey(cfg.attribut1) : ''
-            const a2 = cfg.attribut2 ? normalizeAttributeKey(cfg.attribut2) : ''
+            // INT-000097 (SF-000027): Kampffertigkeiten zeigen kein
+            // Attributpaar – weder ein Kürzelpaar noch ein Platzhalter.
+            const a1 = !istKampffertigkeit(kategorie) && cfg.attribut1 ? normalizeAttributeKey(cfg.attribut1) : ''
+            const a2 = !istKampffertigkeit(kategorie) && cfg.attribut2 ? normalizeAttributeKey(cfg.attribut2) : ''
             return (
               <div
                 key={entry.id}
@@ -336,8 +357,12 @@ export default function SkillsView() {
                 parts.push(KATEGORIE_LABELS[cfg.kategorie] ?? cfg.kategorie)
                 parts.push('Max: 18')
                 // INT-000087: Anzeige mit kanonischen Kürzeln (FIN statt FF).
-                if (cfg.attribut1) parts.push(normalizeAttributeKey(cfg.attribut1))
-                if (cfg.attribut2) parts.push(normalizeAttributeKey(cfg.attribut2))
+                // INT-000097 (SF-000027): Kampffertigkeiten zeigen im Detailkopf
+                // kein Attributpaar und keinen Platzhalter.
+                if (!istKampffertigkeit(cfg.kategorie)) {
+                  if (cfg.attribut1) parts.push(normalizeAttributeKey(cfg.attribut1))
+                  if (cfg.attribut2) parts.push(normalizeAttributeKey(cfg.attribut2))
+                }
                 return parts.join(' · ')
               })()}
             </div>

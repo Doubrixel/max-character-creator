@@ -10,7 +10,7 @@ import {
   zaehleStaerkenAuswahlen,
   maxAuswahlVonEintrag,
   istStaerkeNochWaehlbar,
-  formatAttributePair,
+  formatTalentAttributpaar,
   type StaerkenWahlEintrag,
 } from '@mcc/shared'
 
@@ -29,6 +29,8 @@ interface SkillItem {
 
 // INT-000088: Jede Talentzeile trägt die beiden Attributkürzel des Talents
 // (Option A – nur Kürzel, kein Modifikator, z. B. „GEW · KRA").
+// INT-000097 (SF-000027): Kampffertigkeiten tragen kein Attributpaar – ihre
+// waffenspezifische Zuordnung kommt später.
 interface TalentZeile {
   id: string
   name: string
@@ -40,7 +42,8 @@ function talentZeileVon(s: SkillItem): TalentZeile {
   return {
     id: s.id,
     name: s.name,
-    paar: formatAttributePair(
+    paar: formatTalentAttributpaar(
+      typeof cfg.kategorie === 'string' ? cfg.kategorie : '',
       typeof cfg.attribut1 === 'string' ? cfg.attribut1 : '',
       typeof cfg.attribut2 === 'string' ? cfg.attribut2 : '',
     ),
@@ -270,14 +273,21 @@ export default function KulturStep({ onValid }: KulturStepProps) {
   }
   useStepFill(fillRandomly, !skillsLoading && talents.length > 0)
 
-  const renderSkillSection = (title: string, items: TalentZeile[]) => (
+  // INT-000097 (SF-000027): Für Kampffertigkeiten entfällt die Spalte
+  // „Attribute" – sie zeigen weder ein Kürzelpaar noch einen Platzhalter.
+  // Die Tabelle bleibt mit Name, Wert und Aktion vollständig.
+  const renderSkillSection = (
+    title: string,
+    items: TalentZeile[],
+    showAttributeColumn = true,
+  ) => (
     <div style={styles.section}>
       <h3 style={styles.sectionTitle}>{title}</h3>
       <table style={styles.table}>
         <thead>
           <tr>
             <th style={styles.th}>Skill</th>
-            <th style={styles.th}>Attribute</th>
+            {showAttributeColumn && <th style={styles.th}>Attribute</th>}
             <th style={styles.th}>Wert</th>
             <th style={styles.th}>Aktion</th>
           </tr>
@@ -291,7 +301,9 @@ export default function KulturStep({ onValid }: KulturStepProps) {
             return (
               <tr key={item.id}>
                 <td style={styles.td}>{item.name}</td>
-                <td style={{ ...styles.td, ...styles.attributeCell }}>{item.paar}</td>
+                {showAttributeColumn && (
+                  <td style={{ ...styles.td, ...styles.attributeCell }}>{item.paar}</td>
+                )}
                 <td style={{ ...styles.td, ...styles.valueCell }}>{value}</td>
                 <td style={styles.td}>
                   <div style={styles.buttonGroup}>
@@ -337,7 +349,7 @@ export default function KulturStep({ onValid }: KulturStepProps) {
           {renderSkillSection('Fertigkeiten', talents)}
         </div>
         <div style={styles.skillCol}>
-          {renderSkillSection('Kampffertigkeiten', weapons)}
+          {renderSkillSection('Kampffertigkeiten', weapons, false)}
           {renderSkillSection('Magieschulen', magicSchools)}
         </div>
       </div>
