@@ -940,8 +940,10 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
         )}
       </div>
 
-      {/* INT-000096: Das rechte Drittel des Bogenbereichs ist dauerhaft für
-          das Info-/Detailfenster reserviert. Der Platzhalter wird immer
+      {/* INT-000096/INT-000101: Das rechte Drittel des Bogenbereichs ist
+          dauerhaft für das Info-/Detailfenster reserviert; der Bogenbereich
+          füllt dabei die volle, rechts der Navigation verfügbare Breite
+          (kein 1440-px-Deckel mehr). Der Platzhalter wird immer
           gerendert — dadurch bleibt die Geometrie des Bogens beim Öffnen und
           Schließen des Fensters unverändert (kein Reflow, kein Sprung). Bei
           geschlossenem Fenster bleibt der reservierte Bereich leer. */}
