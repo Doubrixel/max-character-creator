@@ -23,6 +23,7 @@ Inhalt:
 - Talentanzeige mit Attributpaaren (Option A) und Korrektur der Bibliotheks-Zuordnung aller Nicht-Kampftalente (INT-000088 / SF-000027)
 - Einheitlicher Chronik-Charakterbogen mit Talenten ab Wert 0 und Klick-Info-Fenster (INT-000089 / SF-000027)
 - Chronik-Bogen im 3-Spalten-Layout: Identität im Kopffeld, Sticky-Balken für Attribute/abgeleitete Werte, balancierte Talentverteilung (INT-000095 / SF-000027)
+- Chronik-Bogen: festes rechtes Drittel für das Infofenster, Rassen-Vorteile/-Nachteile über den Stärken, alle Bogenelemente anklickbar (INT-000096 / SF-000027)
 
 ---
 
@@ -1543,6 +1544,16 @@ Charakterstände und Änderungen an der Bibliothek.
 
 ### Zweck und Geltungsbereich
 
+**Stand INT-000096 (23.12.2026):** Das Info-/Detailfenster belegt jetzt das
+dauerhaft reservierte rechte Drittel des Bogenbereichs (kein Reflow beim Öffnen
+und Schließen), und **alle** Bogenelemente sind anklickbar — auch ohne
+hinterlegten Regeltext öffnen sie ein gefülltes Fenster mit neutralem Hinweis.
+Die Aussagen dieser Tabelle zu „nur Elemente mit Regeltext sind anklickbar" und
+zum Fenster als „Sticky-Spalte neben dem Bogen" gelten entsprechend nur noch für
+den Stand vor INT-000096; siehe Abschnitt „Chronik-Bogen: festes rechtes Drittel
+für das Infofenster, Rassen-Vorteile/-Nachteile über den Stärken und alle
+Bogenelemente anklickbar (INT-000096 / SF-000027)" am Ende dieses Dokuments.
+
 | Bereich | Verhalten |
 |---|---|
 | Bogenlayout | Jeder gespeicherte Charakter öffnet mit denselben Bereichen in derselben Struktur und Reihenfolge: Kopfzeilen „Schicksal/Rasse/Kultur", Attribute (10), Abgeleitete Werte, die Talent-Tabellen Fertigkeiten/Kampffertigkeiten/Magieschulen (bei Altbestand zusätzlich „Weitere Talente"), Zauber, Ressourcen, Stärken, Meisterschaften, Rassen-Vorteile/-Nachteile sowie der unveränderte XP-Bereich (P3-TC01, P3-TC08). |
@@ -1703,6 +1714,19 @@ am XP-Panel und an der Chronik-Liste sowie eine Datenmigration.
 
 ### Zweck und Geltungsbereich
 
+**Stand INT-000096 (23.12.2026):** Drei Punkte dieser Beschreibung sind
+überholt: (a) Das Info-/Detailfenster belegt jetzt das dauerhaft reservierte
+rechte Drittel, ohne dass sich die Geometrie des Bogens beim Öffnen und
+Schließen ändert (vorher wurde der Bogen zusammengeschoben). (b) Rassen-Vorteile
+und Rassen-Nachteile stehen jetzt in der zweiten Spalte des Kopfbereichs
+**oberhalb** der Stärken statt am Bogenende. (c) Die Kultur-Zeile ist jetzt
+immer anklickbar und öffnet auch ohne hinterlegten Regeltext ein gefülltes
+Fenster — der unten dokumentierte FAILED-Befund
+`CHRON-95-INFOFENSTER-IDENTITAET-WERTE` ist damit behoben. Siehe Abschnitt
+„Chronik-Bogen: festes rechtes Drittel für das Infofenster,
+Rassen-Vorteile/-Nachteile über den Stärken und alle Bogenelemente anklickbar
+(INT-000096 / SF-000027)" am Ende dieses Dokuments.
+
 | Bereich | Verhalten |
 |---|---|
 | 3 Spalten | `.chronicle-layout` teilt die Breite: Spalten 1+2 Inhalt, rechts die 360-px-Info-/Detailspalte. ≤ 1279 px unverändert Drawer mit Scrim; z-Index-Kette ohne Konflikte (Sticky-Balken 900 nur ≥ 1280 px, Scrim 1100, Drawer 1200, Inline-Modals 1000). |
@@ -1771,3 +1795,149 @@ am XP-Panel und an der Chronik-Liste sowie eine Datenmigration.
 - FAILED: `CHRON-95-INFOFENSTER-IDENTITAET-WERTE` — die Kultur-Zeile auf „QA-Held-T02" war nicht klickbar (kein Button-Role, kein Dialog); Schicksal-, Rasse-, Attribut- und LP-Kachel-Infofenster bestanden. Der Befund ist als offener Punkt beim PO; siehe „Fehlerverhalten".
 - Abdeckungsgrenzen laut Testfällen: Kein QA-Charakter besitzt Abstammungs- oder Zauberdaten; die Anzeige beider Anteile ist mit Bestandsdaten nicht belegt (Implementierung vorhanden, Prüfung folgt mit entsprechenden Beständen).
 - Review INT-000095 (Rework-Runde 1): ohne Findings; der LOW-Finding der Vorreview (`styles.identityRow`: `font`-Kurzschlusssatz nach `fontSize`) ist behoben — Langform-Eigenschaften mit `fontSize` zuletzt, wie bei `styles.tag` (INT-000089).
+
+---
+
+## Chronik-Bogen: festes rechtes Drittel für das Infofenster, Rassen-Vorteile/-Nachteile über den Stärken und alle Bogenelemente anklickbar (INT-000096 / SF-000027)
+
+Ziel-Ticket INT-000096 (SF-000027): Der Chronik-Charakterbogen behält beim
+Öffnen und Schließen des Info-/Detailfensters **exakt dieselbe Geometrie** — das
+rechte Drittel des Bogenbereichs ist dauerhaft für das Fenster reserviert und
+bleibt bei geschlossenem Fenster leer; es gibt kein Zusammenschieben und
+keinen Reflow. Rassen-Vorteile und Rassen-Nachteile stehen in der zweiten
+Spalte des Kopfbereichs oberhalb der Stärken (statt am Bogenende), und **alle**
+Bogenelemente sind anklickbar: Auch ohne hinterlegten Regeltext öffnen sie ein
+gefülltes Fenster mit Name, Typ, vorhandenen Daten und einem neutralen Hinweis.
+Der reine Lesemodus, das XP-Panel, das Attributschema (INT-000087) und die
+Talentpaare (INT-000088) bleiben unverändert. Stand: 23.12.2026. Dokumentiert ist
+ausschließlich das implementierte und QA-geprüfte Verhalten (PR #44, Review ohne
+Findings, gemergt 23.12.2026 19:54 UTC; automatisierte Tests grün seit
+23.12.2026 19:51 UTC; QA-Testfälle TC01–TC10 am 23.12.2026 auf QA-Commit
+`186048f108f05d2bb2d631a7f9b95fb2d398c5b5` alle PASSED). Baut auf INT-000095
+auf; Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: Attributpaare der Kampffertigkeiten (eigenes Arbeitspaket),
+Änderungen an Erstellung oder Bibliothek, Änderungen an gespeicherten Daten,
+Formeln oder Spielbalance sowie eine Datenmigration.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Reserviertes rechtes Drittel | `.chronicle-layout` bleibt ein Flex-Container; `.chronicle-sheet` (`flex: 2 1 0; min-width: 0`) und der **immer gerenderte** Platzhalter `.chronicle-detail-slot` (`flex: 1 1 0; min-width: 0; position: sticky; top: 20px`) sind Geschwister. Die Breite hängt damit allein am Flex-Algorithmus, nicht am Fensterinhalt (TC07, TC10). |
+| Keine Geometrieänderung | Beim Öffnen und Schließen des Fensters bleiben Breite, x-Position sowie Position und Breite der Inhaltsspalten, Kopfbereich und Kacheln identisch; es gibt kein Zusammenschieben und keinen Sprung (TC07: Bogen 675 px breit, x = 224 px, in allen drei Zuständen unverändert). |
+| Reservierter Bereich | Bei geschlossenem Fenster ist das rechte Drittel (QA-Messung x = 899–1256) leer: keine Tabelle, keine Sektion, keine Kachel; kein Bogeninhalt wandert dorthin (TC10). Das geöffnete Fenster belegt genau diesen Bereich (TC07: x = 919–1256) und verdrängt keinen Inhalt. |
+| Rassenabschnitte | „Rassen-Vorteile" und „Rassen-Nachteile" werden genau einmal gerendert, in `.chronicle-head-side` (Spalte 2) **oberhalb** der Sektion „Stärken"; die bisherigen vollen Breiten-Sektionen am Bogenende sind entfernt (TC03, TC08). Beide Abschnitte erscheinen weiterhin nur, wenn der Charakter Einträge hat, und ihre Einträge bleiben anklickbar. |
+| Alles anklickbar | Identitätszeilen (Schicksal, Rasse, Kultur, Abstammung), Talentzeilen, Zauber, Stärken, Meisterschaften, Rassen-Einträge, Attribute, abgeleitete Werte und Ressourcen sind ausnahmslos anklickbar — auch ohne hinterlegten Regeltext (TC04). Der zuvor offene Befund zur nicht anklickbaren Kultur-Zeile (INT-000095, `CHRON-95-INFOFENSTER-IDENTITAET-WERTE`) ist damit behoben. |
+| Fensterinhalt ohne Regeltext | Ohne hinterlegten Regeltext zeigt das Fenster Name, Typ, die vorhandenen Daten (z. B. „Wert: 0", „Attribute: FIN · KLU", „Grad: 1", „Magieschule: …", „Klasse: …", „Herkunft: …") und einen neutralen Hinweis; es ist nie leer und nicht abgebrochen (TC04). Elemente **mit** Regeltext zeigen unverändert ihre bisherigen Texte (TC01, TC02, TC03). |
+| Bogeninhalt unverändert | Reihenfolge und Inhalt der Bogenabschnitte bleiben wie in INT-000095: Kopfbereich → Balken „Attribute"/„Abgeleitete Werte" → Talentspalten (Fertigkeiten/Kampffertigkeiten/Magieschulen/Zauber) → Meisterschaften → „Ressourcen" als letzte Sektion; Talente mit Wert 0 sichtbar, Attributpaare als Kürzel, Sticky-Verhalten beider Balken erhalten (TC05). |
+| Lesemodus und XP | Außerhalb des XP-Panels gibt es keine Bearbeitungssteuerelemente; Attribut- und Talentwerte ändern sich durch das Öffnen von Fenstern oder XP-Aktionen nicht (TC09). |
+| Responsive | ≤ 1279 px entfällt das reservierte Drittel (`.chronicle-detail-slot`: `position: static; flex: 0 0 0; width: 0`), das Fenster liegt unverändert als fixierter Drawer mit Scrim am rechten Rand; auf 375 × 800 bleibt der Bogen vollständig bedienbar, nichts ist abgeschnitten (TC06). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/theme.css` | `.chronicle-sheet` (`flex: 2 1 0`), neuer `.chronicle-detail-slot` (`flex: 1 1 0`, sticky `top: 20px`), `.chronicle-detail` mit `width: 100%` (Breite aus dem Platzhalter), `max-height: calc(100vh - 40px)`, `overflow-y: auto`; im Media-Query ≤ 1279 px `gap: 0` und der auf 0 gesetzte Platzhalter bei unverändertem Drawer/Scrim. |
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Rendert den Platzhalter immer und das Fenster nur bei Auswahl; Identitätszeilen sind ausnahmslos `<button>`; Rassen-Vorteile/-Nachteile in `.chronicle-head-side`; `detailOhneRegeltext` als Fallback für Schicksal, Rasse, Kultur, Abstammung, Talente, Zauber, Stärken, Meisterschaften und Rassen-Einträge. |
+| `shared/src/chronicleSheet.ts` | Neu: `ChronikDetailInfo` (Struktur des Fensterinhalts: `type`, `name`, `description`, `extra`, `meta`, `daten`, `note`), `KEIN_REGELTEXT_HINWEIS` (neutraler Hinweistext) und `detailOhneRegeltext(type, name, daten)` — leere Datenangaben werden gefiltert, damit kein leerer Datenabschnitt entsteht. Export über `shared/src/index.ts`. |
+| `frontend/src/components/chronicle/XpPanel.tsx` | Unverändert; das XP-Panel und die XP-Ausgabe bleiben wie bisher. |
+| `backend/src/chronicle/chronicle-sheet.test.ts` | Zwei neue automatisierte Tests für den Fall ohne Regeltext (siehe „Prüfungen"). |
+
+### Datenfluss
+
+1. **Öffnen:** Unverändert — ein Sammelfetch lädt Charakterzustand und die
+   Bibliothekslisten (Stärken, Fähigkeiten, Meisterschaften, Zauber, Rassen,
+   Kulturen, abgeleitete Werte).
+2. **Auswahl:** Ein Klick setzt `selectedDetail` (Fensterinhalt) — es entsteht
+   kein Schreibvorgang. Ist für das Element ein Regeltext vorhanden, wird er
+   unverändert übernommen; andernfalls baut `detailOhneRegeltext` den Inhalt aus
+   Typ, Name und vorhandenen Daten plus Hinweis.
+3. **Darstellung:** Der Platzhalter `.chronicle-detail-slot` ist immer im DOM;
+   nur sein Inhalt ist optional. Da die Breite beider Geschwister über
+   `flex-basis: 0` und `min-width: 0` nur vom Flex-Algorithmus bestimmt wird,
+   ändert sich die Geometrie beim Öffnen und Schließen nicht.
+4. **Rassenabschnitte:** Die Abschnitte werden in `.chronicle-head-side` vor der
+   Stärken-Sektion gerendert; `effectiveRassenVorteile`/`effectiveRassenNachteile`
+   (Sichtbarkeit nur bei vorhandenen Einträgen, Altbestandslogik unverändert)
+   entscheiden über die Anzeige.
+5. **Kein Schreibpfad:** Klicks verändern ausschließlich den Fensterinhalt;
+   Schreibaktionen laufen unverändert über den XpPanel-Fluss
+   (`POST /api/characters/:id/xp/spend`).
+
+### Validierung
+
+- Keine neue Formular- oder Speichervalidierung; die toleranten Leseregeln der
+  Vorgänger-Pakete gelten unverändert (Attributnormierung whitelist-basiert,
+  Option-A-Paare ohne Modifikator, 0er-Zeilen, try/catch um Config-JSON).
+- `detailOhneRegeltext` ist total: fehlende Angaben führen zu leeren Datenlisten
+  (kein leerer Abschnitt) und einem gesetzten Hinweis — nie zu einem leeren oder
+  abgebrochenen Fenster.
+- Die Klickbarkeit ist an das Vorhandensein des Elements gebunden, nicht an
+  einen Regeltext; die Anzeige der Sektionen bleibt an die vorhandenen
+  Einträge gebunden (`effectiveRassenVorteile`/`effectiveRassenNachteile`).
+- Die Layoutänderung ist rein CSS: sie verändert weder die Reihenfolge noch die
+  Inhalte des Bogens.
+
+### Fehlerverhalten
+
+- **Element ohne Regeltext:** Kein Fehler und kein Leerfall — das Fenster zeigt
+  Typ, Name, vorhandene Daten und den neutralen Hinweis
+  „Für dieses Element ist in der Bibliothek kein Regeltext hinterlegt."
+- **Element ohne Daten:** Der Datenabschnitt entfällt (leere Liste wird
+  gefiltert); Fensterinhalt und Hinweis bleiben.
+- **Unlesbare Bibliotheksdaten:** Wie bisher try/catch-abgesichert — ein
+  einzelner defekter Eintrag lässt den Bogen nicht ausfallen; der bestehende
+  Ladefehlerpfad („Charakter konnte nicht geladen werden.") bleibt.
+- **Altbestand:** Bestandscharaktere (auch mit Sektion „Weitere Talente") öffnen
+  fehlerfrei; unbekannte Attributschlüssel und Talente ohne Bibliothekseintrag
+  bleiben wert-erhaltend erhalten.
+- **Fetch-Fehler:** unverändert gemeldet.
+
+### Persistenz
+
+- Rein lesend und darstellend: keine neuen Datenbankspalten, keine Migration,
+  keine Änderung an `characters.state`, `character_steps.delta`, Formeln oder
+  Spielbalance.
+- Die XP-Ausgabe läuft unverändert über `POST /api/characters/:id/xp/spend`;
+  nach einer XP-Aktion lädt der Bogen neu.
+- Der Fensterinhalt ist reiner UI-Zustand (`selectedDetail`) und wird nicht
+  gespeichert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; gelesen werden
+  weiterhin die bestehenden GET-Routen.
+- Der Bogen hat keine clientseitige Schreibfläche; Attribut- und Talentwerte
+  sind über die Chronik nicht änderbar (TC09).
+- Regeltexte werden weiterhin über ReactMarkdown ohne Roh-HTML gerendert; der
+  neue Hinweistext ist reiner Text (keine neue Injection-Fläche).
+- Der Drawer (z-Index 1200) liegt über dem Scrim (1100) und den Sticky-Balken
+  (900, nur ≥ 1280 px); „Schließen" und Escape sind jederzeit erreichbar.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/chronicle/chronicle-sheet.test.ts` (in `backend/package.json`
+  registriert, über `npm test` lauffähig): zwei neue INT-000096-Tests — der Fall
+  „Element ohne Regeltext" (Typ, Name, leere Beschreibung, gesetzter Hinweis,
+  Datenliste; leere Datenangaben werden nicht als leerer Abschnitt angezeigt;
+  neutraler Hinweistext) sowie eine vollständig befüllte Talentzeile ohne
+  Beschreibung (Name, Attributpaar „FIN · KLU", Wert 0, Fenstertyp
+  „Fertigkeit").
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün (automatisierte Tests seit
+  23.12.2026 19:51 UTC; PR #44 gemergt 23.12.2026 19:54 UTC).
+- Manuelle QA am 23.12.2026 auf QA-Commit
+  `186048f108f05d2bb2d631a7f9b95fb2d398c5b5` (Viewport 1280 × 800 bzw.
+  375 × 800) — **10 von 10 PASSED**: TC01 Infofenster Attribut, TC02 Infofenster
+  Talent/Magieschule, TC03 Rassenabschnitte im Kopfbereich, TC04 Kulturzeile ohne
+  Regeltext, TC05 unveränderter Bogeninhalt, TC06 Responsive 375 × 800,
+  TC07 kein Reflow beim Öffnen/Schließen, TC08 keine Doppelplatzierung der
+  Rassenabschnitte, TC09 Lesemodus und XP unverändert, TC10 rechtes Drittel
+  dauerhaft reserviert.
+- Review INT-000096 (PR #44): ohne Findings. Die geometrischen Kriterien 1 und 2
+  sind bewusst nur manuell prüfbar, da das Projekt keine Frontend-Testinfrastruktur
+  besitzt; das Frontend besitzt keine Unit-Test-Infrastruktur, die UI-Abnahme
+  erfolgt über die genannten Testfälle.
