@@ -23,9 +23,11 @@ function App() {
 
   return (
     <AppProvider>
-      <div style={styles.container}>
+      <div style={styles.container} className="app-container">
         <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
-        <main style={styles.main}>
+        {/* INT-000089: Klasse für das responsive Grundlayout auf schmalen
+            Viewports (theme.css, .app-container/.app-main). */}
+        <main style={styles.main} className="app-main">
           <ErrorBanner />
           <AppContent activeTab={activeTab} />
         </main>
