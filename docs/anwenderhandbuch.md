@@ -20,6 +20,7 @@ Inhalt:
 - Attribute: Wert und Modifikator zusammen, einheitliche Kürzel (INT-000087 / SF-000027)
 - Attributpaare an jedem Talent sehen (INT-000088 / SF-000027)
 - Der Charakterbogen in der Chronik (INT-000089 / SF-000027)
+- Der Chronik-Bogen im neuen Layout: 3 Spalten, Sticky-Balken, Identität im Kopf (INT-000095 / SF-000027)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -1322,3 +1323,121 @@ verändert keinen Wert.
   gibt es nicht — „×" und Escape erreichen Sie immer.
 - Der XP-Bereich und die XP-Ausgabe bleiben unverändert (bestehendes
   Verhalten, nicht Teil dieser Änderung).
+
+---
+
+## Der Chronik-Bogen im neuen Layout: 3 Spalten, Sticky-Balken, Identität im Kopf (INT-000095 / SF-000027)
+
+Anwenderhandbuch für die Chronik (Stand: 23.12.2026). Der Charakterbogen ist
+jetzt **dreispaltig** aufgebaut: Die Spalten 1 und 2 tragen den Inhalt, die
+rechte Spalte zeigt wie bisher das Info-/Detailfenster. Ihre Identitätsangaben
+(Schicksal, Rasse, Kultur, ggf. Abstammung) stehen jetzt **im Kopffeld** für
+Name und EXP statt als separater Block darunter, die **Stärken** rücken neben
+das EXP-Feld, und zwei **Balken** mit Attributen und abgeleiteten Werten
+bleiben beim Runterscrollen am oberen Rand sichtbar. Die Talente verteilen
+sich auf zwei Spalten, sodass die Seite deutlich kürzer ist. Inhalte, Werte
+und der Lesemodus bleiben unverändert. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Der Bogen behält alle Bereiche aus dem einheitlichen Charakterbogen — nur die
+Anordnung ändert sich:
+
+1. **Kopfbereich:** Links das Feld mit Name, Level und EXP; darin integriert
+   die Zeilen „Schicksal:", „Rasse: … (Größenklasse n)", „Kultur:" und — falls
+   Ihr Charakter sie hat — „Abstammung:". Rechts daneben (Spalte 2) die
+   Sektion „Stärken".
+2. **Balken:** Darunter spannt ein Balken „Attribute" alle zehn Kacheln mit
+   Vollname und „Wert (+Modifikator)" über die Spalten 1+2, darunter der
+   Balken „Abgeleitete Werte" (LP, FK, SP, VTD, KW, GW, SS, INI, GES). Beim
+   Runterscrollen bleiben beide Balken am oberen Bildschirmrand sichtbar, und
+   der Bogeninhalt scrollt darunter hindurch.
+3. **Talentspalten:** „Fertigkeiten" (und bei Altbestand „Weitere Talente")
+   stehen in Spalte 1; „Kampffertigkeiten", „Magieschulen" und „Zauber" in
+   Spalte 2. Beide Spalten enden ungefähr auf gleicher Höhe — die Seite ist
+   insgesamt deutlich kürzer als zuvor.
+4. **Darunter über die volle Breite:** „Meisterschaften", dann
+   „Rassen-Vorteile" und „Rassen-Nachteile", und ganz am Ende „Ressourcen".
+
+Der Bogen bleibt reine Anzeige: Klicks öffnen nur das Info-/Detailfenster und
+ändern keine Werte.
+
+### Voraussetzungen
+
+- Sie haben die App geöffnet und wählen in der Navigation **„Chronik"**.
+- Mindestens ein Charakter mit Status „Fertig" existiert.
+- Die Instanz läuft mit der aktuellen Version (Update vom 23.12.2026); nach
+  einem Update einmal die Seite neu laden.
+
+### So bedienen Sie den Bogen
+
+1. Klicken Sie in der Chronik auf die Karte des Charakters. Der Bogen öffnet
+   sich im neuen Layout; über **„← Zurück zur Liste"** kehren Sie zurück.
+2. **Balken als Schnellzugriff nutzen:** Scrollen Sie in einem langen Bogen
+   nach unten — der Attributbalken und der Balken „Abgeleitete Werte" bleiben
+   oben stehen. Jede Kachel ist anklickbar und öffnet das Info-/Detailfenster
+   (z. B. „Details: Mut" mit „Aktueller Wert: 14 (+2)"). Bei schmalen
+   Fenstern (unter ca. 1280 px) bleiben die Balken an ihrer Stelle im Bogen
+   stehen; alle Kacheln bleiben erreichbar.
+3. **Identitätsangaben ablesen:** Name, Level und EXP sowie Schicksal, Rasse
+   und Kultur stehen zusammen im Kopffeld. Die Schicksal- und Rasse-Zeilen
+   öffnen bei vorhandener Beschreibung das Info-/Detailfenster.
+4. **Talente in zwei Spalten ablesen:** Jede Zeile zeigt weiter Name,
+   Attributpaar (z. B. „GEW · KRA") und Wert — auch Werte 0.
+5. **Fenster schließen:** Über den Button „Schließen" oder die Taste
+   **Escape**; bei schmalem Fenster zusätzlich per Klick auf den abgedunkelten
+   Hintergrund. Solange der Drawer offen ist, ist der Bogen darunter nicht
+   bedienbar (der Klick landet auf der abgedunkelten Fläche).
+
+### Erwartete Rückmeldungen
+
+- Die Zeilen „Schicksal:", „Rasse:" und „Kultur:" erscheinen im Kopffeld und
+  **nicht** zusätzlich als separater Block darunter — jedes Label kommt im
+  ganzen Bogen genau einmal vor.
+- Der Attributbalken liegt **über** dem Balken „Abgeleitete Werte"; beide
+  erstrecken sich über die volle Breite der beiden Inhaltsspalten und bleiben
+  am oberen Rand sichtbar, während Sie scrollen.
+- Alle zehn Attribute zeigen Vollname und Wert plus Modifikator (z. B.
+  „Fingerfertigkeit 16 (+3)"); der abgeleitete Balken zeigt LP, FK, SP, VTD,
+  KW, GW, SS, INI und GES — unabhängig davon, in welcher Reihenfolge die Werte
+  im Charakter gespeichert wurden.
+- „Meisterschaften" folgt unter den Talentspalten, „Ressourcen" ist die letzte
+  Sektion des Bogens; danach kommt kein weiterer Bereich mehr.
+- Kein Bereich ist bei schmalen Fenstern abgeschnitten; die Navigation bleibt
+  bedienbar (bei sehr schmalen Fenstern als Zeile über dem Bogen).
+- Der XP-Bereich („+ XP hinzufügen", „XP ausgeben", „XP-Verlauf") funktioniert
+  unverändert; XP-Ausgaben sind weiterhin nur dort möglich.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Der Balken scrollt bei breitem Fenster nicht mit | Die Klebrigkeit ist auf Fenster ab ca. 1280 px Breite aktiv. Prüfen Sie die Fensterbreite; unterhalb dieser Grenze bleiben die Balken bewusst an ihrer Stelle im Bogen (alle Kacheln bleiben klickbar). |
+| Die Kultur-Zeile lässt sich nicht anklicken | Eine Identitätszeile öffnet das Infofenster nur, wenn der zugehörige Bibliothekseintrag einen Beschreibungstext liefert; sonst bleibt sie reine Textzeile. Bei einem geprüften Charakter blieb die Kultur-Zeile trotz Namen ohne Klickfenster — dieser Punkt ist bekannt und noch nicht abschließend geklärt. Schicksal- und Rasse-Zeile öffnen das Fenster wie erwartet. |
+| Der Bogen wirkt länger/kürzer als gewohnt | Das ist die neue Anordnung: Die Talente liegen in zwei Spalten nebeneinander, daher ist die Seite insgesamt kürzer. Alle Bereiche sind weiterhin vorhanden. |
+| Beim Scrollen verschwinden Werte | Nein — Attribut- und abgeleitete Balken bleiben sichtbar. Nur der Bogeninhalt scrollt darunter hindurch. |
+| Klick neben dem Fenster tut nichts | Bei offenem Drawer (schmales Fenster) ist der Hintergrund abgedunkelt und nicht bedienbar. Schließen Sie zuerst über „Schließen", Escape oder einen Klick auf die dunkle Fläche. |
+
+### Speicherung
+
+- Das neue Layout ist reine Darstellung: Gespeichert werden weiterhin nur
+  Ihre Charakterwerte; die Anordnung wird bei jedem Öffnen neu berechnet.
+- Bestehende Charaktere erscheinen ohne Umwandlung im neuen Layout; es gibt
+  keine Datenmigration, und der XP-Verlauf bleibt erhalten.
+
+### Grenzen
+
+- Der Bogen bleibt Lesestand: Änderungen an Werten gibt es nur über den
+  XP-Bereich oder einen Erstellvorgang.
+- Die Klebrigkeit der Balken ist auf breite Fenster (ab ca. 1280 px)
+  beschränkt; auf schmalen Fenstern bleiben die Balken an ihrer Position.
+- Identitätszeilen öffnen das Infofenster nur bei vorhandenem
+  Beschreibungstext des zugehörigen Bibliothekseintrags (siehe
+  Fehlerbehebung); die Abstammungszeile erscheint nur, wenn der Charakter
+  Abstammungsdaten gespeichert hat.
+- Nur Elemente mit gepflegtem Text öffnen das Info-/Detailfenster; Zeilen
+  ohne Regeltext bleiben reine Anzeige.
+- Die Reihenfolge der Kacheln im Balken „Abgeleitete Werte" ist fest
+  (LP, FK, SP, VTD, KW, GW, SS, INI, GES); unbekannte Altbestandswerte hängen
+  am Ende an, statt verworfen zu werden.

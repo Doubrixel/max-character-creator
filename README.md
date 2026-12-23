@@ -51,7 +51,18 @@
    the scrim). The sheet is read-only with the XP panel unchanged, attribute
    order follows the fixed ATTRIBUTE_KEYS order with FF→FIN normalisation,
    and navigation and sheet remain usable at narrow viewport widths
-   (≤ 700 px navigation row, tested at 375 × 800).
+   (≤ 700 px navigation row, tested at 375 × 800). It also covers the reworked
+   chronicle sheet layout (INT-000095): the sheet is split into three columns
+   (two content columns plus the info/detail panel, drawer with scrim at
+   ≤ 1279 px unchanged), identity lines (fate, race incl. size class, culture,
+   optional ancestry) are integrated into the name/EXP head field, strengths
+   sit in column 2, sticky attribute and derived-value bars span the content
+   columns on wide viewports with the derived bar in canonical order (LP, FK,
+   SP, VTD, KW, GW, SS, INI, GK, GES via sortiereAbgeleiteteWerte), talents
+   are split across the two content columns (skills + further talents left,
+   combat skills, magic schools + spells right), and masteries, racial
+   advantages/disadvantages and finally resources run full width below — with
+   no changes to stored data, values or formulas.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -89,7 +100,14 @@
    value, every element with maintained text opens the right-hand
    info/detail panel (closable via ×, Escape or, on narrow windows, the
    dimmed background), the sheet is read-only with the XP area unchanged,
-   and navigation and sheet stay usable on narrow windows.
+   and navigation and sheet stay usable on narrow windows. It also explains
+   the reworked chronicle sheet layout (INT-000095): identity lines (fate,
+   race incl. size class, culture, optional ancestry) in the name/EXP head
+   field, strengths beside the EXP field, sticky attribute and derived-value
+   bars while scrolling on wide windows, talents across two columns with
+   masteries, racial advantages/disadvantages and resources as the final
+   full-width sections, and an unchanged read-only sheet with the same
+   click info/detail panel.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
