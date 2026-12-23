@@ -71,7 +71,14 @@
    the strengths, and every sheet element is clickable — elements without a
    maintained rule text open a filled panel with name, type, available data and
    a neutral note (detailOhneRegeltext / KEIN_REGELTEXT_HINWEIS in
-   shared/src/chronicleSheet.ts).
+   shared/src/chronicleSheet.ts). It also covers the full-width chronicle
+    sheet (INT-000101): the 1440 px cap on `.chronicle-layout` is removed, so
+    the sheet fills the full width right of the fixed 200 px navigation (minus
+    the 24 px page padding) and the info/detail panel occupies the right third
+    of the screen (≈ 551 px wide, right edge x ≈ 1896, at 1920×1080; ≈ 764 px,
+    x ≈ 2536, at 2560×1440) — with the reserved third empty when closed, no
+    reflow when opening or closing the panel, sticky bars spanning content
+    columns 1+2 only, and the ≤ 1279 px drawer behaviour unchanged.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -129,7 +136,14 @@
    abbreviations nor a placeholder — while all other talents keep their pairs
    unchanged; the library editor no longer offers „Attribut 1"/„Attribut 2"
    for that category and explains that the assignment follows the specific
-   weapon later, and the stored attribute values are preserved unchanged.
+   weapon later, and the stored attribute
+    values are preserved unchanged. It also explains the
+    full-width chronicle sheet (INT-000101): on wide screens the sheet uses
+    the full width right of the navigation instead of the previous 1440 px
+    cap, the info/detail panel sits in the right third of the screen with only
+    the page padding to the screen edge (≈ 550 px wide at 1920×1080, ≈ 770 px
+    at 2560×1440), the sheet no longer leaves unused empty space on the right,
+    and the drawer behaviour below ≈ 1280 px is unchanged.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

@@ -23,6 +23,7 @@ Inhalt:
 - Der Chronik-Bogen im neuen Layout: 3 Spalten, Sticky-Balken, Identität im Kopf (INT-000095 / SF-000027)
 - Der Chronik-Bogen: festes rechtes Drittel, Rassen-Vorteile über den Stärken, alles anklickbar (INT-000096 / SF-000027)
 - Kampffertigkeiten ohne Attributpaare (INT-000097 / SF-000027)
+- Der Chronik-Bogen in voller Bildschirmbreite: Infofenster im rechten Drittel (INT-000101 / SF-000027)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -1488,6 +1489,12 @@ anklickbar — auch ohne gepflegten Regeltext öffnet es ein gefülltes Fenster 
 einem Hinweis. Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000101 (23.12.2026):** Der Bogen füllt inzwischen die volle, rechts
+der Navigation verfügbare Bildschirmbreite; das reservierte rechte Drittel
+bezieht sich auf die Bildschirmbreite (abzüglich Navigation und Seitenrand),
+nicht mehr auf einen 1440-Pixel-Container. Siehe Abschnitt „Der Chronik-Bogen
+in voller Bildschirmbreite: Infofenster im rechten Drittel" unten.
+
 ### Worum es geht
 
 Früher wurde der Bogen enger, sobald Sie ein Element anklickten: die beiden
@@ -1682,3 +1689,96 @@ Anzeige ohne Datenverlust wieder eingespielt werden.
   weder ansehen noch ändern: Die Felder „Attribut 1"/„Attribut 2" werden für
   diese Kategorie nicht angeboten. Name, Kategorie und Beschreibung bleiben
   bearbeitbar.
+
+---
+
+## Der Chronik-Bogen in voller Bildschirmbreite: Infofenster im rechten Drittel (INT-000101 / SF-000027)
+
+Anwenderhandbuch für die Chronik (Stand: 23.12.2026). Auf breiten Bildschirmen
+nutzt der Charakterbogen jetzt die **volle Breite rechts der Navigation**,
+statt auf ca. 1440 Pixel Gesamtbreite begrenzt zu sein. Das Info-/Detailfenster
+füllt das **rechte Drittel des Bildschirms** (abzüglich Navigation und
+Seitenrand); der früher ungenutzte Leerraum rechts neben dem Bogen entfällt,
+und alles wirkt weniger gequetscht. Inhalte, Reihenfolge, Bedienung und der
+Lesemodus bleiben unverändert. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Zuvor war der Bogen auf eine Gesamtbreite von 1440 Pixeln begrenzt: Auf breiten
+Bildschirmen blieb rechts ein großer leerer Rand, und das Info-/Detailfenster
+lag im rechten Drittel dieses schmalen Containers. Jetzt steht der Bogen in
+der vollen verfügbaren Breite: Die Inhaltsspalten haben mehr Platz, und das
+Info-/Detailfenster liegt am rechten Bildschirmrand mit nur dem üblichen
+Seitenrand dazwischen. Beim Öffnen und Schließen verschiebt sich weiterhin
+nichts (das Verhalten aus INT-000096 bleibt), und auf schmalen Fenstern bleibt
+es beim vertrauten Drawer mit abgedunkeltem Hintergrund.
+
+### Voraussetzungen
+
+- Sie haben die App geöffnet und wählen in der Navigation **„Chronik"**.
+- Mindestens ein Charakter mit Status „Fertig" existiert.
+- Die Instanz läuft mit der aktuellen Version (Update vom 23.12.2026); nach
+  einem Update einmal die Seite neu laden.
+
+### So sehen Sie die neue Breite
+
+1. Öffnen Sie einen Charakter. Der Bogen füllt jetzt die volle Breite rechts
+   der Navigation — rechts neben dem Bogen bleibt kein großer leerer Rand mehr.
+2. Klicken Sie ein Element an, z. B. die Kachel **„Mut 14 (+2)"**. Das Fenster
+   **„Details: Mut"** öffnet sich am **rechten Bildschirmrand** (zwischen
+   Fenster und Bildschirmrand bleibt nur der übliche Seitenrand); bei
+   1920 Pixeln Bildschirmbreite ist es rund 550 Pixel breit, bei 2560 Pixeln
+   rund 770 Pixel.
+3. Schließen Sie das Fenster über **„Schließen"** oder **Escape**. Der
+   reservierte Bereich rechts bleibt leer — kein Bogeninhalt rückt hinein,
+   und der Bogen steht unverändert an derselben Stelle.
+4. Scrollen Sie in einem langen Bogen: Die Balken „Attribute" und „Abgeleitete
+   Werte" bleiben wie bisher am oberen Rand kleben — und überspannen
+   weiterhin nur die beiden Inhaltsspalten, nicht das reservierte Drittel.
+
+### Erwartete Rückmeldungen
+
+- Der Bogen reicht auf breiten Bildschirmen bis nahe an den rechten Rand; die
+  frühere Begrenzung des Bogenbereichs auf ca. 1440 Pixel Breite gibt es nicht
+  mehr.
+- Das geöffnete Info-/Detailfenster liegt vollständig im rechten Drittel des
+  Bildschirms; zwischen Fenster und rechtem Rand bleibt nur der übliche
+  Seitenrand.
+- Beim Öffnen und Schließen verschiebt sich nichts: keine Spalte springt,
+  keine Kachel wechselt die Position.
+- Alles Bekannte bleibt unverändert: Reihenfolge der Bereiche, Talente mit
+  Wert 0, Attributpaare, klickbare Elemente inklusive Hinweisfenster ohne
+  Regeltext, reiner Lesemodus und der XP-Bereich.
+- Bei Fenstern unter ca. 1280 px Breite öffnet das Infofenster weiterhin als
+  Drawer am rechten Rand über dem Bogen (mit abgedunkeltem Hintergrund); auf
+  375 × 800 Pixeln ist alles vollständig sichtbar und bedienbar.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Rechts neben dem Bogen bleibt trotzdem viel Leerraum | Laden Sie die Seite neu. Erscheint weiterhin ein schmaler Bogen mit leerem rechten Rand, läuft auf der Instanz noch eine ältere Version. |
+| Das Fenster öffnet sich nicht am rechten Bildschirmrand | Bei Fenstern unter ca. 1280 px Breite ist der Drawer am rechten Rand das erwartete Verhalten. |
+| Der Bogen wirkt plötzlich sehr breit | Das ist die volle Breite: Die Inhaltsspalten nutzen den größeren Platz; Inhalte, Reihenfolge und Bedienung sind unverändert. |
+| Beim Öffnen des Fensters springt der Bogen | Sollte nicht vorkommen — das unverrückbare Bogenlayout ist geprüft. Prüfen Sie die Version der Instanz und laden Sie die Seite neu. |
+
+### Speicherung
+
+- Die Breitenänderung ist reine Darstellung: Gespeichert werden weiterhin nur
+  Ihre Charakterwerte; das Layout wird bei jedem Öffnen neu berechnet.
+- Bestehende Charaktere (auch ältere Bestände) erscheinen ohne Umwandlung; es
+  gibt keine Datenmigration, und der XP-Verlauf bleibt erhalten.
+
+### Grenzen
+
+- Der Bogen bleibt Lesestand: Werte lassen sich nur über den XP-Bereich oder
+  einen Erstellvorgang ändern.
+- Die Fensterbreite ergibt sich aus dem rechten Drittel der verfügbaren
+  Breite; ein fester Pixelwert ist nicht zugesichert (Richtwerte: ca. 550 px
+  bei 1920×1080, ca. 770 px bei 2560×1440).
+- Auf Fenstern, deren verfügbare Breite unter der früheren 1440-Pixel-Grenze
+  liegt, ändert sich das Layout gegenüber dem bisherigen Stand praktisch
+  nicht — dort war die Begrenzung zuvor nie wirksam.
+- Das Drawer-Verhalten (unter ca. 1280 px) und die Darstellung auf schmalen
+  Bildschirmen (z. B. 375 × 800) bleiben unverändert.
