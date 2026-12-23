@@ -31,7 +31,9 @@ function eintrag(overrides: Partial<TalentBibliothekEintrag>): TalentBibliothekE
 
 test('INT-000097: Kampffertigkeiten liefern kein Attributpaar (auch keinen Platzhalter)', () => {
   assert.equal(istKampffertigkeit('kampf'), true);
-  assert.equal(istKampffertigkeit('KAMPF'), true);
+  // Rework, Review-Finding 2: Die Prüfung ist bewusst strikt an die
+  // Klassierung gebunden (`kategorie === 'kampf'`), nicht normiert.
+  assert.equal(istKampffertigkeit('KAMPF'), false);
   assert.equal(istKampffertigkeit(' fertigkeit '), false);
   assert.equal(istKampffertigkeit(''), false);
   assert.equal(istKampffertigkeit(null), false);
@@ -87,6 +89,20 @@ test('INT-000097: Paar-Auflösung je Talentname überspringt Kampffertigkeiten',
   assert.equal(map.get('Akrobatik'), 'GEW · KRA');
   assert.equal(map.get('Bannmagie'), 'MYS · KLU');
   assert.equal(map.get('Feinmotorik'), 'FIN · GEW', 'Fallback aus der verbindlichen Tabelle');
+});
+
+test('INT-000097: Tabellen-Fallback fügt Kampffertigkeiten mit Tabellennamen kein Paar wieder ein', () => {
+  // Rework, Review-Finding 1: Trägt eine Kampffertigkeit einen Namen der
+  // verbindlichen Tabelle (z. B. „Akrobatik"), darf der Fallback das Paar
+  // nicht wieder einsetzen – auch nicht in Schritt 3 (Herkunft) und
+  // Schritt 4 (Kultur), die diese Auflösung nutzen.
+  const map = baueTalentPaarNachName([
+    { name: 'Akrobatik', kategorie: 'kampf', attribut1: 'GEW', attribut2: 'KRA' },
+    { name: 'Wurfwaffen', kategorie: 'kampf', attribut1: 'FIN', attribut2: 'GEW' },
+  ]);
+
+  assert.equal(map.has('Akrobatik'), false, 'Tabellenname als Kampffertigkeit ohne Paar');
+  assert.equal(map.has('Wurfwaffen'), false);
 });
 
 test('INT-000097: Speichern einer Kampffertigkeit behält die Attributwerte bei', () => {

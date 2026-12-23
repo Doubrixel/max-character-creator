@@ -36,7 +36,14 @@ export const KAMPF_KATEGORIE = 'kampf'
  * Datenverlust wieder eingespielt werden kann.
  */
 export function istKampffertigkeit(kategorie: string | null | undefined): boolean {
-  return (kategorie ?? '').trim().toLowerCase() === KAMPF_KATEGORIE
+  // INT-000097 (Rework, Review-Finding 2): bewusst strikt ohne Normierung –
+  // die Klassierung und Filterung vergleichen überall exakt
+  // (`kategorie === 'kampf'`, z. B. chronicleSheet.ts, KindheitStep,
+  // PointDistributionStep, AbstammungStep, SkillsView). Bindet man die
+  // Unterdrückung an dieselbe Bedingung, kann ein Eintrag nicht gleichzeitig
+  // als Kampffertigkeit behandelt (Paar unterdrückt) und als Fertigkeit
+  // gelistet (Platzhalter sichtbar) werden.
+  return kategorie === KAMPF_KATEGORIE
 }
 
 /**
@@ -74,12 +81,20 @@ export interface TalentPaarQuelle {
  */
 export function baueTalentPaarNachName(entries: readonly TalentPaarQuelle[]): Map<string, string> {
   const map = new Map<string, string>()
+  // INT-000097 (Rework, Review-Finding 1): Namen von Kampffertigkeiten merken,
+  // damit der Tabellen-Fallback weiter unten für dieselben Namen kein Paar
+  // wieder einfügt (z. B. eine Kampffertigkeit namens „Akrobatik").
+  const kampfnamen = new Set<string>()
   for (const entry of entries) {
-    if (istKampffertigkeit(entry.kategorie)) continue
+    if (istKampffertigkeit(entry.kategorie)) {
+      kampfnamen.add(entry.name)
+      continue
+    }
     const paar = formatAttributePair(entry.attribut1, entry.attribut2)
     if (paar) map.set(entry.name, paar)
   }
   for (const [name, pair] of Object.entries(NICHT_KAMPF_TALENT_ATTRIBUTE)) {
+    if (kampfnamen.has(name)) continue
     if (!map.has(name)) map.set(name, formatAttributePair(pair[0], pair[1]))
   }
   return map
