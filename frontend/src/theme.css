@@ -95,12 +95,21 @@ a {
    Öffnen und Schließen des Fensters exakt dieselbe Geometrie — es
    entsteht kein Reflow und kein Sprung. Bei geschlossenem Fenster
    bleibt der reservierte Bereich leer.
+
+   INT-000101: Der Deckel von 1440 px an .chronicle-layout entfällt.
+   Der Bogenbereich (Spalten 1+2 plus reserviertes rechtes Drittel)
+   füllt damit die volle, rechts der fixen Navigation (200 px) und
+   beidseitig des Seiten-Paddings (24 px) verfügbare Breite — das
+   rechte Drittel des BILDSCHIRMS wird vom Info-/Detailfenster
+   genutzt statt einer ungenutzten Leerfläche rechts eines
+   gequetschten Bogens. Das bestehende 2:1-Flex-Split bleibt
+   unverändert und bezieht sich jetzt auf die volle verfügbare
+   Breite.
    --------------------------------------------------------------- */
 .chronicle-layout {
   display: flex;
   gap: 20px;
   align-items: flex-start;
-  max-width: 1440px;
 }
 /* INT-000096: Der Bogen nimmt zwei Drittel, das reservierte rechte
    Drittel ist immer vorhanden (unabhängig vom Fensterzustand). */
