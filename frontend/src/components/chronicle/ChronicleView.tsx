@@ -46,6 +46,9 @@ export default function ChronicleView() {
   }
 
   if (selectedId) {
+    // INT-000095: Die Liste liefert den Namen für den Kopfbereich des
+    // Bogens (Feld für Name und EXP); kein zusätzlicher Request nötig.
+    const selected = characters.find(c => c.id === selectedId)
     return (
       <div style={styles.container}>
         <button style={styles.backButton} onClick={() => setSelectedId(null)}>
@@ -53,6 +56,7 @@ export default function ChronicleView() {
         </button>
         <CharacterSheet
           characterId={selectedId}
+          characterName={selected?.name}
           onDelete={(id) => {
             setCharacters(prev => prev.filter(c => c.id !== id))
             setSelectedId(null)

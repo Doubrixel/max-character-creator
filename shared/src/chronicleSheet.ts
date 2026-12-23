@@ -149,3 +149,24 @@ export function talentBeschreibung(
   if (typeof cfg.beschreibung === 'string' && cfg.beschreibung) return cfg.beschreibung
   return spalte || ''
 }
+
+/**
+ * INT-000095 (SF-000027): Ordnung der Kacheln im Balken „Abgeleitete Werte"
+ * des Chronik-Bogens. Bekannte Schlüssel erscheinen in der kanonischen
+ * Reihenfolge (LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES) — unabhängig von
+ * der Speicherreihenfolge im Charakterstand. Unbekannte Restschlüssel
+ * bleiben wert-erhaltend am Ende, damit niemand stillschweigend verworfen
+ * wird.
+ */
+export function sortiereAbgeleiteteWerte(
+  werte: Record<string, number>,
+  kanonischeSchluessel: readonly string[],
+): Array<[string, number]> {
+  const position = (key: string) => kanonischeSchluessel.indexOf(key)
+  const alle = Object.entries(werte) as Array<[string, number]>
+  const bekannt = alle
+    .filter(([key]) => position(key) >= 0)
+    .sort((a, b) => position(a[0]) - position(b[0]))
+  const rest = alle.filter(([key]) => position(key) < 0)
+  return [...bekannt, ...rest]
+}

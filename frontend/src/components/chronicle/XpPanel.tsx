@@ -18,13 +18,25 @@ interface XpTargetSkill { id: string; name: string; value?: number }
 
 interface XpPanelProps {
   characterId: string
+  /**
+   * INT-000095: Charaktername im Kopfbereich (Feld für Name und EXP).
+   * Optional: ohne Name erscheint die Zeile nicht (kein Verhaltensumbruch).
+   */
+  name?: string
+  /**
+   * INT-000095: Identitätsangaben des Charakters (Schicksal, Rasse inkl.
+   * Größenklasse, Kultur, ggf. Abstammung). Sie werden als Teil dieses
+   * Kopffelds gerendert, nicht mehr als separater Block darunter; die
+   * Klick-Infofenster bleiben erhalten (Inhalt kommt aus CharacterSheet).
+   */
+  identity?: React.ReactNode
   knownSkills: XpTargetSkill[]
   learnableSkills: XpTargetSkill[]
   learnableStrengths: XpTargetSkill[]
   onChanged: () => void
 }
 
-export default function XpPanel({ characterId, knownSkills, learnableSkills, learnableStrengths, onChanged }: XpPanelProps) {
+export default function XpPanel({ characterId, name, identity, knownSkills, learnableSkills, learnableStrengths, onChanged }: XpPanelProps) {
   const { reportApiError } = useAppContext()
   const [xp, setXp] = useState<number>(START_XP)
   const [totalXp, setTotalXp] = useState<number>(START_XP)
@@ -169,6 +181,9 @@ export default function XpPanel({ characterId, knownSkills, learnableSkills, lea
 
   return (
     <div style={styles.panel}>
+      {/* INT-000095: Kopfbereich des Bogens — der Name steht im selben Feld
+          wie Level und EXP, darunter die integrierten Identitätsangaben. */}
+      {name && <h3 style={styles.nameHeading}>{name}</h3>}
       <div style={styles.levelRow}>
         <div style={styles.levelBadge}>Level {level}{levelCap !== null ? ` (Cap ${levelCap})` : ''}</div>
         <div style={styles.barWrap}>
@@ -181,6 +196,11 @@ export default function XpPanel({ characterId, knownSkills, learnableSkills, lea
       <div style={styles.subLine}>
         {totalXp} XP gesamt · {xpToNextLevel(totalXp)} XP bis Level {level + 1} · <strong>Verfügbar: {xp} XP</strong>
       </div>
+
+      {/* INT-000095: Identitätsangaben (Schicksal, Rasse inkl. Größenklasse,
+          Kultur, ggf. Abstammung) gehören mit unter in dieses Feld — nicht
+          mehr als separater Block unterhalb des XP-Panels. */}
+      {identity && <div style={styles.identityBlock}>{identity}</div>}
 
       <div style={styles.actionsRow}>
         <button style={styles.primaryBtn} onClick={() => setShowAddForm(!showAddForm)} disabled={busy}>
@@ -315,6 +335,22 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: 12,
+  },
+  // INT-000095: Der Charaktername ist Teil des Kopffelds (Name/Level/EXP).
+  nameHeading: {
+    fontSize: 20,
+    fontWeight: 700,
+    color: 'var(--text-primary)',
+    margin: 0,
+  },
+  // INT-000095: Integrierte Identitätsangaben unter dem XP-Stand, mit
+  // Trennlinie zum XP-Panel darüber.
+  identityBlock: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+    borderTop: '1px solid var(--border)',
+    paddingTop: 10,
   },
   levelRow: {
     display: 'flex',
