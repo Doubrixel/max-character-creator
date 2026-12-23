@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAppContext } from '../../context/AppContext'
-import { ATTRIBUTE_KEYS, ATTRIBUTE_FULL_NAMES, normalizeAttributeKey, formatAttributePair } from '@mcc/shared'
+import { ATTRIBUTE_KEYS, ATTRIBUTE_FULL_NAMES, normalizeAttributeKey, formatAttributePair, NICHT_KAMPF_TALENT_ATTRIBUTE } from '@mcc/shared'
 
 const API_BASE = import.meta.env.VITE_API_URL || ''
 
@@ -143,6 +143,13 @@ export default function SkillsView() {
     ? entries.filter(e => getKategorie(e) === filter)
     : entries
 
+  // INT-000088 (Rework, Finding 4): Talentname mit Eintrag in der
+  // verbindlichen Zuordnungstabelle → Attributfelder read-only mit Hinweis.
+  const tabelleGebunden = Object.prototype.hasOwnProperty.call(
+    NICHT_KAMPF_TALENT_ATTRIBUTE,
+    name.trim(),
+  )
+
   if (loading) return <div style={styles.loading}>Lade...</div>
 
   return (
@@ -226,6 +233,7 @@ export default function SkillsView() {
                 <select
                   style={styles.select}
                   value={attribut1}
+                  disabled={tabelleGebunden}
                   onChange={e => setAttribut1(e.target.value)}
                 >
                   <option value="">Keines</option>
@@ -239,6 +247,7 @@ export default function SkillsView() {
                 <select
                   style={styles.select}
                   value={attribut2}
+                  disabled={tabelleGebunden}
                   onChange={e => setAttribut2(e.target.value)}
                 >
                   <option value="">Keines</option>
@@ -248,6 +257,14 @@ export default function SkillsView() {
                 </select>
               </div>
             </div>
+            {tabelleGebunden && (
+              <div style={styles.tableHint}>
+                {/* INT-000088 (Rework, Finding 4): Attributfelder von Talenten
+                    der verbindlichen Zuordnungstabelle sind gesperrt – der
+                    Seed-Sync setzt sie beim Start auf die Tabelle zurück. */}
+                Verbindliche Zuordnung laut SF-000027 – die Attributfelder dieses Talents sind gesperrt.
+              </div>
+            )}
             <div style={styles.formRow}>
               <label style={styles.label}>Beschreibung (Regeltext)</label>
               <textarea
@@ -446,6 +463,11 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 8, padding: 16, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12,
   },
   formRow: { display: 'flex', flexDirection: 'column', gap: 4 },
+  tableHint: {
+    fontSize: 12,
+    color: 'var(--text-secondary)',
+    fontStyle: 'italic',
+  },
   label: { fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' },
   input: {
     background: 'var(--bg-primary)', border: '1px solid var(--border)',

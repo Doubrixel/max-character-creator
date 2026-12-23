@@ -7,6 +7,7 @@ import {
   choiceKey,
   GENERIC_SKILL_NAMES,
   formatAttributePair,
+  NICHT_KAMPF_TALENT_ATTRIBUTE,
   type Origin,
   type Choice,
 } from '@mcc/shared'
@@ -72,6 +73,14 @@ export default function AbstammungStep({ onValid }: AbstammungStepProps) {
           if (paar) paarMap.set(s.name, paar)
           return { id: s.id, name: s.name, kategorie: cfg.kategorie as string, paar }
         })
+        // INT-000088 (Rework, Finding 2): Namen der verbindlichen Tabelle,
+        // die die Bibliothek nicht enthält (z. B. „Feinmotorik"), erhalten
+        // ihr Tabellenpaar – ohne Namens-Mapping: die Diskrepanz
+        // Bibliothek „Motorik" vs. Tabelle „Feinmotorik" bleibt unangetastet
+        // und ist im Ticket dokumentiert.
+        for (const [name, pair] of Object.entries(NICHT_KAMPF_TALENT_ATTRIBUTE)) {
+          if (!paarMap.has(name)) paarMap.set(name, formatAttributePair(pair[0], pair[1]))
+        }
         setPaarNachName(paarMap)
         setCombatSkills(parsed.filter((s) => s.kategorie === 'kampf').map((s) => ({ id: s.id, name: s.name, paar: s.paar })))
         setMagicSkills(parsed.filter((s) => s.kategorie === 'magie').map((s) => ({ id: s.id, name: s.name, paar: s.paar })))

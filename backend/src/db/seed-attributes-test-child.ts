@@ -15,11 +15,13 @@ import assert from 'node:assert/strict';
  * Alle Daten sind synthetisch.
  */
 
-const [{ db }, { migrate }, { runMigration }, { seedIfNeeded, NICHT_KAMPF_TALENT_ATTRIBUTE }, { skills }, { eq }] = await Promise.all([
+const [{ db }, { migrate }, { runMigration }, { seedIfNeeded }, { NICHT_KAMPF_TALENT_ATTRIBUTE }, { skills }, { eq }] = await Promise.all([
   import('./index'),
   import('drizzle-orm/libsql/migrator'),
   import('./migration'),
   import('./seed'),
+  // INT-000088 (Rework): Die verbindliche Tabelle bewohnt @mcc/shared.
+  import('@mcc/shared'),
   import('./schema'),
   import('drizzle-orm'),
 ]);
@@ -111,6 +113,16 @@ await setAttributes('Felsmagie', 'KRA', 'MYS');
 await setAttributes('Klingenwaffen', 'ALTER', 'STAND');
 await setAttributes('Motorik', 'ALT', 'STAND');
 await setAttributes('Kampfmagie', 'ALT', 'STAND');
+
+// 4a) Rework-Finding 3 (INT-000088): Tabellentalente mit fehlender oder
+//     nicht parsebarer Config werden vom Sync NICHT überschrieben – die
+//     Sync-Routine darf nie ein ganzes Config-Objekt auf nur zwei Felder
+//     reduzieren und so kategorie/maxWert/beschreibung verlieren.
+const naturkunde = (await db.select().from(skills).where(eq(skills.name, 'Naturkunde')))[0];
+await db.update(skills).set({ config: null }).where(eq(skills.id, naturkunde.id));
+const laenderkunde = (await db.select().from(skills).where(eq(skills.name, 'Länderkunde')))[0];
+await db.update(skills).set({ config: 'kein gültiges json{' }).where(eq(skills.id, laenderkunde.id));
+
 // Nutzerdefinierter Eintrag ohne Tabellenbezug bleibt verschont.
 await db.insert(skills).values({
   id: 'hausregel-talent',
@@ -138,6 +150,12 @@ assert.equal((await configOf('Kampfmagie')).attribut1, 'ALT');
 assert.equal((await configOf('Kampfmagie')).attribut2, 'STAND');
 assert.equal((await configOf('Hausregel-Talent')).attribut1, 'HIN');
 assert.equal((await configOf('Hausregel-Talent')).attribut2, 'MUT');
+
+// 4a) Fehlende und nicht parsebare Configs sind unverändert geblieben:
+const naturkundeNachSync = (await db.select().from(skills).where(eq(skills.name, 'Naturkunde')))[0];
+assert.equal(naturkundeNachSync.config, null, 'Config NULL wird nicht überschrieben');
+const laenderkundeNachSync = (await db.select().from(skills).where(eq(skills.name, 'Länderkunde')))[0];
+assert.equal(laenderkundeNachSync.config, 'kein gültiges json{', 'Kaputtes JSON wird nicht überschrieben');
 
 // 5) Beschreibungen und übrige Config-Felder bleiben erhalten.
 const wahrnehmung = (await db.select().from(skills).where(eq(skills.name, 'Wahrnehmung')))[0];

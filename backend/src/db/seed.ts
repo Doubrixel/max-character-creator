@@ -13,6 +13,7 @@ import {
   skills,
   strengths,
 } from './schema';
+import { NICHT_KAMPF_TALENT_ATTRIBUTE } from '@mcc/shared';
 
 async function isEmpty(table: any): Promise<boolean> {
   const rows = await db.select().from(table).limit(1);
@@ -26,69 +27,19 @@ function skillId(name: string): string {
 }
 
 /**
- * INT-000088 (SF-000027): Verbindliche Attributzuordnung aller 46 Nicht-
- * Kampftalente — Quelle: Nutzerliste aus SF-000027, Kürzel-Mapping laut
- * Nutzerentscheidung vom 23.12.2026 (Bew=GEW, Stä/KK=KRA, FF=FIN). Die
- * Reihenfolge (erster/zweiter Wert) ist ebenfalls verbindlich.
- *
- * Kampffertigkeiten sind ausgenommen; ihre waffenspezifische Zuordnung kommt
- * laut Anfragenden später und bleibt unverändert.
+ * INT-000088 (SF-000027): Die verbindliche Attributzuordnung aller 46 Nicht-
+ * Kampftalente bewohnt zentral @mcc/shared (`talentAttribute.ts`) –
+ * Rework-Finding 1: auch Frontend-Anzeigen lösen dieselbe Tabelle auf.
+ * Kürzel-Mapping laut Nutzerentscheidung vom 23.12.2026 (Bew=GEW,
+ * Stä/KK=KRA, FF=FIN); die Reihenfolge (erster/zweiter Wert) ist ebenfalls
+ * verbindlich. Kampffertigkeiten sind ausgenommen; ihre waffenspezifische
+ * Zuordnung kommt laut Anfragenden später und bleibt unverändert.
  *
  * Diskrepanzregel (Kriterium 4): Die Bibliothek enthält „Feinmotorik" nicht —
  * dort existiert „Motorik" (aktuell FIN/GEW). Diese Zuordnung wird hier NICHT
  * stillschweigend gemappt; „Motorik" und der überzählige Eintrag „Kampfmagie"
  * (MUT/MYS) bleiben unverändert und die Diskrepanz ist im Ticket dokumentiert.
  */
-export const NICHT_KAMPF_TALENT_ATTRIBUTE: Readonly<Record<string, readonly [string, string]>> = {
-  // Fertigkeiten
-  'Akrobatik': ['GEW', 'KRA'],
-  'Athletik': ['GEW', 'KRA'],
-  'Feinmotorik': ['FIN', 'GEW'],
-  'Heimlichkeit': ['GEW', 'INT'],
-  'Schwimmen': ['KON', 'KRA'],
-  'Tierführung': ['CHA', 'GEW'],
-  'Überleben': ['INT', 'KON'],
-  'Wahrnehmung': ['INT', 'KLU'],
-  'Zähigkeit': ['KON', 'KRA'],
-  'Anführen': ['MUT', 'CHA'],
-  'Diplomatie': ['CHA', 'KLU'],
-  'Empathie': ['INT', 'CHA'],
-  'Redegewandtheit': ['CHA', 'INT'],
-  'Entschlossenheit': ['CHA', 'KON'],
-  'Arkane Kunde': ['MYS', 'KLU'],
-  'Geschichten und Mythen': ['MYS', 'KLU'],
-  'Götter und Okkultismus': ['HIN', 'KLU'],
-  'Länderkunde': ['INT', 'KLU'],
-  'Naturkunde': ['INT', 'KLU'],
-  'Straßenkunde': ['CHA', 'INT'],
-  'Alchemie': ['FIN', 'KLU'],
-  'Darbietung': ['MUT', 'CHA'],
-  'Edelhandwerk': ['KLU', 'FIN'],
-  'Handwerk': ['KON', 'KRA'],
-  'Heilkunde': ['INT', 'KLU'],
-  'Mechanik': ['KLU', 'FIN'],
-  'Seefahrt': ['GEW', 'KON'],
-  // Magieschulen
-  'Bannmagie': ['MYS', 'KLU'],
-  'Beherrschungsmagie': ['MYS', 'KLU'],
-  'Bewegungsmagie': ['MYS', 'GEW'],
-  'Erkenntnismagie': ['MYS', 'KLU'],
-  'Felsmagie': ['MYS', 'KON'],
-  'Feuermagie': ['MYS', 'CHA'],
-  'Heilungsmagie': ['MYS', 'KLU'],
-  'Illusionsmagie': ['MYS', 'CHA'],
-  'Lichtmagie': ['MYS', 'CHA'],
-  'Naturmagie': ['MYS', 'CHA'],
-  'Raummagie': ['MYS', 'KLU'],
-  'Schattenmagie': ['MYS', 'INT'],
-  'Schicksalsmagie': ['MYS', 'CHA'],
-  'Schutzmagie': ['MYS', 'CHA'],
-  'Stärkungsmagie': ['MYS', 'KRA'],
-  'Todesmagie': ['MYS', 'KLU'],
-  'Verwandlungsmagie': ['MYS', 'KON'],
-  'Wassermagie': ['MYS', 'INT'],
-  'Windmagie': ['MYS', 'KLU'],
-};
 
 // Fertigkeiten (27) + Kampffertigkeiten (7) + Magieschulen (20) = 54
 // INT-000088: Attributpaare der Nicht-Kampftalente = verbindliche Tabelle
@@ -221,12 +172,19 @@ async function syncSkillAttributes(): Promise<void> {
     const pair = NICHT_KAMPF_TALENT_ATTRIBUTE[row.name];
     if (!pair) continue;
 
-    let cfg: Record<string, unknown> = {};
+    // Rework-Finding 3 (INT-000088): Fehlt die Config oder ist sie nicht
+    // lesbar, enthält sie u. U. kategorie/maxWert/beschreibung auf anderem
+    // Weg. Der Sync überschreibt hier nichts – ein Talent mit kaputter
+    // Config darf nicht stillschweigend auf { attribut1, attribut2 }
+    // reduziert und so aus den Erstellungstabellen verdrängt werden.
+    if (!row.config) continue;
+    let cfg: Record<string, unknown>;
     try {
-      cfg = row.config ? JSON.parse(row.config) : {};
+      cfg = JSON.parse(row.config);
     } catch {
-      cfg = {};
+      continue;
     }
+    if (!cfg || typeof cfg !== 'object') continue;
     // Kriterium 2: Kampffertigkeiten bleiben unverändert – auch dann, wenn
     // ein Tabellenname vom Nutzer in die Kampfkategorie verschoben wurde.
     if (cfg.kategorie === 'kampf') continue;
@@ -237,6 +195,10 @@ async function syncSkillAttributes(): Promise<void> {
       .set({ config: JSON.stringify(next), updatedAt: now })
       .where(eq(skills.id, row.id));
     updated++;
+    // Rework-Finding 4 (INT-000088): Jede Rücksetzung ist beobachtbar –
+    // Angaben, die der Nutzer über die Bibliotheksmaske geändert hatte,
+    // werden beim Start sichtbar (Protokoll) auf die Tabelle zurückgesetzt.
+    console.log(`Seed: talent attribute pair reset to binding table for "${row.name}" (${pair[0]}/${pair[1]})`);
   }
 
   if (updated > 0) {
