@@ -19,6 +19,7 @@ Inhalt:
 - Bonus-Felder direkt hinter dem Kürzel anordnen (INT-000032 / SF-000014)
 - Attribute: Wert und Modifikator zusammen, einheitliche Kürzel (INT-000087 / SF-000027)
 - Attributpaare an jedem Talent sehen (INT-000088 / SF-000027)
+- Der Charakterbogen in der Chronik (INT-000089 / SF-000027)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -1204,9 +1205,120 @@ eine andere Anzeige und bleibt wie gehabt.
 
 - Die Kampffertigkeiten sind ausgenommen; ihre waffenspezifische Zuordnung
   kommt später und bleibt bis dahin unverändert.
-- Der Chronik-Charakterbogen zeigt die Paare noch nicht (folgt mit Paket 3).
+- Der Chronik-Charakterbogen zeigt die Paare ebenfalls — seit INT-000089
+  (siehe Abschnitt „Der Charakterbogen in der Chronik" unten).
 - Für tabellengebundene Talente lässt sich die Zuordnung weder in der UI noch
   dauerhaft über die Bibliothek ändern; sie ist an die verbindliche Tabelle
   gebunden.
 - Die Namen „Motorik"/„Kampfmagie" und deren Paare bleiben bewusst unverändert,
   bis die Diskrepanz geklärt ist.
+
+---
+
+## Der Charakterbogen in der Chronik (INT-000089 / SF-000027)
+
+Anwenderhandbuch für die Chronik (Stand: 23.12.2026). Jeder gespeicherte
+Charakter öffnet im selben einheitlichen Charakterbogen, aufgebaut wie die
+Schritte der Charaktererstellung, in denen Sie Fähigkeitspunkte sowie Stärken
+und Ressourcen vergeben. Auch Talente mit Wert **0** werden angezeigt, und Sie
+können Elemente anklicken, um am rechten Rand das Info-/Detailfenster mit
+Bemerkungen, Erklärungen oder Regeltexten zu öffnen. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Der Bogen fasst alle Angaben Ihres Charakters in einem festen Format
+zusammen — gleiches Layout, gleiche Reihenfolge, gleiche Bedienung für jeden
+Charakter: Kopfzeilen „Schicksal/Rasse/Kultur", **Attribute** (alle zehn, mit
+Wert und Modifikator wie „14 (+2)"), **Abgeleitete Werte**, die Talent-Tabellen
+**Fertigkeiten**, **Kampffertigkeiten** und **Magieschulen** (je Zeile Name,
+Attributpaar wie „MYS · KLU" und Wert) und — wenn vorhanden — **„Weitere
+Talente"**, **Zauber**, **Ressourcen**, **Stärken**, **Meisterschaften** sowie
+**Rassen-Vorteile/-Nachteile**. Der XP-Bereich der Chronik bleibt unverändert.
+Der Bogen ist reine Anzeige: Es gibt keine Änderungsmöglichkeit, und ein Klick
+verändert keinen Wert.
+
+### Voraussetzungen
+
+- Sie haben die App geöffnet und wählen in der Navigation **„Chronik"**.
+- Mindestens ein Charakter mit Status „Fertig" existiert.
+- Die Instanz läuft mit der aktuellen Version (Update vom 23.12.2026); nach
+  einem Update einmal die Seite neu laden.
+
+### So bedienen Sie den Bogen
+
+1. Klicken Sie in der Chronik auf die Karte des Charakters. Der Bogen öffnet
+   sich mit allen Bereichen; über **„← Zurück zur Liste"** kehren Sie zur
+   Liste zurück.
+2. **Talente ablesen:** Jede Talentzeile zeigt Name, Attributpaar (z. B.
+   **„INT · KON"** bei Überleben) und Wert. Talente, die keinen Punkt haben,
+   stehen mit **Wert 0** in derselben Tabelle und im selben Format wie
+   Talente mit Wert > 0.
+3. **Details aufrufen:** Klicken Sie auf ein Element — Attribute, abgeleitete
+   Werte, Talentzeilen mit Regeltext, Zauber, Ressourcen, Stärken,
+   Meisterschaften, Rassen-Vorteile/-Nachteile oder die Kopfzeilen
+   Schicksal/Rasse/Kultur. Rechts öffnet das Info-/Detailfenster mit Name,
+   Typ (z. B. „Fertigkeit", „Attribut", „Stärke") und dem gepflegten Text;
+   bei Attributen steht zusätzlich „Aktueller Wert: 14 (+2)". Ein Klick auf
+   ein anderes Element zeigt dessen Details im selben Fenster.
+4. **Fenster schließen:** Über die Schaltfläche **„×"** oder mit der Taste
+   **Escape**. Bei schmalem Fenster (unter ca. 1280 px Breite) können Sie es
+   zusätzlich durch Klick auf den abgedunkelten Hintergrund schließen.
+5. **Schmaler Bildschirm:** Bei schmaler Fensterbreite (z. B. 375 × 800
+   Pixel) bleibt die Navigation am oberen Rand sichtbar und bedienbar; das
+   Info-/Detailfenster öffnet als Overlay am rechten Rand über dem Bogen, und
+   kein Bereich wird abgeschnitten.
+
+### Erwartete Rückmeldungen
+
+- Jeder Charakter öffnet im selben Layout: Bereiche, Struktur und Reihenfolge
+  sind bei allen Charakteren identisch; die Chronik-Liste selbst bleibt
+  unverändert (Name, Status „Fertig", Level/XP).
+- Alle zehn Attribute erscheinen mit Vollnamen (HIN = **Hingabe**, nie
+  „Hinterhalt"; Fingerfertigkeit heißt FIN) und Wert plus Modifikator,
+  z. B. **Mut 14 (+2)**.
+- Jede Talentzeile trägt das Attributpaar als Kürzel (z. B. „MYS · KLU" bei
+  Arkane Kunde, „HIN · KLU" bei Götter und Okkultismus), ohne Modifikator;
+  keine Talentzeile ohne Paar.
+- 0-Wert-Talente fehlen nicht: Was Sie in der Erstellung ohne Punkte
+  beibehalten haben (z. B. Schwimmen oder eine Magieschule ohne Zauberauswahl),
+  steht mit **„0"** in der Tabelle.
+- Klicks öffnen nur das Infofenster und ändern keine Werte; im Bogen gibt es
+  keine „+"/„−"-Buttons oder Eingabefelder. Der XP-Bereich („+ XP hinzufügen",
+  „XP ausgeben", „XP-Verlauf") funktioniert wie zuvor.
+- Talente ohne gepflegten Regeltext erscheinen mit Name, Paar und Wert,
+  öffnen aber kein Detailfenster.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Ein Talent lässt sich nicht anklicken | Für dieses Talent ist kein Regeltext gepflegt. Er lässt sich in der Bibliothek unter „Fähigkeiten" über „Bearbeiten" nachpflegen; danach öffnet der Klick im Bogen das Detailfenster. |
+| Das Fenster schließt sich beim Klick neben dem Bogen nicht | Bei breitem Fenster steht das Detailfenster als Spalte neben dem Bogen; dort schließen Sie über „×" oder Escape. Der Klick auf den Hintergrund schließt nur bei schmalem Fenster (Overlay). |
+| „Charakter konnte nicht geladen werden." | Der Charakterzustand oder die Bibliotheksdaten konnten nicht geladen werden. Prüfen Sie die Verbindung zur Instanz und laden Sie die Seite neu. |
+| Ein Attributpaar zeigt „—" | Der Bibliothekseintrag dieses Talents hat keine Attributzuordnung. Name und Wert der Zeile bleiben davon unberührt. |
+| Ein unbekannter Name steht unter „Weitere Talente" | Es handelt sich um einen Altbestand, den es in der Bibliothek nicht mehr gibt; sein Wert bleibt erhalten und wird nicht verworfen. |
+| Ein Klick ändert einen Wert | Das sollte nicht passieren: Der Bogen ist reine Anzeige. Laden Sie die Seite neu; Änderungen an Ihrem Charakter gibt es nur über den XP-Bereich oder einen Erstellvorgang. |
+
+### Speicherung
+
+- Der Bogen speichert nichts: Er liest den gespeicherten Charakterzustand und
+  die Bibliothek. Änderungen an Ihrem Charakter entstehen ausschließlich
+  durch die XP-Ausgabe im XP-Bereich oder durch einen Erstellvorgang.
+- Bestehende Charaktere erscheinen ohne Umwandlung im neuen Layout; es gibt
+  keine Datenmigration, und der XP-Verlauf bleibt erhalten.
+
+### Grenzen
+
+- Der Bogen ist Lesestand: Attribute, Talente, Stärken und Ressourcen lassen
+  sich über die Chronik nicht ändern.
+- Nur Elemente mit gepflegtem Text öffnen das Info-/Detailfenster; Talente
+  ohne Regeltext bleiben reine Zeilen.
+- Der Spaltenkopf aller Talent-Tabellen heißt „Fertigkeit" — auch in den
+  Tabellen „Kampffertigkeiten" und „Magieschulen"; die Zuordnung erkennen Sie
+  an der Bereichsüberschrift über der Tabelle.
+- Bei schmalem Fenster öffnet das Detailfenster als Overlay am rechten Rand
+  (mit abgedunkeltem Hintergrund); eine Tastatur-Fangschleife (Focus-Trap)
+  gibt es nicht — „×" und Escape erreichen Sie immer.
+- Der XP-Bereich und die XP-Ausgabe bleiben unverändert (bestehendes
+  Verhalten, nicht Teil dieser Änderung).
