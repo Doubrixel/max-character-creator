@@ -17,6 +17,7 @@ Inhalt:
 - Charakterweite Obergrenze über alle Creation-Schritte (INT-000030 / SF-000014)
 - Nicht mehrfach wählbare Stärken nur einmal pro Charakter (INT-000031 / SF-000014)
 - Bonus-Felder direkt hinter dem Kürzel anordnen (INT-000032 / SF-000014)
+- Attribute: Wert und Modifikator zusammen, einheitliche Kürzel (INT-000087 / SF-000027)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -188,16 +189,16 @@ Einträge der anderen Seite nicht.
 Anwenderhandbuch zur Geschwindigkeit in der Charaktererstellung, in der Chronik und
 in der Bibliothek (Stand: 27.11.2026). Die Geschwindigkeit wird **`GES`** genannt
 und immer als **GES = GK + GE** berechnet: Größenklasse der gewählten Rasse plus
-Modifikator des Attributs Gewandheit. Sie ist ein abgeleiteter Wert — Sie geben ihn
+Modifikator des Attributs Gewandtheit. Sie ist ein abgeleiteter Wert — Sie geben ihn
 nicht selbst ein, er ändert sich automatisch, wenn sich GK oder GE ändern.
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
 ### Worum es geht
 
 Die Größenklasse (GK) kommt aus der gewählten Rasse (z. B. Mensch 3, Elf 2).
-Gewandheit (GEW) ist eines der zehn Attribute; maßgeblich für GES ist nicht der
+Gewandtheit (GEW) ist eines der zehn Attribute; maßgeblich für GES ist nicht der
 Attributwert selbst, sondern sein Modifikator: 18 → +4, 14 → +2, 12 → +1,
-10/11 → 0, 9/8 → −1. Beispiel: Mensch mit GK 3 und Gewandheit 18 (+4) ergibt
+10/11 → 0, 9/8 → −1. Beispiel: Mensch mit GK 3 und Gewandtheit 18 (+4) ergibt
 **GES 7**.
 
 ### Voraussetzungen
@@ -215,7 +216,7 @@ Attributwert selbst, sondern sein Modifikator: 18 → +4, 14 → +2, 12 → +1,
    unter die Attributzuordnung zum Abschnitt **„Abgeleitete Werte"**.
 2. Suchen Sie die Kachel **„Geschwindigkeit"** (auch „GES" möglich). Sie zeigt die
    Formel **„GK + GE"** und darunter den Wert.
-3. Ordnen Sie im Bereich „Attribute zuordnen" dem Kasten **„GEW Gewandheit"**
+3. Ordnen Sie im Bereich „Attribute zuordnen" dem Kasten **„GEW Gewandtheit"**
    einen Wert aus dem Werte-Pool zu, z. B. **18**. Neben dem Attributwert erscheint
    der Modifikator „+4", und die Geschwindigkeits-Kachel zeigt sofort **7** — ohne
    dass Sie die Seite neu laden.
@@ -240,7 +241,7 @@ Attributwert selbst, sondern sein Modifikator: 18 → +4, 14 → +2, 12 → +1,
 
 - Die Kachel in der Erstellung zeigt Beschriftung, Formel „GK + GE" und den
   berechneten Wert (Mensch/GEW 18 → „7").
-- Jede Änderung an Gewandheit oder Rasse wirkt sofort und ohne Neuladen.
+- Jede Änderung an Gewandtheit oder Rasse wirkt sofort und ohne Neuladen.
 - Der Charakterbogen zeigt denselben GES-Wert wie die Erstellung.
 - Die bereits bekannten abgeleiteten Werte (z. B. Lebenspunkte, Verteidigung,
   Initiative) und ihre Formeln sind weiterhin vorhanden und unverändert.
@@ -249,9 +250,9 @@ Attributwert selbst, sondern sein Modifikator: 18 → +4, 14 → +2, 12 → +1,
 
 | Situation | Bedeutung / Lösung |
 |---|---|
-| Die Kachel zeigt „—" statt einer Zahl | Gewandheit ist noch nicht zugeordnet. Ordnen Sie im Werte-Pool einen Wert dem Kasten „GEW Gewandheit" zu. Ein Wert, der nur im Pool liegt, aber keinem Attribut zugeordnet ist, reicht nicht. |
-| Der GES-Wert scheint falsch | Prüfen Sie die Größenklasse der gewählten Rasse und den Modifikator von Gewandheit (18→+4, 14→+2, 12→+1, 10/11→0, 9/8→−1). GES ist immer GK + dieser Modifikator, nie der Rohwert der Gewandheit. |
-| Sie möchten den Wert direkt korrigieren | Das geht bewusst nicht: GES ist abgeleitet. Ändern Sie stattdessen die Rasse (GK) oder den Gewandheitswert (GE). |
+| Die Kachel zeigt „—" statt einer Zahl | Gewandtheit ist noch nicht zugeordnet. Ordnen Sie im Werte-Pool einen Wert dem Kasten „GEW Gewandtheit" zu. Ein Wert, der nur im Pool liegt, aber keinem Attribut zugeordnet ist, reicht nicht. |
+| Der GES-Wert scheint falsch | Prüfen Sie die Größenklasse der gewählten Rasse und den Modifikator von Gewandtheit (18→+4, 14→+2, 12→+1, 10/11→0, 9/8→−1). GES ist immer GK + dieser Modifikator, nie der Rohwert der Gewandtheit. |
+| Sie möchten den Wert direkt korrigieren | Das geht bewusst nicht: GES ist abgeleitet. Ändern Sie stattdessen die Rasse (GK) oder den Gewandtheitswert (GE). |
 | Der Eintrag fehlt in der Bibliothek | Die Bibliothek ergänzt den Eintrag „Geschwindigkeit" beim Start der Instanz automatisch. Laden Sie die Seite nach einem Update neu. |
 
 ### Speicherung
@@ -259,7 +260,7 @@ Attributwert selbst, sondern sein Modifikator: 18 → +4, 14 → +2, 12 → +1,
 - Schließen Sie den Charakter mit **„Charakter fertigstellen"** ab, wird GES mit
   ihm gespeichert und in der Chronik angezeigt.
 - Für Bestandscharaktere wird GES automatisch aus deren vorhandenen Werten
-  (Größenklasse und Gewandheit) berechnet. Sie müssen ältere Charaktere weder
+  (Größenklasse und Gewandtheit) berechnet. Sie müssen ältere Charaktere weder
   neu speichern noch nachträglich bearbeiten; ihre übrigen Werte bleiben
   unverändert.
 
@@ -267,7 +268,7 @@ Attributwert selbst, sondern sein Modifikator: 18 → +4, 14 → +2, 12 → +1,
 
 - **Nicht manuell editierbar:** Es gibt für GES kein Eingabefeld, keinen Zähler
   und keine Auswahlliste — weder in der Erstellung noch im Charakterbogen.
-- **Platzhalter statt Zahl:** Solange Gewandheit nicht zugeordnet ist, steht „—".
+- **Platzhalter statt Zahl:** Solange Gewandtheit nicht zugeordnet ist, steht „—".
   Es wird weder „0" noch die Größenklasse allein angezeigt.
 - **Formelanzeige:** Die Formel „GK + GE" erscheint dort, wo auch die anderen
   abgeleiteten Werte ihre Formel zeigen (Erstellung und Bibliothek). Im
@@ -281,6 +282,11 @@ Attributwert selbst, sondern sein Modifikator: 18 → +4, 14 → +2, 12 → +1,
 
 Anwenderhandbuch für die Bibliothek, die Charaktererstellung und die Chronik.
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+**Stand INT-000087 (23.12.2026):** Das Kürzel der Fingerfertigkeit in den
+Bonus-Feldern heißt jetzt **FIN** (nicht FF) und die Reihenfolge der
+Attributkürzel ist MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA. Werte,
+Eingabe und Anrechnung der Boni sind unverändert.
 
 ### Worum es geht
 
@@ -311,7 +317,7 @@ müssen den Bonus nicht selbst im Charakterbogen eintragen.
 3. Aktivieren Sie die Checkbox **„Passiver Bonus"**. Das Formular klappt unten
    die Ansicht **„Passive Boni"** auf.
 4. Sie sehen zwanzig Felder, die ausschließlich mit den etablierten **Kürzeln**
-   beschriftet sind: die zehn Attribute **MUT, KLU, INT, CHA, HIN, MYS, FF, GEW,
+   beschriftet sind: die zehn Attribute **MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW,
    KON, KRA** und die zehn abgeleiteten Werte **LP** (Lebenspunkte), **FK**
    (Focus), **SP** (Spirit), **VTD** (Verteidigung), **KW** (Körperlicher
    Widerstand), **GW** (Geistiger Widerstand), **SS** (Schadensschwelle), **INI**
@@ -471,7 +477,7 @@ Lebenspunkte.
 | Der Bonus wirkt grundsätzlich nicht | Öffnen Sie den Eintrag in **Bibliothek → Stärken/Meisterschaften** mit **„Bearbeiten"**: Die Checkbox „Passiver Bonus" muss aktiv sein und hinter dem Kürzel muss eine ganze Zahl stehen. |
 | Der Wert ist überraschend hoch | Mehrere Bonusquellen addieren sich. Prüfen Sie Ihre gewählten Stärken/Vorteile und die von der Rasse gewährten Vorteile; inaktive oder leere Einträge zählen nicht. |
 | Fehlermeldung „Passive Boni konnten nicht geladen werden" | Laden Sie den Schritt erneut. Bis die Boni verfügbar sind, erscheinen die unveränderten Rohwerte; es werden keine falschen Werte gespeichert. |
-| Ein GEW-Bonus verändert die Geschwindigkeit nicht | Das ist erwartet: GES wird aus dem Rohwert der Gewandheit berechnet; der Bonus erhöht nur den angezeigten GEW-Wert. |
+| Ein GEW-Bonus verändert die Geschwindigkeit nicht | Das ist erwartet: GES wird aus dem Rohwert der Gewandtheit berechnet; der Bonus erhöht nur den angezeigten GEW-Wert. |
 
 ### Speicherung
 
@@ -931,6 +937,10 @@ Zwischen zwei Paaren ist der Abstand deutlich größer. Die Kürzel, die Werte u
 die Bedienung der Boni bleiben unverändert. Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000087 (23.12.2026):** Das Kürzel der Fingerfertigkeit heißt jetzt
+**FIN** (nicht FF) und die Reihenfolge der Attributkürzel ist MUT, KLU, INT,
+CHA, MYS, HIN, FIN, GEW, KON, KRA. Die Anordnung der Paare ändert sich nicht.
+
 ### Worum es geht
 
 Früher stand zwischen einem Kürzel und seinem Textfeld eine große Lücke, sodass
@@ -955,7 +965,7 @@ verwenden.
 1. Aktivieren Sie im Formular die Checkbox **„Passiver Bonus"**. Unten klappt
    das Fenster **„Passive Boni"** auf.
 2. Lesen Sie die Kürzel in der bekannten Reihenfolge: **MUT, KLU, INT, CHA,
-   HIN, MYS, FF, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES**.
+   MYS, HIN, FIN, GEW, KON, KRA, LP, FK, SP, VTD, KW, GW, SS, INI, GK, GES**.
 3. Jedes Kürzel hat **direkt rechts daneben sein eigenes Textfeld**, z. B.
    „MUT [ 2 ]". Der Abstand zum nächsten Paar („KLU …") ist deutlich größer.
 4. Tragen Sie den Bonus in das Textfeld hinter dem gewünschten Kürzel ein,
@@ -1010,3 +1020,89 @@ verwenden.
   weil beide dasselbe Fenster verwenden.
 - Eingabe, Speichern, Laden, mehrfach wählbare Konfiguration und die
   Anrechnung der Boni in Creation und Chronik bleiben unverändert.
+
+---
+
+## Attribute: Wert und Modifikator zusammen, einheitliche Kürzel (INT-000087 / SF-000027)
+
+Anwenderhandbuch für Charaktererstellung, Chronik und Bibliothek (Stand:
+23.12.2026). Überall, wo ein Attributwert oder sein Modifikator angezeigt wird,
+stehen beide gemeinsam da — im Format **„12 (+1)"**. Das System hat genau **zehn
+Attribute** mit einheitlichen Kürzeln (den ersten 3 Buchstaben in Caps):
+**MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA**. HIN steht überall für
+**Hingabe** (nie für „Hinterhalt"), Fingerfertigkeit heißt **FIN** (statt FF),
+Gewandtheit wird vollständig „Gewandtheit" geschrieben und Kraft heißt „Kraft"
+(nicht „Körperkraft"). Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Der Modifikator ergibt sich aus dem Attributwert: 12 → +1, 14 → +2, 11/10 → 0,
+9 → −1 (Formel: `(Wert − 10) / 2`, abgerundet). Früher zeigte der
+Chronik-Charakterbogen nur den Attributwert; jetzt sehen Sie Wert und
+Modifikator an derselben Stelle, ohne selbst rechnen zu müssen. Ältere
+Charaktere, die noch unter dem Altkürzel **FF** gespeichert wurden, werden beim
+Lesen automatisch auf **FIN** abgebildet — ihre Werte bleiben erhalten.
+
+### Voraussetzungen
+
+- Sie haben **Creation** oder **Chronik** geöffnet; für die Chronik existiert
+  mindestens ein Charakter mit Status „Fertig".
+- Für die Bibliothek: Unterreiter **„Fähigkeiten"**.
+
+### Wo Sie Wert und Modifikator ablesen
+
+1. **Erstellung, Schritt „7. Attribute":** Ordnen Sie im Bereich „Attribute
+   zuordnen" einem Attribut einen Wert aus dem Werte-Pool zu. Auf der
+   Attributkarte stehen Wert und Modifikator gemeinsam, z. B. **„14 (+2)"** —
+   zusätzlich zu den passiven Boni aus früheren Schritten (siehe „Passive Boni
+   schon im Schritt ‚7. Attribute' sehen").
+2. **Chronik, Charakterbogen:** Öffnen Sie den Charakter und den Abschnitt
+   **„Attribute"**. Alle zehn Attribute stehen mit Vollnamen und jeweils
+   **„wert (mod)"** da, z. B. **Hingabe 12 (+1)**, **Fingerfertigkeit 11 (0)**,
+   **Kraft 7 (-2)**.
+3. **Bibliothek, Fähigkeiten:** Die Attributangaben der Fertigkeiten und
+   Magieschulen verwenden die einheitlichen Kürzel, z. B. Alchemie
+   **„INT/FIN"**. In den Bearbeiten-Dropdowns „Attribut 1"/„Attribut 2" wählen
+   Sie aus: „Keines, MUT (Mut), KLU (Klugheit), INT (Intuition), CHA
+   (Charisma), MYS (Mystik), HIN (Hingabe), FIN (Fingerfertigkeit), GEW
+   (Gewandtheit), KON (Konstitution), KRA (Kraft)".
+
+### Erwartete Rückmeldungen
+
+- Überall, wo ein Attributwert sichtbar ist, steht auch sein Modifikator — und
+  umgekehrt. Kein Wert erscheint ohne Modifikator.
+- Attribute ohne Zuordnung zeigen in der Erstellung nur **„—"**, ohne Wert und
+  ohne Modifikator.
+- Es gibt genau zehn Attribute; „Hinterhalt", „FF", „Gewandheit" (ohne „theit")
+  und „Körperkraft" erscheinen nirgends als Attributname.
+- Bestehende Charaktere und Bibliothekseinträge zeigen dieselben Werte wie
+  zuvor; nur Kürzel und Beschriftung sind einheitlich.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Ein Attribut zeigt keinen Modifikator | In der Erstellung bedeutet „—" ohne Modifikator, dass dem Attribut noch kein Werte-Pool-Wert zugeordnet ist. Ordnen Sie einen Wert zu. |
+| Sie sehen „FF" oder „Hinterhalt" | Das sollte nicht mehr vorkommen. Falls ein Bildschirm es dennoch zeigt, aktualisieren Sie die Instanz; aktuelle Versionen zeigen FIN bzw. „Hingabe". |
+| Ein alter Charakter hatte einen Wert unter FF | Er wird beim Lesen automatisch unter FIN angezeigt; der Wert selbst ist nicht verloren und wird nicht geändert. |
+| Der Modifikator scheint falsch | Prüfen Sie die Formel: 12→+1, 14→+2, 11→0, 9→−1 (abgerundet `(Wert − 10) / 2`). Passive Boni sind im angezeigten Wert bereits enthalten. |
+
+### Speicherung
+
+- An der Speicherung Ihrer Charaktere ändert sich nichts: Nur Anzeige,
+  Beschriftung und interne Kürzel-Konstanten wurden vereinheitlicht. Werte,
+  Preise und Berechnungen bleiben unverändert.
+- Alte gespeicherte Zustände mit FF bleiben kompatibel: Beim Öffnen (und bei
+  einer XP-Ausgabe) werden die Kürzel wert-erhaltend auf FIN abgebildet;
+  unbekannte oder ungewöhnliche Einträge werden nicht verworfen.
+
+### Grenzen
+
+- Unzugewiesene Attribute in der Erstellung zeigen nur „—" — weder Wert noch
+  Modifikator.
+- Der Modifikator folgt der festen Formel und ist nicht separat einstellbar.
+- Es gibt weiterhin genau zehn Attribute; zusätzliche Kürzel (z. B. ein eigenes
+  „Stärke"-Attribut) gibt es nicht — Stä/KK sind das Kürzel KRA.
+- Bereits fertig erstellte Charaktere werden nicht nachträglich umgeschrieben;
+  die Normierung erfolgt beim Lesen.
