@@ -26,6 +26,7 @@ Inhalt:
 - Chronik-Bogen: festes rechtes Drittel für das Infofenster, Rassen-Vorteile/-Nachteile über den Stärken, alle Bogenelemente anklickbar (INT-000096 / SF-000027)
 - Kampffertigkeiten ohne Attributpaare in Chronik-Bogen, Erstellung und Bibliothek (INT-000097 / SF-000027)
 - Chronik-Bogen in voller Breite: Info-/Detailfenster im rechten Bildschirmdrittel (INT-000101 / SF-000027)
+- Genau eine Meisterschaft je Fertigkeit im Schritt „9. Meisterschaften" (INT-000090 / SF-000028)
 
 ---
 
@@ -2255,3 +2256,91 @@ Spielbalance.
   abgedeckt und dokumentiert.
 - Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
   über die genannten Testfälle.
+
+---
+
+## Genau eine Meisterschaft je Fertigkeit im Schritt „9. Meisterschaften" (INT-000090 / SF-000028)
+
+Ziel-Ticket INT-000090 (SF-000028): Im Schritt „9. Meisterschaften" des
+Erstellungs-Wizards (Schritt-Schlüssel `Zauber`) wird je qualifizierender
+Fertigkeit genau eine Meisterschaft gewählt. Vorher konnte das Auswahlfeld
+`Meisterschaft für {Fertigkeit}` beliebig viele Auswahlen an eine Fertigkeit
+anhängen.
+
+### Ist-Befund und Änderung
+
+- `frontend/src/components/creation/ZauberStep.tsx`: `setPflichtForSkill`
+  hängte ungefiltert an `pflicht[skill.id]` an; das dauerhaft leere
+  `<select>` (`aria-label={`Meisterschaft für ${skill.name}`}`) appendete damit
+  jede weitere Auswahl. Jetzt ersetzt `setPflichtForSkill` die Auswahl der
+  Fertigkeit (Ersetzen statt Aufstocken).
+- Das Auswahlfeld bleibt sichtbar, auch wenn der Pool leer ist; der bisherige
+  Alternativtext „Keine weitere Meisterschaft verfügbar." erscheint nun
+  zusätzlich statt als Ersatz für das Feld.
+- `shared/src/mehrfachAuswahl.ts`: neue Funktion `setzeMeisterschaftAuswahl`
+  (Ersetzen der Auswahl einer Fertigkeit). `filterVerfuegbareMeisterschaften`
+  bleibt unverändert und liefert weiterhin den Pool je Auswahlfeld:
+  mehrfach wählbare Meisterschaften werden characterweit über alle Fertigkeiten
+  gezählt, nicht mehrfach wählbare je Fertigkeit höchstens einmal.
+- Unverändert: `shared/src/meisterschaftWahl.ts` (`MEISTERSCHAFTS_SKILL_SCHWELLE
+  = 6`, `istMeisterschaftsRelevanteKategorie`, `masteryMatchesSkill`) sowie die
+  Aufnahme der Qualifizierenden in `ZauberStep`.
+
+### Semantik
+
+| Fall | Verhalten |
+|---|---|
+| Wahl für eine Fertigkeit | Genau ein Eintrag; eine erneute Wahl ersetzt den bisherigen Eintrag. |
+| Entfernen-Kreuz „×" | Nimmt den Eintrag weg; die Fertigkeit ist wieder ohne Meisterschaft und das Feld steht auf „— Meisterschaft wählen —". |
+| Mehrfach wählbare Meisterschaft (z. B. Obergrenze 2) | Für mehrere VERSCHIEDENE Fertigkeiten wählbar, bis die characterweite Obergrenze erreicht ist; danach in keinem Auswahlfeld mehr angeboten. Für dieselbe Fertigkeit nicht doppelt wählbar. |
+| Nicht mehrfach wählbare Meisterschaft | Je Fertigkeit höchstens eine Auswahl; für andere Fertigkeiten weiterhin verfügbar. |
+| Geltungsbereich | Alle Kategorien mit Auswahlfeld in Schritt 9: Talent-, Kampf- und Magie-Fertigkeiten (Wert ≥ 6). |
+
+### Gültigkeit des Schritts
+
+`onValid` und der Hinweis „Noch {n} Fertigkeit(en) ohne Meisterschaft." bleiben
+unverändert: Der Schritt ist gültig, wenn jede qualifizierende Fertigkeit
+mindestens eine Meisterschaft trägt. Da über die Oberfläche keine zweite
+Auswahl je Fertigkeit mehr entsteht, ist der Zustand „zwei oder mehr
+Meisterschaften je Fertigkeit" neu nicht mehr erzeugbar.
+
+### Bestandsschutz
+
+- Es erfolgt keine rückwirkende Bereinigung: Bestehende Entwürfe und
+  Charaktere mit mehreren Meisterschaften je Fertigkeit werden unverändert
+  geladen, angezeigt und gespeichert; es wird nichts blockiert. Der
+  Gültigkeitsurteil des Schritts (`onValid`) prüft weiterhin nur, ob jede
+  qualifizierende Fertigkeit **mindestens eine** Meisterschaft trägt — ein
+  Überbestand im Altbestand sperrt „Weiter" also nicht.
+- Wählt der Anwender in einem solchen Altbestand für die betroffene Fertigkeit
+  aktiv eine neue Meisterschaft, ersetzt diese die bisherige Auswahl der
+  Fertigkeit (Ersetzen statt Aufstocken) — die Auswahl der Fertigkeit ist
+  danach wieder genau eine Meisterschaft.
+- Das Backend (`POST /api/characters`, `POST /api/characters/:id/steps/:step`)
+  legt bewusst **keine** serverseitige Sperre ein: Das Step-Delta führt
+  Meisterschaften je Fertigkeit nicht getrennt, eine serverseitige Prüfung auf
+  „genau eine je Fertigkeit" würde daher auch das erneute Speichern von
+  Altbeständen mit Überbestand blockieren (Entscheidung 4 des Tickets). Die
+  Regel wird im Wizard erzwungen.
+- Die Chronik ist nicht betroffen: `XpPanel`/`CharacterSheet` und
+  `POST /api/characters/:id/xp/spend` verhalten sich unverändert; das
+  Aufleveln in der Chronik kann weiterhin mehrere Meisterschaften für dasselbe
+  Talent erwerben.
+
+### Betroffene Dateien
+
+| Datei | Änderung |
+|---|---|
+| `shared/src/mehrfachAuswahl.ts` | Neu: `setzeMeisterschaftAuswahl` (Ersetzen der Auswahl einer Fertigkeit); Kommentar an `filterVerfuegbareMeisterschaften` zur Ein-Auswahl-Regel. |
+| `frontend/src/components/creation/ZauberStep.tsx` | `setPflichtForSkill` nutzt `setzeMeisterschaftAuswahl`; Auswahlfeld bleibt sichtbar; Hinweis „Keine weitere Meisterschaft verfügbar." zusätzlich zum Feld. |
+| `backend/src/mehrfach/meisterschaft-schritt9.test.ts` | Neu: Unit-Tests für Ersetzen-/Ein-Auswahl-Logik, characterweite Obergrenze und je-Fertigkeit-Einzelauswahl (synthetische Daten). Registriert in `backend/package.json` (Testskript). |
+| `docs/anwenderhandbuch.md` | Neuer Abschnitt „Genau eine Meisterschaft je Fertigkeit in Schritt 9" sowie Anpassungen in „Passive Boni …" und „Vorteile und Meisterschaften mehrfach wählen". |
+| `docs/technische-dokumentation.md` | Dieser Abschnitt. |
+
+### Prüfungen
+
+- `npm test` (Backend-Testskript inkl. `src/mehrfach/meisterschaft-schritt9.test.ts`): grün.
+- `npm run typecheck --workspace=backend`: grün.
+- `npm run build --workspace=frontend`: grün.
+- Die UI-Abnahme der Schritt-9-Szenarien (MC-01 bis MC-09) erfolgt über die
+  Testfälle des Tickets gegen die QA-Instanz.
