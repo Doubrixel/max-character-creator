@@ -11,6 +11,7 @@ import {
   readMehrfachConfig,
   displayNameWithCount,
   filterVerfuegbareMeisterschaften,
+  setzeMeisterschaftAuswahl,
   formatTalentAttributpaar,
 } from '@mcc/shared'
 import type { PickedItem, PflichtMeisterschaft, PickedSpell } from '@mcc/shared'
@@ -249,12 +250,15 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
     )
 
   /**
-   * INT-000023 (Rework / MCC-010): Die Auswahl-Obergrenze gilt pro Eintrag
-   * characterweit, nicht je Fertigkeit. Eine mehrfach wählbare Meisterschaft,
-   * die bereits für eine andere Fertigkeit gewählt wurde, zählt daher mit und
-   * wird nach Erreichen der Obergrenze in keinem Auswahlfeld mehr angeboten.
-   * Nicht mehrfach wählbare Einträge verhalten sich unverändert (je Fertigkeit
-   * höchstens eine Auswahl).
+   * INT-000090 (SF-000028): Je qualifizierender Fertigkeit wird genau eine
+   * Meisterschaft gewählt. Eine erneute Wahl im Auswahlfeld ERSETZT die
+   * bisherige Auswahl dieser Fertigkeit (Ersetzen statt Aufstocken).
+   *
+   * Die characterweite Obergrenze mehrfach wählbarer Meisterschaften bleibt
+   * bestehen: Sie zählt über alle Fertigkeiten hinweg, wird also erreicht,
+   * sobald der Eintrag für mehrere VERSCHIEDENE Fertigkeiten gewählt wurde.
+   * Nicht mehrfach wählbare Meisterschaften bleiben je Fertigkeit einzeln
+   * wählbar und stehen anderen Fertigkeiten weiterhin zur Verfügung.
    */
   const poolForSkill = (
     skill: QualifyingSkill,
@@ -270,7 +274,9 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
     poolForSkill(skill, pflicht)
 
   const setPflichtForSkill = (skill: QualifyingSkill, m: PickedItem) => {
-    const next = { ...pflicht, [skill.id]: [...(pflicht[skill.id] ?? []), m] }
+    // INT-000090: Ersetzen statt Aufstocken – je Fertigkeit genau eine
+    // Meisterschaft.
+    const next = setzeMeisterschaftAuswahl(pflicht, skill.id, m)
     setPflicht(next)
     updateStepDelta('Zauber', {
       pflicht: toPflichtArray(next),
@@ -463,24 +469,25 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
                     ))}
                   </div>
                 )}
-                {pool.length > 0 ? (
-                  <select
-                    style={styles.select}
-                    aria-label={`Meisterschaft für ${skill.name}`}
-                    value=""
-                    onChange={(e) => {
-                      const mastery = pool.find((m) => m.id === e.target.value)
-                      if (mastery) setPflichtForSkill(skill, { id: mastery.id, name: mastery.name })
-                    }}
-                  >
-                    <option value="">— Meisterschaft wählen —</option>
-                    {pool.map((m) => (
-                      <option key={m.id} value={m.id}>{m.name}</option>
-                    ))}
-                  </select>
-                ) : (
+                {pool.length === 0 && (
                   <p style={styles.hint}>Keine weitere Meisterschaft verfügbar.</p>
                 )}
+                {/* INT-000090: Das Auswahlfeld bleibt sichtbar; eine erneute
+                    Wahl ersetzt die bisherige Auswahl dieser Fertigkeit. */}
+                <select
+                  style={styles.select}
+                  aria-label={`Meisterschaft für ${skill.name}`}
+                  value=""
+                  onChange={(e) => {
+                    const mastery = pool.find((m) => m.id === e.target.value)
+                    if (mastery) setPflichtForSkill(skill, { id: mastery.id, name: mastery.name })
+                  }}
+                >
+                  <option value="">— Meisterschaft wählen —</option>
+                  {pool.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
                 {selected.map((p, i) => {
                   const effekt = skill.pool.find((m) => m.id === p.id)?.effekt
                   return effekt

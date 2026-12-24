@@ -155,6 +155,14 @@ interface MeisterschaftAuswahlKandidat {
  *   d. h. Auswahlen für andere Fertigkeiten zählen ebenfalls mit.
  * - Alle anderen Einträge behalten das bisherige Verhalten (je Fertigkeit
  *   höchstens eine Auswahl) und bleiben für andere Fertigkeiten verfügbar.
+ *
+ * INT-000090 (SF-000028): Im Schritt „9. Meisterschaften" wird je Fertigkeit
+ * genau eine Meisterschaft gewählt — eine erneute Wahl ERSETZT die bisherige
+ * Auswahl dieser Fertigkeit (siehe `setzeMeisterschaftAuswahl`). Ein bereits
+ * für diese Fertigkeit gewählter, nicht mehrfach wählbarer Eintrag wird
+ * deshalb nicht mehr angeboten; eine mehrfach wählbare Meisterschaft bleibt
+ * dagegen für ANDERE Fertigkeiten verfügbar, bis ihre characterweite
+ * Obergrenze erreicht ist.
  */
 export function filterVerfuegbareMeisterschaften<
   T extends MeisterschaftAuswahlKandidat,
@@ -171,6 +179,22 @@ export function filterVerfuegbareMeisterschaften<
       max,
     )
   })
+}
+
+/**
+ * INT-000090 (SF-000028): Setzt die Meisterschaftsauswahl einer Fertigkeit im
+ * Schritt „9. Meisterschaften" — Ersetzen statt Aufstocken.
+ *
+ * Bestehende Auswahlen derselben Fertigkeit werden ersetzt, sodass je
+ * Fertigkeit genau eine Meisterschaft entsteht. Die Auswahlen anderer
+ * Fertigkeiten bleiben unverändert.
+ */
+export function setzeMeisterschaftAuswahl<T extends { id: string; name: string }>(
+  auswahl: Record<string, T[]>,
+  skillId: string,
+  meisterschaft: T,
+): Record<string, T[]> {
+  return { ...auswahl, [skillId]: [meisterschaft] }
 }
 
 const ROMAN_VALUES: readonly [number, string][] = [

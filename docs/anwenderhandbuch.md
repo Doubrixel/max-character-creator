@@ -24,6 +24,7 @@ Inhalt:
 - Der Chronik-Bogen: festes rechtes Drittel, Rassen-Vorteile über den Stärken, alles anklickbar (INT-000096 / SF-000027)
 - Kampffertigkeiten ohne Attributpaare (INT-000097 / SF-000027)
 - Der Chronik-Bogen in voller Bildschirmbreite: Infofenster im rechten Drittel (INT-000101 / SF-000027)
+- Genau eine Meisterschaft je Fertigkeit in Schritt 9 (INT-000090 / SF-000028)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -350,7 +351,10 @@ bleiben unverändert.
 - In „9. Meisterschaften" erscheint für jede Fertigkeit ab Wert 6, für die eine
   passende Meisterschaft mit Schwelle 1 verfügbar ist, ein Auswahlfeld
   **„Meisterschaft für {Fertigkeit}"**. Wählen Sie die Meisterschaft; ihr Bonus
-  wird angerechnet (Beispiel: MUT-Bonus +2 → Mut 14 wird zu 16).
+  wird angerechnet (Beispiel: MUT-Bonus +2 → Mut 14 wird zu 16). Je Fertigkeit
+  wird genau eine Meisterschaft gewählt — eine erneute Wahl im selben Feld
+  ersetzt die bisherige Auswahl dieser Fertigkeit (siehe Abschnitt „Genau eine
+  Meisterschaft je Fertigkeit in Schritt 9" unten).
 - Schließen Sie mit **„Charakter fertigstellen"** ab. In der Chronik sehen Sie
   die erhöhten Werte.
 
@@ -582,7 +586,12 @@ ebenfalls je Auswahl addiert: Gibt „Flink" **KON +1**, ergibt „Flink II" **K
    **„Meisterschaft für {Fertigkeit}"** die mehrfach wählbare Meisterschaft. Sie
    bleibt in den Auswahlfeldern, bis die Obergrenze erreicht ist; danach wird sie
    nicht mehr angeboten. Die Obergrenze gilt dabei für den ganzen Charakter, auch
-   wenn Sie die Meisterschaft für mehrere Fertigkeiten gewählt haben.
+   wenn Sie die Meisterschaft für mehrere Fertigkeiten gewählt haben. Je Fertigkeit
+   wird dabei genau eine Meisterschaft gewählt: Wählen Sie dieselbe mehrfach
+   wählbare Meisterschaft für eine zweite Fertigkeit, ist das eine weitere
+   Auswahl im Sinne der Obergrenze — für dieselbe Fertigkeit kann sie nicht
+   doppelt gewählt werden (siehe Abschnitt „Genau eine Meisterschaft je Fertigkeit
+   in Schritt 9" unten).
 3. Schließen Sie den Wizard wie gewohnt mit **„Charakter fertigstellen"** ab.
 
 Hinweis: In den Punkteschritten **„6. Ausbildung"** und **„8. Hobbybedarf"** kostet jede weitere Auswahl einer mehrfach wählbaren Stärke erneut Punkte; das Punktbudget begrenzt die Auswahl zusätzlich zur Obergrenze. Auch **„5. Kindheit"** hat inzwischen ein Punktbudget (1 Punkt) — siehe die Abschnitte „Mehrfach wählbar: Kosten und Punktbudget in der Creation" und „1 Punkt für Stärken in ‚5. Kindheit'" unten.
@@ -1782,3 +1791,87 @@ es beim vertrauten Drawer mit abgedunkeltem Hintergrund.
   nicht — dort war die Begrenzung zuvor nie wirksam.
 - Das Drawer-Verhalten (unter ca. 1280 px) und die Darstellung auf schmalen
   Bildschirmen (z. B. 375 × 800) bleiben unverändert.
+
+---
+
+## Genau eine Meisterschaft je Fertigkeit in Schritt 9 (INT-000090 / SF-000028)
+
+Anwenderhandbuch für die Charaktererstellung (Stand: 24.12.2026). In Schritt
+**„9. Meisterschaften"** gilt jetzt für **jede** qualifizierende Fertigkeit
+genau eine Meisterschaft. Das gilt für Talent-, Kampf- und Magie-Fertigkeiten
+gleichermaßen. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Bisher war es möglich, für eine Fertigkeit beliebig viele Meisterschaften
+anzuhängen — das Auswahlfeld **„Meisterschaft für {Fertigkeit}"** fügte jede
+Auswahl an. Jetzt gilt: **je Fertigkeit genau eine Meisterschaft**.
+
+Das Auswahlfeld bleibt sichtbar, und eine neue Wahl **ersetzt** die bisherige
+Auswahl dieser Fertigkeit (Ersetzen statt Aufstocken). Ein Klick auf das
+Entfernen-Kreuz **×** nimmt die Auswahl ganz weg und gibt das Feld für eine
+Neuwahl frei.
+
+Betroffen sind alle Kategorien mit Auswahlfeld in Schritt 9 — Talent-,
+Kampf- und Magie-Fertigkeiten ab Wert 6.
+
+### Mehrfach wählbare Meisterschaften
+
+Die bisherigen Strukturen „mehrfach wählbar" mit Obergrenze bleiben bestehen.
+Der Unterschied ist nur, dass dieselbe Meisterschaft **nicht zweimal für
+dieselbe Fertigkeit** gewählt werden kann:
+
+- **Für verschiedene Fertigkeiten** weiterhin wählbar, und zwar so oft, wie die
+  gespeicherte Obergrenze erlaubt. Beispiel „Meisterflink" mit Obergrenze 2:
+  einmal für „Akrobatik" und einmal für „Wahrnehmung" — danach wird
+  „Meisterflink" in keinem Auswahlfeld mehr angeboten.
+- Die Obergrenze zählt dabei **characterweit** über alle Fertigkeiten hinweg —
+  das Verhalten aus „Vorteile und Meisterschaften mehrfach wählen" bleibt
+  unverändert.
+- **Nicht mehrfach wählbare** Meisterschaften bleiben je Fertigkeit einzeln
+  wählbar und stehen anderen Fertigkeiten weiterhin zur Verfügung.
+
+### Erwartete Rückmeldungen
+
+- Bei einer Fertigkeit mit Wert 6 steht nach der Wahl **genau ein**
+  Meisterschaftseintrag mit Entfernen-Kreuz **×** — kein zweiter Eintrag und
+  keine römische Zusatzzahl wie „II".
+- Wählen Sie im selben Feld eine andere Meisterschaft, ersetzt diese die
+  bisherige; es wird nichts angehängt.
+- Entfernen Sie die Auswahl über **×**, ist die Fertigkeit wieder ohne
+  Meisterschaft, und das Auswahlfeld steht wieder auf
+  **„— Meisterschaft wählen —"**.
+- **„Weiter"** ist erst aktiv, wenn jede qualifizierende Fertigkeit eine
+  Meisterschaft hat. Der Hinweis **„Noch {n} Fertigkeit(en) ohne Meisterschaft."**
+  zählt die noch offenen Fertigkeiten.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Sie wollen für eine Fertigkeit eine andere Meisterschaft wählen | Wählen Sie sie einfach im Feld **„Meisterschaft für {Fertigkeit}"** — die neue Wahl ersetzt die bisherige. |
+| Sie wollen die Auswahl ganz aufheben | Klicken Sie auf das Entfernen-Kreuz **×** neben dem Meisterschaftseintrag. |
+| Eine mehrfach wählbare Meisterschaft fehlt im Auswahlfeld | Die characterweite Obergrenze ist erreicht — sie ist schon für andere Fertigkeiten vergeben. Ein nicht mehrfach wählbarer Eintrag bleibt dagegen je Fertigkeit verfügbar. |
+| Im Feld steht nur noch „— Meisterschaft wählen —" | Für diese Fertigkeit ist derzeit keine weitere Meisterschaft verfügbar (z. B. Obergrenze erreicht). Entfernen Sie die bestehende Auswahl, um neu zu wählen. |
+
+### Speicherung
+
+- Es wird nichts automatisch bereinigt und nichts rückwirkend geändert:
+  Bereits fertiggestellte Charaktere und vorhandene Entwürfe bleiben
+  unverändert. Überbestände in alten Entwürfen (mehrere Meisterschaften für
+  dieselbe Fertigkeit) werden weder automatisch entfernt noch blockiert —
+  die betroffenen Entwürfe lassen sich weiterhin öffnen, anzeigen, bearbeiten
+  und speichern.
+- Neu getroffene Auswahlen in Schritt 9 werden je Fertigkeit als genau eine
+  Meisterschaft gespeichert.
+
+### Grenzen
+
+- Die Regel gilt nur für Schritt **„9. Meisterschaften"** der Erstellung. Beim
+  Aufleveln in der Chronik bleibt es möglich, später weitere Meisterschaften
+  für dasselbe Talent zu erwerben; dort ist nichts geändert.
+- Das Auswahlfeld **„Meisterschaft für {Fertigkeit}"** bietet nur Meisterschaften
+  mit Schwelle 1 an, die zur Fertigkeit passen. Eine nicht passende
+  Meisterschaft bleibt außerhalb der Auswahl (siehe Abschnitt „Passive Boni auf
+  Attribute und abgeleitete Werte").
