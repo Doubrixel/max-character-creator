@@ -9,8 +9,8 @@ import {
   istMeisterschaftsRelevanteKategorie,
   masteryMatchesSkill,
   readMehrfachConfig,
-  displayNameWithCount,
   filterVerfuegbareMeisterschaften,
+  meisterschaftsOptionenMitEigenerWahl,
   setzeMeisterschaftAuswahl,
   formatTalentAttributpaar,
 } from '@mcc/shared'
@@ -284,19 +284,6 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
     })
   }
 
-  const removePflichtAt = (skillId: string, index: number) => {
-    const next = { ...pflicht }
-    const items = [...(next[skillId] ?? [])]
-    items.splice(index, 1)
-    if (items.length > 0) next[skillId] = items
-    else delete next[skillId]
-    setPflicht(next)
-    updateStepDelta('Zauber', {
-      pflicht: toPflichtArray(next),
-      spells: pickedSpells,
-    })
-  }
-
   const setSpellForGrade = (schoolId: string, schoolName: string, grade: number, spell: SpellInfo | null) => {
     let next: PickedSpell[]
     if (spell) {
@@ -439,10 +426,11 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
           {qualifyingSkills.map((skill) => {
             const selected = pflicht[skill.id] ?? []
             const pool = availablePool(skill)
-            const anzahlProId = new Map<string, number>()
-            for (const p of selected) {
-              anzahlProId.set(p.id, (anzahlProId.get(p.id) ?? 0) + 1)
-            }
+            // INT-000102: Die eigene, bereits getroffene Wahl bleibt in der
+            // Optionsliste (als Wert im geschlossenen Feld sichtbar und beim
+            // erneuten Öffnen als gewählt markiert), obwohl
+            // `filterVerfuegbareMeisterschaften` sie herausfiltert.
+            const optionen = meisterschaftsOptionenMitEigenerWahl(pool, selected[0])
             return (
               <div key={skill.id} style={styles.skillRow}>
                 <div style={styles.skillInfo}>
@@ -452,39 +440,31 @@ export default function ZauberStep({ onValid }: ZauberStepProps) {
                   {skill.paar && <span style={styles.skillPaar}>{skill.paar}</span>}
                   <span style={styles.skillValue}>Wert {skill.value}</span>
                 </div>
-                {selected.length > 0 && (
-                  <div style={styles.selectedMasteries}>
-                    {selected.map((p, i) => (
-                      <span key={i} style={styles.selectedMastery}>
-                        {displayNameWithCount(p.name, anzahlProId.get(p.id) ?? 1)}
-                        <button
-                          type="button"
-                          style={styles.removeMastery}
-                          aria-label={`${p.name} entfernen`}
-                          onClick={() => removePflichtAt(skill.id, i)}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {pool.length === 0 && (
+                {/* INT-000102: Der Hinweis erscheint nur bei leerem Feld ohne
+                    Optionen; mit getroffener Wahl enthält das Feld mindestens
+                    die gewählte Option. */}
+                {selected.length === 0 && optionen.length === 0 && (
                   <p style={styles.hint}>Keine weitere Meisterschaft verfügbar.</p>
                 )}
-                {/* INT-000090: Das Auswahlfeld bleibt sichtbar; eine erneute
-                    Wahl ersetzt die bisherige Auswahl dieser Fertigkeit. */}
+                {/* INT-000090/INT-000102: Das Auswahlfeld bleibt sichtbar und
+                    zeigt die gewählte Meisterschaft als eigenen Wert (kein
+                    Chip mit Entfernen-Kreuz). Beim erneuten Öffnen erscheinen
+                    wieder alle aktuell möglichen Auswahlen; eine andere Wahl
+                    ersetzt die bisherige Auswahl dieser Fertigkeit — je
+                    Fertigkeit genau eine Meisterschaft. */}
                 <select
                   style={styles.select}
                   aria-label={`Meisterschaft für ${skill.name}`}
-                  value=""
+                  value={selected[0]?.id ?? ''}
                   onChange={(e) => {
-                    const mastery = pool.find((m) => m.id === e.target.value)
+                    const mastery = optionen.find((m) => m.id === e.target.value)
                     if (mastery) setPflichtForSkill(skill, { id: mastery.id, name: mastery.name })
                   }}
                 >
-                  <option value="">— Meisterschaft wählen —</option>
-                  {pool.map((m) => (
+                  {selected.length === 0 && (
+                    <option value="">— Meisterschaft wählen —</option>
+                  )}
+                  {optionen.map((m) => (
                     <option key={m.id} value={m.id}>{m.name}</option>
                   ))}
                 </select>
@@ -714,18 +694,6 @@ const styles: Record<string, React.CSSProperties> = {
   masteryEffect: {
     fontSize: 12,
     color: 'var(--text-secondary)',
-  },
-  selectedMasteries: {
-    display: 'flex', flexWrap: 'wrap', gap: 6,
-  },
-  selectedMastery: {
-    display: 'inline-flex', alignItems: 'center', gap: 6,
-    background: 'var(--bg-tertiary)', border: '1px solid var(--border)',
-    borderRadius: 6, padding: '4px 8px', fontSize: 13, color: 'var(--text-primary)',
-  },
-  removeMastery: {
-    background: 'transparent', border: 'none', color: 'var(--text-secondary)',
-    cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: 0,
   },
   missingHint: {
     fontSize: 13,

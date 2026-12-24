@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   filterVerfuegbareMeisterschaften,
+  meisterschaftsOptionenMitEigenerWahl,
   setzeMeisterschaftAuswahl,
 } from '@mcc/shared';
 
@@ -119,4 +120,92 @@ test('INT-000090: nicht mehrfach wählbare Meisterschaft bleibt je Fertigkeit ei
   const beide = setzeMeisterschaftAuswahl(auswahl, WAHRNEHMUNG, { id: 'mf-3', name: 'QA Meisterschaft Bonus' });
   assert.equal(beide[AKROBATIK].length, 1);
   assert.equal(beide[WAHRNEHMUNG].length, 1);
+});
+
+/**
+ * INT-000102 (SF-000028): Die getroffene Wahl bleibt als Wert im
+ * Schritt-9-Auswahlfeld sichtbar; beim erneuten Öffnen erscheinen alle
+ * aktuell möglichen Auswahlen inklusive der eigenen Wahl (Umwählen statt
+ * Chip mit Entfernen-Kreuz). Die Optionsliste des Felds ist
+ * `meisterschaftsOptionenMitEigenerWahl(pool, eigeneWahl)` — der Feldwert ist
+ * die Id der eigenen Wahl (`selected[0]?.id`).
+ */
+
+test('INT-000102: eigene Wahl bleibt in der Optionsliste des eigenen Felds (nicht mehrfach wählbar)', () => {
+  const auswahl: Auswahl = {
+    [AKROBATIK]: [{ id: 'mf-3', name: 'QA Meisterschaft Bonus' }],
+  };
+
+  // Der gefilterte Pool enthält die eigene Wahl nicht mehr …
+  const pool = filterVerfuegbareMeisterschaften(POOL, Object.values(auswahl).flat(), auswahl[AKROBATIK]);
+  assert.equal(pool.some((m) => m.id === 'mf-3'), false);
+
+  // … die Optionsliste des Felds aber weiterhin, genau einmal und vorne.
+  const optionen = meisterschaftsOptionenMitEigenerWahl(pool, auswahl[AKROBATIK][0]);
+  assert.deepEqual(optionen.map((m) => m.id), ['mf-3', 'mf-1', 'mf-2']);
+  assert.equal(optionen.filter((m) => m.id === 'mf-3').length, 1, 'keine Dublette der eigenen Wahl');
+});
+
+test('INT-000102: mehrfach wählbare Meisterschaft bleibt im eigenen Feld sichtbar, auch bei erreichter Obergrenze', () => {
+  const beide: Auswahl = {
+    [AKROBATIK]: [{ id: 'mf-1', name: 'Meisterflink' }],
+    [WAHRNEHMUNG]: [{ id: 'mf-1', name: 'Meisterflink' }],
+  };
+
+  // Obergrenze 2 characterweit erreicht: „Meisterflink" wird in keinem Feld
+  // mehr NEU angeboten …
+  const poolAkrobatik = filterVerfuegbareMeisterschaften(POOL, Object.values(beide).flat(), beide[AKROBATIK]);
+  assert.equal(poolAkrobatik.some((m) => m.id === 'mf-1'), false);
+
+  // … bleibt aber als eigene Wahl im eigenen Feld sichtbar und wählbar.
+  const optionenAkrobatik = meisterschaftsOptionenMitEigenerWahl(poolAkrobatik, beide[AKROBATIK][0]);
+  assert.deepEqual(optionenAkrobatik.map((m) => m.id), ['mf-1', 'mf-2', 'mf-3']);
+
+  const poolWahrnehmung = filterVerfuegbareMeisterschaften(POOL, Object.values(beide).flat(), beide[WAHRNEHMUNG]);
+  const optionenWahrnehmung = meisterschaftsOptionenMitEigenerWahl(poolWahrnehmung, beide[WAHRNEHMUNG][0]);
+  assert.deepEqual(optionenWahrnehmung.map((m) => m.id), ['mf-1', 'mf-2', 'mf-3']);
+});
+
+test('INT-000102: keine Dublette, solange die eigene Wahl noch im gefilterten Pool enthalten ist', () => {
+  const auswahl: Auswahl = {
+    [AKROBATIK]: [{ id: 'mf-1', name: 'Meisterflink' }],
+  };
+
+  // „Meisterflink" (mehrfach, Obergrenze 2) ist für dieselbe Fertigkeit noch
+  // im Pool; die Merge-Logik darf ihn nicht doppelt liefern.
+  const pool = filterVerfuegbareMeisterschaften(POOL, Object.values(auswahl).flat(), auswahl[AKROBATIK]);
+  assert.ok(pool.some((m) => m.id === 'mf-1'));
+
+  const optionen = meisterschaftsOptionenMitEigenerWahl(pool, auswahl[AKROBATIK][0]);
+  assert.deepEqual(optionen.map((m) => m.id), ['mf-1', 'mf-2', 'mf-3']);
+});
+
+test('INT-000102: leeres Feld — Optionsliste entspricht dem gefilterten Pool ohne eigene Wahl', () => {
+  const pool = filterVerfuegbareMeisterschaften(POOL, [], []);
+  const optionen = meisterschaftsOptionenMitEigenerWahl(pool, undefined);
+  assert.deepEqual(optionen.map((m) => m.id), ['mf-1', 'mf-2', 'mf-3']);
+});
+
+test('INT-000102: Umwählen im Feld — die neue Wahl ersetzt die bisherige, genau ein Eintrag je Fertigkeit', () => {
+  const auswahl: Auswahl = {
+    [AKROBATIK]: [{ id: 'mf-3', name: 'QA Meisterschaft Bonus' }],
+  };
+
+  // Feldwert = eigene Wahl; beim erneuten Öffnen ist die alte Wahl enthalten
+  // und „Meisterhand" wird als Alternative angeboten.
+  const poolAlt = filterVerfuegbareMeisterschaften(POOL, Object.values(auswahl).flat(), auswahl[AKROBATIK]);
+  const optionenAlt = meisterschaftsOptionenMitEigenerWahl(poolAlt, auswahl[AKROBATIK][0]);
+  assert.deepEqual(optionenAlt.map((m) => m.id), ['mf-3', 'mf-1', 'mf-2']);
+
+  const neueOption = optionenAlt.find((m) => m.id === 'mf-2');
+  assert.ok(neueOption, '„Meisterhand" ist als Alternative verfügbar');
+  const neu = setzeMeisterschaftAuswahl(auswahl, AKROBATIK, { id: neueOption!.id, name: neueOption!.name });
+  assert.deepEqual(neu[AKROBATIK].map((m) => m.id), ['mf-2'], 'Ersetzen statt Aufstocken');
+  assert.equal(neu[AKROBATIK].length, 1);
+
+  // Nach dem Umwählen ist die neue Wahl im Feld sichtbar; die bisherige Wahl
+  // ist für die Fertigkeit wieder verfügbar (Liste bleibt vollständig).
+  const poolNeu = filterVerfuegbareMeisterschaften(POOL, Object.values(neu).flat(), neu[AKROBATIK]);
+  const optionenNeu = meisterschaftsOptionenMitEigenerWahl(poolNeu, neu[AKROBATIK][0]);
+  assert.deepEqual(optionenNeu.map((m) => m.id), ['mf-2', 'mf-1', 'mf-3']);
 });

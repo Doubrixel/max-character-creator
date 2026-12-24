@@ -197,6 +197,34 @@ export function setzeMeisterschaftAuswahl<T extends { id: string; name: string }
   return { ...auswahl, [skillId]: [meisterschaft] }
 }
 
+/** Eine Option im Schritt-9-Auswahlfeld (identifiziert per Id, angezeigt per Name). */
+export interface MeisterschaftsOption {
+  id: string
+  name: string
+}
+
+/**
+ * INT-000102 (SF-000028): Optionsliste eines Schritt-9-Auswahlfelds.
+ *
+ * `filterVerfuegbareMeisterschaften` filtert die eigene, bereits getroffene
+ * Wahl aus dem Pool des Felds heraus (je-Fertigkeit-Zählung bzw. characterweite
+ * Obergrenze mehrfach wählbarer Einträge). Damit die getroffene Wahl trotzdem
+ * als Wert im geschlossenen Feld sichtbar bleibt und beim erneuten Öffnen in
+ * der Optionsliste als gewählt erscheint, wird sie hier vor das
+ * Filterergebnis gemischt — dedupliziert per Id, damit sie nicht doppelt
+ * auftaucht, wenn sie noch im gefilterten Pool enthalten ist.
+ *
+ * Umsetzen-Hinweis des Tickets: Optionen = dedup([aktuelle Wahl, …Filterergebnis]).
+ */
+export function meisterschaftsOptionenMitEigenerWahl(
+  pool: readonly MeisterschaftsOption[],
+  eigeneWahl: MeisterschaftsOption | undefined,
+): MeisterschaftsOption[] {
+  const optionen = pool.map((m) => ({ id: m.id, name: m.name }))
+  if (!eigeneWahl || optionen.some((m) => m.id === eigeneWahl.id)) return optionen
+  return [{ id: eigeneWahl.id, name: eigeneWahl.name }, ...optionen]
+}
+
 const ROMAN_VALUES: readonly [number, string][] = [
   [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
   [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
