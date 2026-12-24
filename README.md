@@ -78,7 +78,13 @@
     of the screen (≈ 551 px wide, right edge x ≈ 1896, at 1920×1080; ≈ 764 px,
     x ≈ 2536, at 2560×1440) — with the reserved third empty when closed, no
     reflow when opening or closing the panel, sticky bars spanning content
-    columns 1+2 only, and the ≤ 1279 px drawer behaviour unchanged.
+    columns 1+2 only, and the ≤ 1279 px drawer behaviour unchanged. It also
+    covers the one-mastery-per-skill rule in the creation step
+    „9. Meisterschaften" (INT-000090): exactly one mastery per qualifying skill
+    (talent, combat and magic skills with value ≥ 6), where a new selection
+    replaces the previous one instead of being appended, while multi-selectable
+    masteries stay selectable for different skills up to their character-wide
+    limit, and existing drafts with a surplus are neither cleaned up nor blocked.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -143,7 +149,13 @@
     cap, the info/detail panel sits in the right third of the screen with only
     the page padding to the screen edge (≈ 550 px wide at 1920×1080, ≈ 770 px
     at 2560×1440), the sheet no longer leaves unused empty space on the right,
-    and the drawer behaviour below ≈ 1280 px is unchanged.
+    and the drawer behaviour below ≈ 1280 px is unchanged. It also explains
+    choosing exactly one mastery per qualifying skill in the creation step
+    „9. Meisterschaften" (INT-000090): a new selection in the field
+    „Meisterschaft für {Fertigkeit}" replaces the previous one, removing it via
+    the × frees the field for a new choice, multi-selectable masteries stay
+    available for other skills up to their character-wide limit, and existing
+    drafts with several masteries per skill remain openable and saveable.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
