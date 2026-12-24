@@ -85,6 +85,10 @@
     replaces the previous one instead of being appended, while multi-selectable
     masteries stay selectable for different skills up to their character-wide
     limit, and existing drafts with a surplus are neither cleaned up nor blocked.
+    It also covers the step-9 field interaction (INT-000102): the chosen mastery
+    stays displayed as the field's value, reopening the dropdown lists all
+    currently selectable options including the current choice (marked selected),
+    and the separate entry with the remove-cross „×" is gone.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -152,10 +156,15 @@
     and the drawer behaviour below ≈ 1280 px is unchanged. It also explains
     choosing exactly one mastery per qualifying skill in the creation step
     „9. Meisterschaften" (INT-000090): a new selection in the field
-    „Meisterschaft für {Fertigkeit}" replaces the previous one, removing it via
-    the × frees the field for a new choice, multi-selectable masteries stay
-    available for other skills up to their character-wide limit, and existing
-    drafts with several masteries per skill remain openable and saveable.
+    „Meisterschaft für {Fertigkeit}" replaces the previous one, multi-selectable
+    masteries stay available for other skills up to their character-wide limit,
+    and existing drafts with several masteries per skill remain openable and
+    saveable. It also explains the step-9 field interaction (INT-000102): the
+    chosen mastery stays displayed as the field's value, reopening the dropdown
+    lists all currently selectable options including the current choice so the
+    selection can simply be changed, there is no separate entry with a
+    remove-cross „×", and the hint „Keine weitere Meisterschaft verfügbar."
+    appears only on an empty field without options.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

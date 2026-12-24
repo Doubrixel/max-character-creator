@@ -27,6 +27,7 @@ Inhalt:
 - Kampffertigkeiten ohne Attributpaare in Chronik-Bogen, Erstellung und Bibliothek (INT-000097 / SF-000027)
 - Chronik-Bogen in voller Breite: Info-/Detailfenster im rechten Bildschirmdrittel (INT-000101 / SF-000027)
 - Genau eine Meisterschaft je Fertigkeit im Schritt „9. Meisterschaften" (INT-000090 / SF-000028)
+- Schritt „9. Meisterschaften": Auswahl bleibt im Auswahlfeld — Umwählen per erneutem Öffnen statt Chip mit Entfernen-Kreuz (INT-000102 / SF-000028)
 
 ---
 
@@ -2275,6 +2276,13 @@ alle PASSED). Anwendersicht:
 [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
 [`../README.md`](../README.md).
 
+**Stand INT-000102 (24.12.2026):** Die Bedienung des Auswahlfelds wurde auf
+Wunsch des Anfragenden geändert: Die gewählte Meisterschaft bleibt als Wert im
+geschlossenen Feld, das Umwählen erfolgt per erneutem Öffnen, und der Chip mit
+Entfernen-Kreuz („×") entfällt. Die hier dokumentierten fachlichen Regeln
+bleiben unverändert; die Feld-Interaktion und fünf zusätzliche Unit-Tests sind
+im INT-000102-Abschnitt unten dokumentiert.
+
 Nicht im Umfang: die Mehrfachauswahl-Strukturen selbst („mehrfach wählbar"
 mit Obergrenze), das Aufleveln in der Chronik, die serverseitige
 Speicherprüfung und jede rückwirkende Bereinigung von Bestandsdaten.
@@ -2314,7 +2322,7 @@ Speicherprüfung und jede rückwirkende Bereinigung von Bestandsdaten.
 | Komponente | Aufgabe |
 |---|---|
 | `shared/src/mehrfachAuswahl.ts` | Neu: `setzeMeisterschaftAuswahl(auswahl, skillId, meisterschaft)` — setzt die Auswahl einer Fertigkeit auf genau einen Eintrag (`{ ...auswahl, [skillId]: [meisterschaft] }`); Auswahlen anderer Fertigkeiten bleiben unverändert. `filterVerfuegbareMeisterschaften` ist unverändert und filtert je Auswahlfeld: mehrfach wählbare Meisterschaften characterweit über alle Fertigkeiten gezählt, nicht mehrfach wählbare je Fertigkeit höchstens einmal. Über `shared/src/index.ts` exportiert. |
-| `frontend/src/components/creation/ZauberStep.tsx` | Schritt „9. Meisterschaften": `setPflichtForSkill` nutzt `setzeMeisterschaftAuswahl`; das `<select>` (`aria-label={`Meisterschaft für ${skill.name}`}`) bleibt dauerhaft sichtbar; der Entfernen-Kreuz (`removePflichtAt`) gibt die Fertigkeit für eine Neuwahl frei; `fillRandomly` vergibt je Fertigkeit bereits genau einen Eintrag. |
+| `frontend/src/components/creation/ZauberStep.tsx` | Schritt „9. Meisterschaften": `setPflichtForSkill` nutzt `setzeMeisterschaftAuswahl`; das `<select>` (`aria-label={`Meisterschaft für ${skill.name}`}`) bleibt dauerhaft sichtbar und hält seit INT-000102 die gewählte Meisterschaft als Feldwert statt eines Chips mit Entfernen-Kreuz (siehe INT-000102-Abschnitt unten); `fillRandomly` vergibt je Fertigkeit bereits genau einen Eintrag. |
 | `shared/src/meisterschaftWahl.ts` | Unverändert: `MEISTERSCHAFTS_SKILL_SCHWELLE = 6`, `istMeisterschaftsRelevanteKategorie`, `masteryMatchesSkill` — die qualifizierenden Fertigkeiten und der Pool je Fertigkeit bleiben wie bisher. |
 | `backend/src/routes/characters.ts` | Unverändert: `POST /api/characters` und `POST /api/characters/:id/steps/:step` prüfen die Meisterschaften je Fertigkeit nicht (bewusst, siehe „Bestandsschutz"). |
 | `backend/src/mehrfach/meisterschaft-schritt9.test.ts` | Neu: automatisierte Tests der Ersetzen-/Ein-Auswahl-Logik (synthetische Daten), registriert in `backend/package.json`. |
@@ -2324,7 +2332,7 @@ Speicherprüfung und jede rückwirkende Bereinigung von Bestandsdaten.
 1. **Angebot:** Je qualifizierender Fertigkeit liefert `availablePool` über `filterVerfuegbareMeisterschaften` die Auswahloptionen. Mehrfach wählbare Meisterschaften zählen characterweit über alle Auswahlen (`Object.values(state).flat()`), nicht mehrfach wählbare je Fertigkeit (`state[skill.id]`).
 2. **Wahl:** Der `onChange` des Auswahlfelds sucht die Option im aktuellen Pool (`pool.find`) und ruft `setPflichtForSkill` auf. Ist die Option nicht (mehr) im Pool, bleibt der Schritt ohne Änderung (No-op, kein Leerlauf).
 3. **Ersetzen:** `setzeMeisterschaftAuswahl` schreibt die Auswahl der Fertigkeit als Liste mit genau einem Eintrag; das Step-Delta `Zauber.pflicht` (`{ skillId, meisterschaft }`) wird über `toPflichtArray` neu aufgebaut und mit `updateStepDelta` gespeichert. Auswahlen anderer Fertigkeiten bleiben im Delta erhalten.
-4. **Anzeige:** Die ausgewählten Einträge werden je Fertigkeit mit `displayNameWithCount(p.name, anzahlProId.get(p.id))` dargestellt; bei genau einer Auswahl je Fertigkeit entsteht daher keine römische Zusatzzahl („II"). Der Bestand wird über `stepData.pflicht` in `Record<skillId, PickedItem[]>` zurückgespielt und dabei unverändert übernommen.
+4. **Anzeige:** Seit INT-000102 zeigt das geschlossene Auswahlfeld die gewählte Meisterschaft als eigenen Wert, unter dem Feld steht ihr Effekttext; die Chip-Darstellung mit `displayNameWithCount` und Entfernen-Kreuz wurde entfernt, die römische Zählung („II") erscheint allein im Charakterbogen. Der Bestand wird über `stepData.pflicht` in `Record<skillId, PickedItem[]>` zurückgespielt und dabei unverändert übernommen.
 5. **Gültigkeit:** `missingPflichtCount` zählt die qualifizierenden Fertigkeiten ohne Eintrag; `onValid` wird mit `allPflichtCovered && allSpellsCovered` aktualisiert.
 
 ### Validierung
@@ -2338,8 +2346,8 @@ Speicherprüfung und jede rückwirkende Bereinigung von Bestandsdaten.
 
 - **Erneute Wahl im selben Feld:** Die Auswahl wird ersetzt; es entsteht kein zweiter Eintrag und keine römische Zusatzzahl (MC-01).
 - **Doppelwahl derselben Fertigkeit:** Nicht mehr möglich; auch dieselbe mehrfach wählbare Meisterschaft wird nicht doppelt vergeben (MC-02).
-- **Entfernen:** Der Entfernen-Kreuz „×" nimmt den Eintrag weg; das Auswahlfeld bleibt sichtbar und steht wieder auf „— Meisterschaft wählen —", die Fertigkeit zählt wieder als offen (MC-03).
-- **Leerer Pool:** Das Auswahlfeld bleibt sichtbar; zusätzlich erscheint der Hinweis „Keine weitere Meisterschaft verfügbar." Der `onChange` ist in diesem Zustand ein No-op (MC-05).
+- **Umwählen statt Entfernen (seit INT-000102):** Ein Entfernen-Kreuz gibt es nicht mehr; das Feld hält die gewählte Meisterschaft als Wert und wird zur Korrektur erneut geöffnet, eine andere Wahl ersetzt den Eintrag. Der ursprüngliche MC-03-Entfernen-Pfad ist damit obsolet.
+- **Leerer Pool:** Das Auswahlfeld bleibt sichtbar; der Hinweis „Keine weitere Meisterschaft verfügbar." erscheint seit INT-000102 nur bei leerem Feld ohne Optionen — mit getroffener Wahl enthält das Feld mindestens die gewählte Option (MC-INT0102-06). Der `onChange` ist in diesem Zustand ein No-op (MC-05).
 - **Altbestand mit Überbestand:** Wird nichts bereinigt und nichts blockiert; der Charakter öffnet, zeigt und speichert unverändert (MC-08).
 
 ### Persistenz
@@ -2359,7 +2367,7 @@ Speicherprüfung und jede rückwirkende Bereinigung von Bestandsdaten.
 | Fall | Verhalten |
 |---|---|
 | Wahl für eine Fertigkeit | Genau ein Eintrag; eine erneute Wahl ersetzt den bisherigen Eintrag. |
-| Entfernen-Kreuz „×" | Nimmt den Eintrag weg; die Fertigkeit ist wieder ohne Meisterschaft und das Feld steht auf „— Meisterschaft wählen —". |
+| Umwählen (seit INT-000102) | Kein Entfernen-Kreuz mehr: Das Feld behält die Wahl als Wert und listet beim erneuten Öffnen alle Optionen inklusive der eigenen Wahl; eine andere Wahl ersetzt den Eintrag. |
 | Mehrfach wählbare Meisterschaft (z. B. Obergrenze 2) | Für mehrere VERSCHIEDENE Fertigkeiten wählbar, bis die characterweite Obergrenze erreicht ist; danach in keinem Auswahlfeld mehr angeboten. Für dieselbe Fertigkeit nicht doppelt wählbar. |
 | Nicht mehrfach wählbare Meisterschaft | Je Fertigkeit höchstens eine Auswahl; für andere Fertigkeiten weiterhin verfügbar. |
 | Geltungsbereich | Alle Kategorien mit Auswahlfeld in Schritt 9: Talent-, Kampf- und Magie-Fertigkeiten (Wert ≥ 6). |
@@ -2414,3 +2422,105 @@ Meisterschaften je Fertigkeit" neu nicht mehr erzeugbar.
 - Manuelle QA am 24.12.2026 auf QA-Commit `fb673897d44db94deef27a8a917e5d377c4fa912` (Instanz `http://100.94.36.2:3000`, synthetische Daten) — **9 von 9 PASSED**: MC-01 Wahl und Ersetzen je Fertigkeit, MC-02 Doppelwahl derselben Fertigkeit unmöglich, MC-03 Entfernen und Neuwahl, MC-04 mehrfach wählbare Meisterschaft für zwei verschiedene Fertigkeiten, MC-05 characterweite Obergrenze erreicht (Option danach in keinem Feld mehr angeboten), MC-06 nicht mehrfach wählbare Meisterschaft je Fertigkeit einzeln, MC-07 „Weiter" erst nach vollständiger Belegung aktiv, MC-08 Altbestand mit mehreren Meisterschaften je Fertigkeit unverändert erhalten (auch nach Reload), MC-09 Regel gilt auch für Kampffertigkeiten.
 - Review INT-000090 (PR #50): ohne Findings; die vorhandenen INT-000023-Tests bleiben unverändert gültig, da `filterVerfuegbareMeisterschaften` nicht angepasst wurde.
 - Abdeckungsgrenzen laut Testfällen: Die UI-Abnahme erfolgte ohne Magie-Fertigkeit; die Regel gilt laut Implementierung jedoch für alle Kategorien mit Auswahlfeld in Schritt 9 (`istMeisterschaftsRelevanteKategorie` umfasst Talent-, Kampf- und Magie-Fertigkeiten).
+
+---
+
+## Schritt „9. Meisterschaften": Auswahl bleibt im Auswahlfeld — Umwählen per erneutem Öffnen statt Chip mit Entfernen-Kreuz (INT-000102 / SF-000028)
+
+Ziel-Ticket INT-000102 (SF-000028, Präzisierung zu INT-000090): Der Anfragende
+meldete am 24.12.2026 (wortlautnah): „besser, ist es möglich die auswahl
+einfach im dropdowns zu speichern und bei erneutem anklicken des menüs kommt
+wieder das dropdown mit allen möglichen auswahlen damit man sich umentscheiden
+kann. und nicht dieses wir schreiben es in klein darüber und man kann es weg
+x en." Der bis dahin umgesetzte Chip mit Entfernen-Kreuz über dem Feld und der
+Rückfall des Felds auf „— Meisterschaft wählen —" wurden dadurch abgelöst:
+Die gewählte Meisterschaft bleibt als Wert im geschlossenen Feld; beim
+erneuten Öffnen erscheinen alle aktuell möglichen Optionen inklusive der
+eigenen Wahl. Alle fachlichen Regeln aus INT-000090 bleiben unverändert.
+
+Stand: 24.12.2026. Dokumentiert ist ausschließlich das implementierte und
+QA-geprüfte Verhalten (PR #52, Review APPROVED ohne Findings, gemergt
+24.12.2026 11:00 UTC; automatisierte Tests grün seit 24.12.2026 10:58 UTC;
+QA-Testfälle MC-INT0102-01 bis MC-INT0102-07 am 24.12.2026 auf QA-Commit
+`368bf1fbd51802de00d389eff912a7a171f77985` alle PASSED). Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: die fachlichen Regeln des Schritts (Ersetzen statt
+Aufstocken, Verfügbarkeitsregeln, characterweite Obergrenze, „Weiter"-Gating,
+Bestandsschutz, Chronik-Aufleveln) — sie bleiben unverändert; es gibt keine
+Datenmigration und keine Rückwirkung auf bestehende Entwürfe oder Charaktere.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Feldwert | Das geschlossene Auswahlfeld zeigt die gewählte Meisterschaft als eigenen Wert (`value={selected[0]?.id ?? ''}`); kein Rückfall auf „— Meisterschaft wählen —" (MC-INT0102-01). |
+| Optionsliste | Beim erneuten Öffnen erscheinen alle aktuell wählbaren Optionen inklusive der eigenen Wahl — per Id dedupliziert, ohne Dublette, die eigene Wahl als gewählt markiert (MC-INT0102-02). |
+| Umwählen | Eine andere Wahl ersetzt die bisherige sofort; je Fertigkeit genau ein Eintrag, kein Anhängen (MC-INT0102-03). |
+| Mehrfach wählbare | Bei erreichter characterweiter Obergrenze in anderen Feldern nicht mehr angeboten, im eigenen Feld sichtbar und als Wert erhalten (MC-INT0102-04). |
+| Nicht mehrfach wählbare | Für jede andere Fertigkeit weiterhin wählbar; im eigenen Feld als gewählte Option enthalten (MC-INT0102-05). |
+| Chip/Entfernen-Kreuz | Entfernt: kein separater Eintrag über/unter dem Feld, kein Button „{Name} entfernen"/„×" in Schritt 9; `removePflichtAt` ist auf dieser Oberfläche beseitigt. |
+| Leerer-Pool-Hinweis | „Keine weitere Meisterschaft verfügbar." nur bei leerem Feld ohne Optionen; mit getroffener Wahl enthält das Feld mindestens die gewählte Option (MC-INT0102-06). |
+| Gating | Unverändert: „Weiter" erst bei vollständiger Belegung aktiv, Hinweis „Noch {n} Fertigkeit(en) ohne Meisterschaft." zählt korrekt; die Wertbindung ändert daran nichts (MC-INT0102-06). |
+| Bestand | Entwürfe und fertige Charaktere (auch Altbestand mit Überbestand) öffnen, zeigen und speichern unverändert; Chronik-Aufleveln erreichbar (MC-INT0102-07). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/mehrfachAuswahl.ts` | Neu: `meisterschaftsOptionenMitEigenerWahl(pool, eigeneWahl)` — mischt die eigene Wahl per Id dedupliziert vor das `filterVerfuegbareMeisterschaften`-Ergebnis; ohne eigene Wahl entspricht die Liste dem gefilterten Pool. Über `shared/src/index.ts` exportiert. |
+| `frontend/src/components/creation/ZauberStep.tsx` | Schritt „9. Meisterschaften": Optionsliste je Feld aus `meisterschaftsOptionenMitEigenerWahl(availablePool(skill), selected[0])`; `<select>` (aria-label „Meisterschaft für {Fertigkeit}") mit Wertbindung `value={selected[0]?.id ?? ''}`; Placeholder-Option nur bei leerem Feld; Hinweis „Keine weitere Meisterschaft verfügbar." nur bei leerem Feld ohne Optionen; Effekttext der Wahl unter dem Feld. Chip-, Entfernen-Kreuz- und `removePflichtAt`-Code sowie der damit unbenutzt gewordene `displayNameWithCount`-Import sind entfernt. |
+| `shared/src/mehrfachAuswahl.ts` (unverändert) | `setzeMeisterschaftAuswahl` (Ersetzen je Fertigkeit) und `filterVerfuegbareMeisterschaften` (nicht mehrfach wählbar je Fertigkeit einmal, mehrfach wählbar characterweit gezählt) bleiben unverändert. |
+| `shared/src/meisterschaftWahl.ts` | Unverändert (`MEISTERSCHAFTS_SKILL_SCHWELLE = 6`, `istMeisterschaftsRelevanteKategorie`, `masteryMatchesSkill`). |
+| `backend/src/routes/characters.ts` | Unverändert: keine serverseitige Prüfung der Ein-Auswahl-Regel (Bestandsschutz, INT-000090). |
+| `backend/src/mehrfach/meisterschaft-schritt9.test.ts` | Fünf zusätzliche Unit-Tests zu INT-000102 (siehe „Prüfungen"); die vier INT-000090-Tests bleiben unverändert. |
+
+### Datenfluss
+
+1. **Optionen:** `availablePool` liefert das `filterVerfuegbareMeisterschaften`-Ergebnis; `meisterschaftsOptionenMitEigenerWahl` ergänzt die eigene, aktuelle Wahl (falls dort nicht bereits enthalten) vorne in der Liste. Dadurch bleibt der Feldwert `selected[0]?.id` bei getroffener Wahl immer auflösbar und erscheint beim Öffnen als gewählte Option.
+2. **Wahl:** Der `onChange` sucht die gewählte Id in dieser Optionsliste und ruft `setPflichtForSkill` → `setzeMeisterschaftAuswahl`; das Step-Delta `Zauber.pflicht` wird wie bisher über `toPflichtArray`/`updateStepDelta` neu geschrieben. Nicht auflösbare Ids bleiben ohne Änderung (No-op).
+3. **Anzeige:** Der geschlossene Feldwert ist die eigene Wahl, darunter steht ihr Effekttext (`skill.pool`-Lookup). Eine Chip-Darstellung gibt es nicht mehr; die römische Zählung („Flink II") bleibt dem Charakterbogen vorbehalten.
+4. **Gating/Testmodus:** `missingPflichtCount`/`allPflichtCovered` sind unverändert; `fillRandomly` füllt weiterhin gegen den gefilterten Pool und hält so die characterweite Obergrenze ein — die eigene-Wahl-Spiegelung betrifft nur die Optionsliste des eigenen Felds, nicht das Angebot anderer Felder.
+
+### Validierung
+
+- Keine neue Formular- oder Speichervalidierung; die Wertbindung ändert nichts am Gating (MC-INT0102-06).
+- Die characterweite Obergrenze bleibt vollständig wirksam: Die eigene Wahl wird nur im eigenen Feld wieder eingespiegelt, in anderen Feldern nach Erreichen der Obergrenze nicht angeboten (MC-INT0102-04).
+- Löst sich ein Bibliothekseintrag zwischenzeitlich auf (z. B. Löschen), bleibt die Wertbindung funktionsfähig und das Feld ohne Treffer bedienbar (Review-Prüfung; kein eigener QA-Fall).
+- Die Schwellen- und Kategorielogik (Wert ≥ 6, Talent-/Kampf-/Magie-Fertigkeiten) ist unverändert.
+
+### Fehlerverhalten
+
+- **Erneutes Öffnen:** Liste enthält alle aktuell wählbaren Optionen inklusive der eigenen Wahl ohne Dublette (MC-INT0102-02).
+- **Umwählen:** Ersetzt die bisherige Wahl; kein zweiter Eintrag, Effekttext wechselt mit (MC-INT0102-03).
+- **Kein Entfernen:** Ein Leeren des Felds nach getroffener Wahl ist auf der Oberfläche nicht vorgesehen und wegen der Pflicht-Regel nicht erforderlich; Korrektur nur durch Umwählen.
+- **Leerer Pool ohne Wahl:** Hinweis „Keine weitere Meisterschaft verfügbar." nur in diesem Zustand (MC-INT0102-06).
+- **Altbestand mit Überbestand:** Wird nichts bereinigt und nichts blockiert; öffnen, anzeigen und speichern bleiben unverändert (MC-INT0102-07).
+
+### Persistenz
+
+- Unverändert: je qualifizierender Fertigkeit genau ein Eintrag im Step-Delta `Zauber.pflicht` (`{ skillId, meisterschaft }`); keine neuen Datenbankspalten, keine Migration, keine Rückwirkung auf bestehende Entwürfe oder Charaktere; Chronik-Aufleveln unverändert (MC-INT0102-07).
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Änderung ist reine Client-/`@mcc/shared`-Darstellungslogik und verändert keine Preise.
+- Es werden keine Geheimnisse oder sensiblen Daten verarbeitet.
+
+### Betroffene Dateien
+
+| Datei | Änderung |
+|---|---|
+| `shared/src/mehrfachAuswahl.ts` | Neu: `meisterschaftsOptionenMitEigenerWahl`. |
+| `frontend/src/components/creation/ZauberStep.tsx` | Wertbindung des `<select>`, Optionsliste inkl. eigener Wahl, Placeholder-Option und Leerer-Pool-Hinweis nur bei leerem Feld; Chip-/×-Darstellung und `removePflichtAt` entfernt (inkl. `displayNameWithCount`-Import). |
+| `backend/src/mehrfach/meisterschaft-schritt9.test.ts` | Fünf zusätzliche INT-000102-Unit-Tests. |
+| `docs/anwenderhandbuch.md` | Neuer Abschnitt „Meisterschaftswahl bleibt im Auswahlfeld von Schritt 9 …" (INT-000102); Schritt-9-Beschreibungen in „Passive Boni …" und „Vorteile und Meisterschaften mehrfach wählen" beschreiben die Feldwert-Bindung. |
+| `docs/technische-dokumentation.md` | Dieser Abschnitt; Korrekturen der INT-000090-Stellen mit Entfernen-Kreuz-Bezug. |
+| `README.md` | Doku-Kurzreferenz: INT-000102-Interaktion ergänzt, Chip-/×-Formulierung korrigiert. |
+
+### Prüfungen
+
+- Projektprüfungen laut Profil: `npm test` und `npm run typecheck --workspace=backend` — grün (automatisierte Tests grün seit 24.12.2026 10:58 UTC, `automatedTestsGreenAt` des Tickets).
+- `backend/src/mehrfach/meisterschaft-schritt9.test.ts`: fünf neue INT-000102-Unit-Tests — eigene Wahl bleibt in der Optionsliste des eigenen Felds (nicht mehrfach wählbar, keine Dublette), mehrfach wählbare bei erreichter Obergrenze im eigenen Feld sichtbar, keine Dublette solange die eigene Wahl im gefilterten Pool enthalten ist, leeres Feld ohne eigene Wahl, Umwählen ersetzt und hält die Liste vollständig. Die vier INT-000090-Tests bleiben unverändert grün.
+- Manuelle QA am 24.12.2026 auf QA-Commit `368bf1fbd51802de00d389eff912a7a171f77985` (Instanz `http://100.94.36.2:3000`, synthetische Daten) — **7 von 7 PASSED**: MC-INT0102-01 Feldwert gehalten, kein „×"/„… entfernen", Effekttext vorhanden; MC-INT0102-02 erneutes Öffnen listet alle Optionen inkl. eigener Wahl ([selected], keine Dublette); MC-INT0102-03 Umwählen ersetzt (Effekttext wechselt, keine Doppelanzeige); MC-INT0102-04 „Meisterflink" (Obergrenze 2) für zwei Fertigkeiten, danach in keinem weiteren Feld angeboten, eigene Wahl im eigenen Feld erhalten; MC-INT0102-05 nicht mehrfach wählbare Meisterschaft bleibt für andere Fertigkeiten verfügbar, im eigenen Feld [selected]; MC-INT0102-06 Gating und Offen-Hinweis zählen korrekt, durchgängig kein Chip/„×" und kein Rückfall auf den Placeholder; MC-INT0102-07 Bestandscharakter „QA-Flink-II-Test" („Meisterflink II") unverändert öffen- und anzeigbar, XP-Aufleveln erreichbar.
+- Review INT-000102 (PR #52): APPROVED ohne Findings — geprüft wurden Wertbindung, Merge-Hilfsfunktion, Placeholder-/Hinweis-Bedingungen, die vollständige Entfernung von Chip/`removePflichtAt` ohne tote Referenzen sowie die Unverändertheit von Ersetzen-, Gating- und Verfügbarkeitslogik und Regressionsschutz (Testmodus-Fill, Zaubergrade, gelöschter Bibliothekseintrag). Die Doku-Änderungen im Implementierungs-Diff wurden gemäß Rollenteilung nicht im Code-Review geprüft, sondern in dieser Dokumentationsphase finalisiert.
