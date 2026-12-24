@@ -1922,3 +1922,99 @@ dieselbe Fertigkeit** gewählt werden kann:
 - Die Regel ist eine Oberflächen-Regel des Erstellungs-Wizards: Für bereits
   gespeicherte Daten mit mehreren Meisterschaften je Fertigkeit wird nichts
   geprüft und nichts gesperrt.
+
+---
+
+## Meisterschaftswahl bleibt im Auswahlfeld von Schritt 9 — Umwählen durch erneutes Öffnen statt Entfernen-Kreuz (INT-000102 / SF-000028)
+
+Anwenderhandbuch für die Charaktererstellung (Stand: 24.12.2026). In Schritt
+**„9. Meisterschaften"** bleibt die gewählte Meisterschaft als Wert im
+Auswahlfeld **„Meisterschaft für {Fertigkeit}"** stehen. Zum Umentscheiden
+öffnen Sie das Feld erneut — die Liste zeigt wieder alle aktuell möglichen
+Auswahlen, einschließlich der aktuell gewählten. Ein gesonderter Eintrag mit
+Entfernen-Kreuz gibt es nicht. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Bisher fiel das Feld nach der Wahl auf „— Meisterschaft wählen —" zurück und
+die getroffene Wahl erschien als separater Eintrag mit Entfernen-Kreuz „×"
+über dem Feld. Jetzt zeigt das geschlossene Feld direkt die gewählte
+Meisterschaft. Die Korrektur erfolgt allein durch erneutes Öffnen und anders
+Wählen: Die neue Wahl ersetzt die bisherige, es wird nichts angehängt. Je
+Fertigkeit bleibt es bei genau einer Meisterschaft (siehe Abschnitt „Genau
+eine Meisterschaft je Fertigkeit in Schritt 9" oben). Der Effekttext der
+gewählten Meisterschaft erscheint weiterhin unter dem Feld.
+
+### Voraussetzungen
+
+- Sie führen einen Erstellvorgang bis zum Schritt **„9. Meisterschaften"** und
+  haben mindestens eine Fertigkeit auf Wert **6** oder höher gebracht.
+- In **Bibliothek → Meisterschaften** existieren passende Einträge mit
+  Schwelle 1 (Details siehe Abschnitt „Genau eine Meisterschaft je Fertigkeit
+  in Schritt 9").
+
+### Schritt für Schritt: wählen und umwählen
+
+1. Wählen Sie im Feld **„Meisterschaft für {Fertigkeit}"** eine Option, z. B.
+   „Meisterflink". Das geschlossene Feld zeigt jetzt diese Meisterschaft als
+   Wert und fällt nicht auf „— Meisterschaft wählen —" zurück; unter dem Feld
+   steht ihr Effekttext.
+2. Möchten Sie sich umentscheiden, öffnen Sie dasselbe Feld erneut: Die Liste
+   enthält alle aktuell wählbaren Optionen **einschließlich** der aktuell
+   gewählten, die als gewählt markiert ist. Ihre Wahl taucht dabei nicht
+   doppelt auf.
+3. Wählen Sie eine andere Option — sie ersetzt die bisherige sofort; der
+   Effekttext unter dem Feld wechselt mit. Für die Fertigkeit bleibt es bei
+   genau einem Meisterschaftseintrag.
+4. Ein Entfernen-Kreuz gibt es nicht: Die Wahl lässt sich nicht leeren,
+   sondern nur durch Umwählen ersetzen. Da je qualifizierender Fertigkeit
+   genau eine Pflicht-Meisterschaft verlangt wird, gibt es nach getroffener
+   Wahl auch keinen leeren Zustand mehr.
+5. **„Weiter"** ist erst aktiv, wenn jede qualifizierende Fertigkeit eine
+   Meisterschaft hat; der Hinweis „Noch X Fertigkeiten ohne Meisterschaft."
+   zählt die offenen Fertigkeiten wie bisher.
+
+### Erwartete Rückmeldungen
+
+- Nach der Wahl zeigt das geschlossene Feld die gewählte Meisterschaft als
+  Wert; es gibt keinen gesonderten Meisterschaftseintrag mit „×" und keinen
+  Button „{Name} entfernen" mehr.
+- Bei einer mehrfach wählbaren Meisterschaft, deren characterweite Obergrenze
+  bereits erreicht ist, bleibt die eigene Wahl im eigenen Feld sichtbar und
+  als Wert erhalten; in **anderen** Feldern wird der Eintrag dann nicht mehr
+  angeboten.
+- Nicht mehrfach wählbare Meisterschaften bleiben für jede andere Fertigkeit
+  weiterhin wählbar; im eigenen Feld erscheinen sie als gewählte Option.
+- „Keine weitere Meisterschaft verfügbar." erscheint nur unter einem **leeren**
+  Feld ohne Optionen; mit getroffener Wahl enthält das Feld mindestens die
+  gewählte Option.
+- Bestehende Entwürfe und fertige Charaktere — auch Altbestand mit mehreren
+  Meisterschaften je Fertigkeit — lassen sich unverändert öffnen, anzeigen und
+  speichern; das Aufleveln in der Chronik bleibt erreichbar.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Sie vermissen das „×" zum Entfernen der Wahl | Das ist so vorgesehen: Die Korrektur erfolgt durch erneutes Öffnen des Felds und Wahl einer anderen Meisterschaft. Ein leeres Feld nach getroffener Wahl gibt es nicht, da je Fertigkeit genau eine Pflicht-Meisterschaft gilt. |
+| Die gewünschte Option fehlt bei erneutem Öffnen | Bei mehrfach wählbaren Meisterschaften ist die characterweite Obergrenze erreicht — sie ist bereits für andere Fertigkeiten vergeben. Die eigene, aktuell gewählte Option bleibt davon unberührt im eigenen Feld. |
+| Der Eintrag steht nicht mehr „klein über dem Feld" | Die Anzeige über dem Feld mit Entfernen-Kreuz wurde auf Wunsch entfernt; maßgeblich ist jetzt der Wert im Auswahlfeld selbst. |
+| Alte Charaktere zeigen weiterhin mehrere Meisterschaften je Fertigkeit | Altbestand bleibt unverändert (siehe Abschnitt „Genau eine Meisterschaft je Fertigkeit in Schritt 9"); es wird nichts automatisch bereinigt oder gesperrt. |
+
+### Speicherung
+
+- Gespeichert wird weiterhin genau eine Meisterschaft je qualifizierender
+  Fertigkeit; das Umwählen ersetzt den Eintrag im laufenden Erstellvorgang.
+- Es gibt keine Datenmigration und keine Rückwirkung auf bestehende Entwürfe
+  oder fertige Charaktere.
+
+### Grenzen
+
+- Die Änderung betrifft nur die Oberfläche des Schritts „9. Meisterschaften";
+  alle fachlichen Regeln (Ersetzen statt Aufstocken, Verfügbarkeitsregeln,
+  characterweite Obergrenze, „Weiter"-Gating) bleiben unverändert.
+- Ein „Zurücksetzen" auf „— Meisterschaft wählen —" nach getroffener Wahl ist
+  bewusst nicht vorgesehen; die Korrektur erfolgt durch Umwählen.
+- Beim Aufleveln in der Chronik können weiterhin mehrere Meisterschaften für
+  dasselbe Talent erworben werden; dort gibt es kein Schritt-9-Auswahlfeld.
