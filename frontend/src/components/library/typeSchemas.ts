@@ -80,7 +80,9 @@ export const TYPE_SCHEMAS: Record<string, { label: string; fields: FieldSchema[]
     ],
   },
   statblocks: {
-    label: 'Statblöcke',
+    // INT-000103: sichtbares Label „Bestiarium"; der Schema-Key 'statblocks'
+    // (inkl. attr_MUT … attr_KRA) bleibt für Bestandseinträge unverändert.
+    label: 'Bestiarium',
     fields: [
       { key: 'attr_MUT', label: 'MUT', type: 'number', placeholder: '10' },
       { key: 'attr_KLU', label: 'KLU', type: 'number', placeholder: '10' },
