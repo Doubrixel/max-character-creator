@@ -91,6 +91,10 @@
     and the separate entry with the remove-cross „×" is gone. It also covers the
     library tab rename „Statblöcke" → „Bestiarium" (INT-000103): a labels-only
     change — the tab id, config keys, stored entries and API routes stay unchanged.
+    It also covers the new library tab „Regeln" (INT-000104): a read-only lookup
+    of rule texts with card panel view, detail panel, a search field over title
+    and rule text, and entries consisting of exactly a title and an optional
+    multi-line rule text stored as config JSON.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -169,7 +173,12 @@
     appears only on an empty field without options. It also explains that the
     library sub-tab is now called „Bestiarium" (formerly „Statblöcke",
     INT-000103): a label-only rename — existing entries and the create, edit
-    and delete behaviour are unchanged.
+    and delete behaviour are unchanged. It also explains the new library
+    sub-tab „Regeln" (INT-000104): looking up rule texts as cards with a detail
+    panel, filtering them via the search field (title and rule text), and
+    creating, editing and deleting entries with exactly a title (required) and
+    an optional multi-line rule text; the tab takes part in no character
+    calculation.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

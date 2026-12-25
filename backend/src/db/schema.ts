@@ -122,6 +122,18 @@ export const weaknesses = sqliteTable('weaknesses', {
   updatedAt: integer('updated_at'),
 });
 
+// INT-000104: Regeltexte als reines Nachschlagewerk. Titel in `name`, der
+// Regeltext liegt als JSON-Konfiguration ({ regeltext }) in `config` – der
+// Reiter nimmt an keiner Charakterberechnung teil.
+export const rules = sqliteTable('rules', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  config: text('config'),
+  createdAt: integer('created_at'),
+  updatedAt: integer('updated_at'),
+});
+
 export const characterSkills = sqliteTable('character_skills', {
   id: text('id').primaryKey(),
   characterId: text('character_id').notNull().references(() => characters.id),
