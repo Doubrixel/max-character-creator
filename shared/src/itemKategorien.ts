@@ -175,9 +175,21 @@ export function itemMerkmale(kategorie: string | null | undefined): readonly Ite
   return isItemKategorieKey(kategorie) && kategorie !== 'gegenstand' ? MERKMALE[kategorie] : []
 }
 
-/** Nur die beiden Waffenkategorien haben die Panels Attribute/Mindestattribute. */
-export function itemHatAttributPanels(kategorie: string | null | undefined): boolean {
+/**
+ * Panel-Sichtbarkeit je Kategorie wie im Auftrag gelistet (Rework INT-000105):
+ * „Attribute" nur für die beiden Waffenkategorien; „Mindestattribute" für
+ * Nahkampfwaffe, Fernkampfwaffe, Schild und Rüstung; nur „Gegenstand" bietet
+ * keine der beiden Panels an.
+ */
+export function itemHatAttributePanel(kategorie: string | null | undefined): boolean {
   return kategorie === 'nahkampfwaffe' || kategorie === 'fernkampfwaffe'
+}
+
+export function itemHatMindestattributePanel(kategorie: string | null | undefined): boolean {
+  return (
+    kategorie === 'nahkampfwaffe' || kategorie === 'fernkampfwaffe' ||
+    kategorie === 'schild' || kategorie === 'ruestung'
+  )
 }
 
 /**

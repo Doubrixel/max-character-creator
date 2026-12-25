@@ -4,7 +4,8 @@ import {
   DEFAULT_ITEM_KATEGORIE,
   ITEM_KATEGORIEN,
   ITEM_VERFUEGBARKEITSSTUFEN,
-  itemHatAttributPanels,
+  itemHatAttributePanel,
+  itemHatMindestattributePanel,
   itemKategorieDefinition,
   itemMerkmale,
   itemParameterFelder,
@@ -18,8 +19,10 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 // INT-000105: Bibliothek → Items nach 5 Kategorien (Panel-Auswahl statt
 // Typ-Dropdown), Architektur analog Reiter „Stärken" (Kartenliste, Formular,
 // Detailbereich). Je nach Kategorie sind genau die im Auftrag gelisteten
-// Parameter ausfüllbar; Merkmale, Verfügbarkeit und Attribute/Mindestattribute
-// sind Panels. Alle Kategorie-/Merkmal-/Attributdaten liegen im config-JSON.
+// Parameter ausfüllbar; Merkmale, Verfügbarkeit und die Attribut-Panels sind
+// Panels („Attribute" nur für Waffen, „Mindestattribute" für alle Kategorien
+// außer „Gegenstand"). Alle Kategorie-/Merkmal-/Attributdaten liegen im
+// config-JSON.
 
 interface ItemEntry {
   id: string
@@ -225,13 +228,17 @@ export default function ItemsView() {
       const value = (felder[feld.key] ?? '').trim()
       if (value) config[feld.key] = value
     }
-    if (itemHatAttributPanels(kategorie)) {
+    if (itemHatAttributePanel(kategorie)) {
       const attribute: Record<string, string> = {}
       for (const key of attributAktiv) {
         const value = (attributWerte[key] ?? '').trim()
         if (value) attribute[key] = value
       }
       if (Object.keys(attribute).length > 0) config.attribute = attribute
+    }
+    // Mindestattribute: Panel für Nahkampfwaffe, Fernkampfwaffe, Schild und
+    // Rüstung (nur „Gegenstand" bleibt ohne).
+    if (itemHatMindestattributePanel(kategorie)) {
       const mindestattribute: Record<string, string> = {}
       for (const key of mindestAttributAktiv) {
         const value = (mindestAttributWerte[key] ?? '').trim()
@@ -485,10 +492,10 @@ export default function ItemsView() {
                   </div>
                 ))}
 
-                {itemHatAttributPanels(kategorie) && renderAttributPanel(
+                {itemHatAttributePanel(kategorie) && renderAttributPanel(
                   'attribute', 'Attribute', attributAktiv, attributWerte,
                 )}
-                {itemHatAttributPanels(kategorie) && renderAttributPanel(
+                {itemHatMindestattributePanel(kategorie) && renderAttributPanel(
                   'mindestattribute', 'Mindestattribute', mindestAttributAktiv, mindestAttributWerte,
                 )}
 

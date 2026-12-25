@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 //    Nahkampfwaffe, Rüstung und Gegenstand inkl. Merkmalen (einfach und
 //    mehrfach), Verfügbarkeit und Attribut-/Mindestattribut-Werten,
 // 3. die geteilten Kategorien-Definitionen (Parameter-Reihenfolge, Merkmale
-//    je Kategorie, Attribut-Panels nur für Waffen).
+//    je Kategorie; Attribut-Panel nur für Waffen, Mindestattribute-Panel für
+//    alle Kategorien außer „Gegenstand" — Rework-Entscheidung des Reviewers).
 
 const [{ db }, { migrate }, { runMigration }, { seedIfNeeded }, { items }, { default: app }, shared] = await Promise.all([
   import('../db/index'),
@@ -113,11 +114,18 @@ try {
   );
   assert.equal(shared.itemMerkmale('ruestung').some(m => m.mehrfach), false);
   assert.equal(shared.itemMerkmale('gegenstand').length, 0);
-  assert.equal(shared.itemHatAttributPanels('nahkampfwaffe'), true);
-  assert.equal(shared.itemHatAttributPanels('fernkampfwaffe'), true);
-  assert.equal(shared.itemHatAttributPanels('schild'), false);
-  assert.equal(shared.itemHatAttributPanels('ruestung'), false);
-  assert.equal(shared.itemHatAttributPanels('gegenstand'), false);
+  assert.equal(shared.itemHatAttributePanel('nahkampfwaffe'), true);
+  assert.equal(shared.itemHatAttributePanel('fernkampfwaffe'), true);
+  assert.equal(shared.itemHatAttributePanel('schild'), false);
+  assert.equal(shared.itemHatAttributePanel('ruestung'), false);
+  assert.equal(shared.itemHatAttributePanel('gegenstand'), false);
+  assert.equal(shared.itemHatMindestattributePanel('nahkampfwaffe'), true);
+  assert.equal(shared.itemHatMindestattributePanel('fernkampfwaffe'), true);
+  assert.equal(shared.itemHatMindestattributePanel('schild'), true);
+  assert.equal(shared.itemHatMindestattributePanel('ruestung'), true);
+  assert.equal(shared.itemHatMindestattributePanel('gegenstand'), false);
+  assert.equal(shared.itemHatMindestattributePanel(null), false);
+  assert.equal(shared.itemHatMindestattributePanel('unbekannt'), false);
   assert.deepEqual(
     shared.ITEM_VERFUEGBARKEITSSTUFEN.map(s => s.label),
     ['Dorf', 'Kleinstadt', 'Großstadt', 'Metropole'],
@@ -151,7 +159,8 @@ try {
   assert.deepEqual(nkConfig.merkmale, { Defensiv: 2, Zweihändig: 1 });
 
   // Rüstung: Schadensreduktion zwischen Verteidigung und Behinderung, nur
-  // einfache Merkmale.
+  // einfache Merkmale; Mindestattribute-Panel wird laut Auftrag erwartet und
+  // muss mit den kategoriespezifischen Parametern gespeichert werden (Rework).
   const ruestungAntwort = await postItem({
     name: 'QA-Ruestung-01',
     config: JSON.stringify({
@@ -165,6 +174,7 @@ try {
       schadensreduktion: '2',
       behinderung: '1',
       tickZuschlag: '2',
+      mindestattribute: { KON: '2' },
       merkmale: { Gehärtet: 1, Wattiert: 1 },
     }),
   });
@@ -172,6 +182,7 @@ try {
   const ruestung = await ruestungAntwort.json() as LibraryEntry;
   const ruestungConfig = configOf(ruestung);
   assert.equal(ruestungConfig.schadensreduktion, '2');
+  assert.deepEqual(ruestungConfig.mindestattribute, { KON: '2' });
   assert.deepEqual(ruestungConfig.merkmale, { Gehärtet: 1, Wattiert: 1 });
 
   // Gegenstand: nur die Basis-Parameter, keine Merkmale/Attribute.
