@@ -88,7 +88,9 @@
     It also covers the step-9 field interaction (INT-000102): the chosen mastery
     stays displayed as the field's value, reopening the dropdown lists all
     currently selectable options including the current choice (marked selected),
-    and the separate entry with the remove-cross „×" is gone.
+    and the separate entry with the remove-cross „×" is gone. It also covers the
+    library tab rename „Statblöcke" → „Bestiarium" (INT-000103): a labels-only
+    change — the tab id, config keys, stored entries and API routes stay unchanged.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -164,7 +166,10 @@
     lists all currently selectable options including the current choice so the
     selection can simply be changed, there is no separate entry with a
     remove-cross „×", and the hint „Keine weitere Meisterschaft verfügbar."
-    appears only on an empty field without options.
+    appears only on an empty field without options. It also explains that the
+    library sub-tab is now called „Bestiarium" (formerly „Statblöcke",
+    INT-000103): a label-only rename — existing entries and the create, edit
+    and delete behaviour are unchanged.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

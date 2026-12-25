@@ -26,6 +26,7 @@ Inhalt:
 - Der Chronik-Bogen in voller Bildschirmbreite: Infofenster im rechten Drittel (INT-000101 / SF-000027)
 - Genau eine Meisterschaft je Fertigkeit in Schritt 9 (INT-000090 / SF-000028)
 - Meisterschaftswahl bleibt im Auswahlfeld von Schritt 9 — Umwählen durch erneutes Öffnen statt Entfernen-Kreuz (INT-000102 / SF-000028)
+- Bibliotheksreiter „Bestiarium" (bisher „Statblöcke") (INT-000103 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2018,3 +2019,64 @@ gewählten Meisterschaft erscheint weiterhin unter dem Feld.
   bewusst nicht vorgesehen; die Korrektur erfolgt durch Umwählen.
 - Beim Aufleveln in der Chronik können weiterhin mehrere Meisterschaften für
   dasselbe Talent erworben werden; dort gibt es kein Schritt-9-Auswahlfeld.
+
+---
+
+## Bibliotheksreiter „Bestiarium" (bisher „Statblöcke") (INT-000103 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 25.12.2026). Der Bibliotheks-Unterreiter,
+der bisher „Statblöcke" hieß, heißt jetzt **„Bestiarium"**. Es ist eine reine
+Umbenennung der Beschriftung: Ihre Einträge, ihre Felder und alle Funktionen des
+Reiters bleiben unverändert. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Der Reiter in der Bibliothek hat einen neuen Namen: In der Reiterleiste steht
+statt „Statblöcke" jetzt **„Bestiarium"**. Der Reiter bleibt an derselben Position
+zwischen „Items" und „Abgeleitete Werte". Die Umbenennung ist rein beschriftlich:
+Gespeicherte Einträge werden nicht verschoben, umbenannt oder verändert. Sie
+finden alle bisherigen Einträge unverändert unter dem neuen Namen wieder.
+
+### So finden Sie Ihre Einträge wieder
+
+1. Klicken Sie in der Seitenleiste auf **„Bibliothek"**.
+2. Wählen Sie in der Reiterleiste den Reiter **„Bestiarium"**.
+3. Die Liste zeigt den Eintragszähler (z. B. „2 Einträge"), den Button
+   **„+ Neu"** und Ihre gespeicherten Einträge mit den Buttons **„Bearbeiten"**
+   und **„Löschen"** — genau wie zuvor unter dem alten Namen.
+
+### Erwartete Rückmeldungen
+
+- Der Reiter heißt in der gesamten Bibliothek nur noch **„Bestiarium"**; der Text
+  „Statblöcke" erscheint in der Bibliotheksoberfläche nirgends mehr.
+- Die Formularfelder bleiben unverändert: „Name *", „Beschreibung", die zehn
+  Attribute **MUT, KLU, INT, CHA, HIN, MYS, FIN, GEW, KON, KRA**,
+  „Skills (JSON)", „Vorteile" und „Nachteile".
+- Anlegen („+ Neu" → „Erstellen"), Bearbeiten („Bearbeiten" → „Speichern") und
+  Löschen („Löschen" → Bestätigungsdialog) funktionieren wie zuvor; gespeicherte
+  Werte stehen beim erneuten Öffnen wieder im Formular.
+- Der Löschdialog zeigt wie bisher **„Eintrag löschen?"** mit dem Hinweis
+  **„Kann nicht rückgängig gemacht werden."** sowie **„Abbrechen"** und
+  **„Löschen"**; nach „Abbrechen" bleibt der Eintrag in der Liste.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Sie finden den Reiter „Statblöcke" nicht mehr | Der Reiter heißt jetzt „Bestiarium" und steht an derselben Position in der Reiterleiste. Ihre Einträge sind unverändert dort zu finden. |
+| Nach „Erstellen" erscheint der neue Eintrag nicht in der Liste | Tritt beim Erstellen eine Verbindungsfehlermeldung auf, laden Sie die Seite neu und prüfen Sie die Liste, ob der Eintrag bereits angelegt wurde, bevor Sie erneut „Erstellen" anklicken — so vermeiden Sie doppelte Einträge. Danach lässt sich der Vorgang wie gewohnt wiederholen. |
+| Ein Eintrag fehlt nach der Umbenennung | Die Umbenennung verschiebt, benennt um oder löscht keine Einträge. Laden Sie die Seite neu und suchen Sie erneut unter „Bestiarium". |
+
+### Speicherung
+
+- Es gibt keine Datenmigration: Die Umbenennung betrifft nur die Beschriftung;
+  gespeicherte Einträge und ihre Werte bleiben unverändert.
+- Neue, bearbeitete und gelöschte Einträge werden wie zuvor gespeichert.
+
+### Grenzen
+
+- Die Umbenennung ändert keine Funktionen des Reiters: Listen-, Formular- und
+  Detailansicht verhalten sich wie zuvor.
+- Interne Bezeichnungen (Speicher- und Schnittstellen-Schlüssel) bleiben aus
+  Kompatibilitätsgründen unverändert; sie sind in der Oberfläche nicht sichtbar.
