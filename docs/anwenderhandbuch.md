@@ -27,6 +27,7 @@ Inhalt:
 - Genau eine Meisterschaft je Fertigkeit in Schritt 9 (INT-000090 / SF-000028)
 - Meisterschaftswahl bleibt im Auswahlfeld von Schritt 9 — Umwählen durch erneutes Öffnen statt Entfernen-Kreuz (INT-000102 / SF-000028)
 - Bibliotheksreiter „Bestiarium" (bisher „Statblöcke") (INT-000103 / SF-000032)
+- Bibliotheksreiter „Regeln": Regeln nachschlagen, suchen und pflegen (INT-000104 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2131,7 +2132,7 @@ eingetragen ist; bereits eingetragener Text bleibt dabei im Formular erhalten.
 2. Der Löschdialog („Eintrag löschen?“ / „Kann nicht rückgängig gemacht
    werden.“) wird mit **„Abbrechen“** geschlossen — die Regel bleibt erhalten —
    oder mit **„Löschen“** bestätigt; danach ist die Karte entfernt.
-- „Bearbeiten“ und „Löschen“ sind deaktiviert, solange keine Karte ausgewählt ist.
+3. „Bearbeiten“ und „Löschen“ sind deaktiviert, solange keine Karte ausgewählt ist.
 
 ### Erwartete Rückmeldungen
 

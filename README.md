@@ -91,10 +91,11 @@
     and the separate entry with the remove-cross „×" is gone. It also covers the
     library tab rename „Statblöcke" → „Bestiarium" (INT-000103): a labels-only
     change — the tab id, config keys, stored entries and API routes stay unchanged.
-    It also covers the new library tab „Regeln" (INT-000104): a read-only lookup
-    of rule texts with card panel view, detail panel, a search field over title
-    and rule text, and entries consisting of exactly a title and an optional
-    multi-line rule text stored as config JSON.
+    It also covers the new library tab „Regeln" (INT-000104): a lookup of rule
+    texts that takes part in no character calculation, with card panel view,
+    detail panel, a search field over title and rule text, and entries
+    consisting of exactly a title and an optional multi-line rule text stored
+    as config JSON.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),

@@ -28,7 +28,8 @@ Inhalt:
 - Chronik-Bogen in voller Breite: Info-/Detailfenster im rechten Bildschirmdrittel (INT-000101 / SF-000027)
 - Genau eine Meisterschaft je Fertigkeit im Schritt „9. Meisterschaften" (INT-000090 / SF-000028)
 - Schritt „9. Meisterschaften": Auswahl bleibt im Auswahlfeld — Umwählen per erneutem Öffnen statt Chip mit Entfernen-Kreuz (INT-000102 / SF-000028)
-- Bibliotheksreiter „Statblöcke" → „Bestiarium": reine Label-Umbenennung, interne Keys unverändert (INT-000103 / SF-000032)
+- Bibliotheksreiter „Statblöcke“ → „Bestiarium“: reine Label-Umbenennung, interne Keys unverändert (INT-000103 / SF-000032)
+- Bibliotheksreiter „Regeln“: Nachschlagewerk mit Panelansicht, Suchfeld und Einträgen aus Titel + Regeltext (INT-000104 / SF-000032)
 
 ---
 
@@ -2627,6 +2628,8 @@ anzeigenden Labels.
   README) wurden gemäß Rollenteilung nicht im Code-Review geprüft, sondern in
   dieser Dokumentationsphase finalisiert.
 
+---
+
 ## Bibliotheksreiter „Regeln“: Nachschlagewerk mit Panelansicht und Suchfeld (INT-000104 / SF-000032)
 
 Ziel-Ticket INT-000104 (SF-000032, Vorgang „Erweiterung Bibliothek"): Die
@@ -2637,7 +2640,12 @@ Der Reiter nimmt an keiner Charakterberechnung teil. Die Ansicht folgt der
 Architektur des Referenz-Reiters „Stärken“ (Kartenraster, Klick auf Karte →
 Detailpanel rechts, „+ Neu / Bearbeiten / Löschen“ mit Bestätigungsdialog,
 Lade- und Fehlerzustände) statt der generischen Tabellenansicht. Stand:
-25.12.2026. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
+25.12.2026. Dokumentiert ist ausschließlich das implementierte und QA-geprüfte
+Verhalten (PR #56, Review APPROVED ohne Findings, gemergt 25.12.2026 19:58 UTC;
+automatisierte Tests grün seit 25.12.2026 19:55 UTC; QA-Testfälle TC-REGEL-01
+bis TC-REGEL-09 am 25.12.2026 auf QA-Commit
+`848fcf63fa225e065cadbaf677cf8dc79cf75e46` alle PASSED). Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md).
 Kurzeinstieg: [`../README.md`](../README.md).
 
 Nicht im Umfang: der Items-Umbau desselben Vorgangs (SF-000032) sowie jede
@@ -2722,7 +2730,28 @@ referenziert) greift dadurch automatisch. Die Suche filtert rein clientseitig
   `npm run build --workspace=frontend` — alle grün. Zusätzlich API-Smoke-Test
   (Seed, POST/PATCH/GET/DELETE) gegen eine lokale Temp-Datenbank; Smoke-Daten
   wurden gelöscht.
-- CI und QA stehen aus: `ciRequired` ist aktiv — die Prüfung der QA-Testfälle
-  TC-REGEL-01 bis TC-REGEL-09 (Status `NOT_RUN`) erfolgt nach dem Merge auf
-  der QA-Instanz; dieser Abschnitt wird in der Dokumentationsphase um die
-  QA-Ergebnisse ergänzt.
+- Review PR #56: APPROVED ohne Findings — Diff vollständig gegen Arbeitsauftrag
+  und Stärken-Referenz geprüft (Reiter „Regeln“ nach „Bestiarium“ mit Routing
+  auf die eigene View, RulesView-Panelarchitektur analog StrengthsView, exakt
+  zwei Formularfelder „Titel *“/„Regeltext“ mit Pflicht-Hinweis per
+  `role="alert"`, Suche über Titel und Regeltext mit trim und case-insensitive,
+  Backend-Tabelle/Migration/Route/Seed, keine Teilnahme an der
+  Charakterberechnung, Rules-Routen-Tests).
+- Merge und CI: PR #56 am 25.12.2026 19:58 UTC gemergt; automatisierte Tests
+  (`npm test`, `npm run typecheck --workspace=backend`) grün seit 25.12.2026
+  19:55 UTC (`automatedTestsGreenAt` des Tickets).
+- Manuelle QA am 25.12.2026 auf der QA-Instanz (QA-Commit
+  `848fcf63fa225e065cadbaf677cf8dc79cf75e46`, per `/api/health` verifiziert) —
+  TC-REGEL-01 bis TC-REGEL-09 alle PASSED: Reiter „Regeln“ sichtbar und aktiv
+  mit Panelansicht, Suchfeld, Aktionen und Detail-Platzhalter (TC-REGEL-01);
+  Formular exakt zwei Felder, Anlegen mit nur Titel, Hinweistext für leeren
+  Regeltext im Detailbereich (TC-REGEL-02); Speichern ohne Titel abgelehnt,
+  Zähler unverändert, Formular bleibt offen (TC-REGEL-03); zweizeiliger
+  Regeltext vollständig im Detailbereich (TC-REGEL-04); Suche über den Titel
+  inkl. Zurücksetzen (TC-REGEL-05); Suche über den Regeltext (TC-REGEL-06);
+  Leerzustand „Keine Regeln gefunden.“ (TC-REGEL-07); Bearbeiten vollständig
+  vorausgefüllt (TC-REGEL-08); Löschen mit Bestätigungsdialog, Abbruch-Pfad und
+  Fortbestand der Löschung über Reiterwechsel (TC-REGEL-09). Synthetische
+  Testdaten („QA-Regel-*“/„QA-Suche-*“) wurden je Fall über den Löschdialog
+  entfernt; verbleibend sind nur die Seed-Regeln „Initiative im Kampf“ und
+  „Zauberkreis“.
