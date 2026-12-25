@@ -12,7 +12,27 @@
  * dem Auftrag; offensichtliche Tippfehler wurden normalisiert
  * („Komlexität"→„Komplexität", „Mindestatribute"→„Mindestattribute",
  * „Entwaffnungsimunität"→„Entwaffnungsimmunität").
+ *
+ * INT-000106 (Auftraggeber-Rückmeldung zu SF-000032): drei Verfeinerungen —
+ * 1. Das Panel „Attribute" ist eine reine Ankreuzauswahl ohne Modifikator-
+ *    Textfeld (das Textfeld gibt es nur bei „Mindestattribute"); gespeichert
+ *    werden nur die aktiven Kürzel (readItemAttributeKeys).
+ * 2. „Komplexität" ist kein freies Textfeld mehr, sondern ein Stufen-Panel im
+ *    Stil des Verfügbarkeits-Panels: genau eine der Stufen Ungelernt, Geselle,
+ *    Fachmann, Meister (jede Wahl ersetzt die vorherige), plus der unabhängige
+ *    Zusatzschalter „Anleitung" (ITEM_KOMPLEXITAET_ANLEITUNG_KEY), der mit
+ *    jeder Stufe kombinierbar ist. Das Panel steht bei allen 5 Kategorien an
+ *    der Auftragsposition (in jeder Liste direkt nach „Härte") — die Liste
+ *    markiert die Position über das `stufenPanel`-Flag, die View rendert dort
+ *    das Panel statt eines Textfelds.
+ * 3. Das Merkmale-Panel ist ein Raster mit etwa 5 Elementen pro Zeile;
+ *    *-Merkmale sind weiterhin mehrfach wählbar, jede Instanz erhält ein
+ *    eigenes, optionales Textfeld (freier Vermerk/Wert) — gespeichert als
+ *    `merkmalTexte` (readItemMerkmalTexte), index-glatt mit der Instanzzahl
+ *    in `merkmale`.
  */
+
+import { ATTRIBUTE_KEYS, type AttributeKey } from './attributes'
 
 export interface ItemKategorieDefinition {
   /** Stabiler Schlüssel für das config-JSON (kategorie). */
@@ -71,12 +91,59 @@ export function itemVerfuegbarkeitLabel(key: string | null | undefined): string 
   return ITEM_VERFUEGBARKEITSSTUFEN.find(s => s.key === key)?.label ?? ''
 }
 
+/**
+ * INT-000106: Komplexität als Stufen-Panel im Stil des Verfügbarkeits-Panels.
+ * Die ersten vier Optionen verhalten sich wie eine Radio-Gruppe: genau eine
+ * Stufe ist gewählt, eine neue Wahl ersetzt die vorherige, keine freie Text-/
+ * Zahleneingabe. „Anleitung" (ITEM_KOMPLEXITAET_ANLEITUNG_KEY) ist ein
+ * zusätzlicher, unabhängiger Schalter: jederzeit extra ein-/ausschaltbar und
+ * mit jeder der vier Stufen kombinierbar; allein ersetzt er keine Stufenwahl.
+ * Gespeichert wird die Stufe als `komplexitaet` (einer der vier Keys bzw.
+ * absent, wenn nichts gewählt ist) und der Schalter als boolesches
+ * `komplexitaetAnleitung: true` (absent = aus).
+ */
+export const ITEM_KOMPLEXITAETSSTUFEN: readonly { key: string; label: string }[] = [
+  { key: 'ungelernt', label: 'Ungelernt' },
+  { key: 'geselle', label: 'Geselle' },
+  { key: 'fachmann', label: 'Fachmann' },
+  { key: 'meister', label: 'Meister' },
+]
+
+/** Schlüssel des unabhängigen Zusatzschalters „Anleitung" im Stufen-Panel. */
+export const ITEM_KOMPLEXITAET_ANLEITUNG_KEY = 'anleitung'
+
+const ITEM_KOMPLEXITAETSSTUFEN_KEYS = new Set(ITEM_KOMPLEXITAETSSTUFEN.map(s => s.key))
+
+export function isItemKomplexitaetsStufeKey(value: unknown): value is string {
+  return typeof value === 'string' && ITEM_KOMPLEXITAETSSTUFEN_KEYS.has(value)
+}
+
+export function itemKomplexitaetsStufeLabel(key: string | null | undefined): string {
+  return ITEM_KOMPLEXITAETSSTUFEN.find(s => s.key === key)?.label ?? ''
+}
+
+/**
+ * Liest die gespeicherte Komplexitätsstufe aus dem config-JSON. Werte, die
+ * keiner der vier Stufen entsprechen (u. a. Freitext/„3" aus dem Format vor
+ * INT-000106), ergeben null — das Panel startet dann ohne Vorauswahl; es
+ * gehen keine Bestandsdaten verloren (Seed-Items haben leere Komplexität).
+ */
+export function readItemKomplexitaetsStufe(value: unknown): string | null {
+  return isItemKomplexitaetsStufeKey(value) ? value : null
+}
+
 export interface ItemParameterFeld {
   /** Schlüssel im config-JSON. */
   key: string
   /** Beschriftung wie im Auftrag. */
   label: string
   placeholder?: string
+  /**
+   * INT-000106: Das Feld ist als Stufen-Panel umgesetzt (nur „Komplexität"),
+   * nicht als freies Textfeld — die View rendert an dieser Listenposition das
+   * Panel und speichert die Werte aus dem Panel (nicht aus einem Textfeld).
+   */
+  stufenPanel?: boolean
 }
 
 const feld = (key: string, label: string, placeholder?: string): ItemParameterFeld => ({
@@ -88,7 +155,12 @@ const feld = (key: string, label: string, placeholder?: string): ItemParameterFe
 const FELD_PREIS = feld('preis', 'Preis', 'z. B. 25')
 const FELD_LAST = feld('last', 'Last', 'z. B. 2')
 const FELD_HAERTE = feld('haerte', 'Härte', 'z. B. 6')
-const FELD_KOMPLEXITAET = feld('komplexitaet', 'Komplexität', 'z. B. 3')
+/** INT-000106: Positionsmarke des Komplexitäts-Stufen-Panel (nach „Härte"). */
+const FELD_KOMPLEXITAET: ItemParameterFeld = {
+  key: 'komplexitaet',
+  label: 'Komplexität',
+  stufenPanel: true,
+}
 const FELD_SCHADEN = feld('schaden', 'Schaden', 'z. B. 1W6+2')
 const FELD_WAFFENGESCHWINDIGKEIT = feld('waffengeschwindigkeit', 'Waffengeschwindigkeit', 'z. B. 5')
 const FELD_REICHWEITE = feld('reichweite', 'Reichweite', 'z. B. 50/100/200')
@@ -102,7 +174,9 @@ const FELD_TICK_ZUSCHLAG = feld('tickZuschlag', 'Tick-Zuschlag', 'z. B. 2')
  * Panels „Verfügbarkeit" (immer an Position 2, nach dem Kategorie-Panel),
  * „Attribute", „Mindestattribute" und „Merkmale", die die View als eigene
  * Panels rendert. Genau diese Felder erscheinen je Kategorie; keine Felder
- * fremder Kategorien.
+ * fremder Kategorien. Der Eintrag „komplexitaet" (INT-000106) steht als
+ * Positionsmarke des Stufen-Panels in jeder Liste direkt nach „Härte" und
+ * wird von der View als Panel statt als Textfeld gerendert.
  */
 const PARAMETER_FELDER: Record<ItemKategorieKey, readonly ItemParameterFeld[]> = {
   nahkampfwaffe: [
@@ -190,6 +264,94 @@ export function itemHatMindestattributePanel(kategorie: string | null | undefine
     kategorie === 'nahkampfwaffe' || kategorie === 'fernkampfwaffe' ||
     kategorie === 'schild' || kategorie === 'ruestung'
   )
+}
+
+/** Höchstzahl gleichzeitig aktiver Attribute je Attribut-Panel (INT-000105). */
+export const ITEM_MAX_ATTRIBUTE_AKTIV = 2
+
+/**
+ * INT-000106: Das Panel „Attribute" ist eine reine Ankreuzauswahl — gespeichert
+ * werden nur die aktiven Attribut-Kürzel als Array (z. B. ["MUT", "KRA"]).
+ * Altbestände im Format vor INT-000106 (Record aus Kürzel → Modifikator-Text,
+ * nur nicht-leere Texte wurden gespeichert) werden beim Lesen auf die Kürzel
+ * abgebildet, damit keine Auswahl verloren geht. Unbekannte Kürzel entfallen
+ * (die Panel-Checkboxen kennen genau die 10 Systemattribute), die
+ * Max-2-Grenze bleibt auch beim Lesen bestehen; die Ausgabe folgt der
+ * kanonischen Reihenfolge der ATTRIBUTE_KEYS.
+ */
+export function readItemAttributeKeys(value: unknown): AttributeKey[] {
+  const gefunden = new Set<string>()
+  if (Array.isArray(value)) {
+    for (const eintrag of value) {
+      if (typeof eintrag === 'string') gefunden.add(eintrag)
+    }
+  } else if (value && typeof value === 'object') {
+    // Altbestand vor INT-000106: Kürzel mit nicht-leerem Modifikator-Text
+    // galten als angekreuzt.
+    for (const [key, eintrag] of Object.entries(value as Record<string, unknown>)) {
+      if (typeof eintrag === 'string' && eintrag !== '') gefunden.add(key)
+    }
+  }
+  return ATTRIBUTE_KEYS.filter(key => gefunden.has(key)).slice(0, ITEM_MAX_ATTRIBUTE_AKTIV)
+}
+
+/**
+ * Liest „Mindestattribute" (Checkbox mit Modifikator-Textfeld — unverändert
+ * zur Umsetzung in INT-000106): nur Kürzel mit nicht-leerem Text gelten als
+ * aktiv; die Max-2-Grenze bleibt auch beim Lesen bestehen; die Ausgabe folgt
+ * der kanonischen Reihenfolge der ATTRIBUTE_KEYS. Die Textfeld-Werte werden
+ * mitgeliefert, damit das Bearbeiten die Werte vollständig lädt.
+ */
+export function readItemMindestattribute(value: unknown): {
+  aktiv: AttributeKey[]
+  werte: Record<string, string>
+} {
+  const gespeichert: Record<string, string> = {}
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [key, eintrag] of Object.entries(value as Record<string, unknown>)) {
+      if (typeof eintrag === 'string' && eintrag !== '') gespeichert[key] = eintrag
+    }
+  }
+  const aktiv: AttributeKey[] = []
+  const werte: Record<string, string> = {}
+  for (const key of ATTRIBUTE_KEYS) {
+    if (aktiv.length >= ITEM_MAX_ATTRIBUTE_AKTIV) break
+    if (gespeichert[key] !== undefined) {
+      aktiv.push(key)
+      werte[key] = gespeichert[key]!
+    }
+  }
+  return { aktiv, werte }
+}
+
+/**
+ * INT-000106: Optionale Textfeld-Werte der *-Merkmal-Instanzen (freier,
+ * nicht berechneter Vermerk/Wert). Gespeichert als `merkmalTexte`: Record aus
+ * Merkmalname → Array der Instanz-Texte, index-glatt mit der Instanzzahl im
+ * Record `merkmale`; Einträge ohne nicht-leeren Text werden nicht gespeichert.
+ * Beim Lesen werden die Arrays auf die Instanzzahl gestutzt bzw. mit leeren
+ * Texten aufgefüllt; Namen ohne gültige Instanzzahl oder ohne nicht-leeren
+ * Text entfallen.
+ */
+export function readItemMerkmalTexte(
+  value: unknown,
+  anzahlen: Record<string, number>,
+): Record<string, string[]> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const result: Record<string, string[]> = {}
+  for (const [name, eintraege] of Object.entries(value as Record<string, unknown>)) {
+    const anzahl = anzahlen[name]
+    if (typeof anzahl !== 'number' || !Number.isFinite(anzahl) || anzahl < 1) continue
+    if (!Array.isArray(eintraege)) continue
+    const anzahlGanz = Math.floor(anzahl)
+    const texte: string[] = []
+    for (let i = 0; i < anzahlGanz; i++) {
+      const eintrag = eintraege[i]
+      texte.push(typeof eintrag === 'string' ? eintrag : '')
+    }
+    if (texte.some(t => t !== '')) result[name] = texte
+  }
+  return result
 }
 
 /**
