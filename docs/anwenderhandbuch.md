@@ -27,7 +27,8 @@ Inhalt:
 - Genau eine Meisterschaft je Fertigkeit in Schritt 9 (INT-000090 / SF-000028)
 - Meisterschaftswahl bleibt im Auswahlfeld von Schritt 9 — Umwählen durch erneutes Öffnen statt Entfernen-Kreuz (INT-000102 / SF-000028)
 - Bibliotheksreiter „Bestiarium" (bisher „Statblöcke") (INT-000103 / SF-000032)
-- Bibliotheksreiter „Regeln": Regeln nachschlagen, suchen und pflegen (INT-000104 / SF-000032)
+- Bibliotheksreiter „Regeln“: Regeln nachschlagen, suchen und pflegen (INT-000104 / SF-000032)
+- Bibliotheksreiter „Items“: Items nach fünf Kategorien anlegen, bearbeiten und löschen (INT-000105 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2159,3 +2160,140 @@ eingetragen ist; bereits eingetragener Text bleibt dabei im Formular erhalten.
   Berechnungen oder die Charaktererstellung.
 - Eine Regel hat nur Titel und Regeltext; weitere Felder (z. B. Kosten oder
   Kategorien) sind nicht vorgesehen.
+
+---
+
+## Bibliotheksreiter „Items“: Items nach fünf Kategorien anlegen (INT-000105 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 25.12.2026). Beim Anlegen eines
+Items bestimmen Sie zuerst die **Kategorie** — aus genau fünf Kategorien als
+Panel-Auswahl: **Nahkampfwaffe**, **Fernkampfwaffe**, **Schild**, **Rüstung**
+und **Gegenstand**. Je nach Kategorie stehen genau die zugehörigen Parameter
+zur Verfügung; Merkmale, Verfügbarkeit und Attribute werden als Panels
+angezeigt. Das frühere Auswahlfeld „Typ“ (Waffe/Rüstung/Zubehör/
+Verbrauchsgegenstand/Diverses) gibt es nicht mehr; die vorhandenen Einträge
+Heiltrank, Ration und Seil wurden als „Gegenstand“ übernommen. Technische
+Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Der Reiter „Items“ ist wie der Reiter „Stärken“ aufgebaut: links die Liste als
+Karten (gruppiert nach Kategorie), rechts der Detailbereich des gewählten
+Eintrags. Beim Anlegen entscheidet zuerst das Kategorie-Panel, welche Felder
+das Formular zeigt — jede Kategorie bietet genau ihre eigenen Parameter an,
+keine Felder fremder Kategorien. Merkmale gibt es je Kategorie als eigene
+Auswahl; Merkmale mit „*“ dürfen mehrfach gewählt werden, alle übrigen sind
+einfach an-/abwählbar. Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
+
+### Voraussetzungen
+
+- Sie erreichen in der Seitenleiste **„Bibliothek“** und dort den Unterreiter
+  **„Items“**.
+- Zum Anlegen ist keine Vorbereitung nötig; zum Bearbeiten oder Löschen
+  existiert mindestens ein Eintrag.
+
+### Parameter je Kategorie
+
+| Kategorie | Parameter (nach dem Verfügbarkeits-Panel) | Attribut-Panels | Merkmale |
+|---|---|---|---|
+| Nahkampfwaffe | Preis, Last, Härte, Komplexität, Schaden, Waffengeschwindigkeit | Attribute + Mindestattribute | 27 Merkmale, 9 davon mehrfach (*) |
+| Fernkampfwaffe | wie Nahkampfwaffe, zusätzlich Reichweite | Attribute + Mindestattribute | 18 Merkmale, 5 davon mehrfach (*) |
+| Schild | Preis, Last, Härte, Komplexität, Verteidigung, Behinderung, Tick-Zuschlag | nur Mindestattribute | 5 Merkmale (Defensiv* mehrfach) |
+| Rüstung | Preis, Last, Härte, Komplexität, Verteidigung, Schadensreduktion, Behinderung, Tick-Zuschlag | nur Mindestattribute | 5 Merkmale (einfach) |
+| Gegenstand | Preis, Last, Härte, Komplexität | keine | keine |
+
+### So legen Sie ein Item an
+
+1. Klicken Sie im Kopfbereich des Reiters **„Items“** auf **„+ Neu“**.
+2. Wählen Sie im Panel **„Kategorie“** eine der fünf Kategorien an — als
+   anklickbare Kacheln, nicht als Auswahlliste. Vor dieser Wahl sind nur das
+   Kategorie-Panel und das Feld **„Name *“** sichtbar.
+3. Tragen Sie den **Namen** ein (Pflichtfeld).
+4. Stellen Sie im Panel **„Verfügbarkeit“** genau eine der vier Stufen ein:
+   **Dorf, Kleinstadt, Großstadt, Metropole**. Jede neue Wahl ersetzt die
+   vorherige; eine freie Texteingabe gibt es nicht.
+5. Füllen Sie die Parameter Ihrer Kategorie aus (siehe Tabelle oben). Alle
+   Parameter sind freiwillig — leere Felder werden nicht gespeichert.
+6. Optional: Aktivieren Sie im Panel **„Attribute“** (nur Nahkampf- und
+   Fernkampfwaffen) und/oder **„Mindestattribute“** (nicht beim Gegenstand)
+   ein Attribut per Checkbox — daneben erscheint ein Textfeld für den
+   Modifikator (z. B. „+1“). Pro Panel sind **maximal zwei Attribute**
+   gleichzeitig aktiv: weitere Checkboxen sind dann gesperrt. Beim Abwählen
+   wird das zugehörige Textfeld geleert; Werte bereits gewählter Attribute
+   bleiben beim Umschalten anderer erhalten.
+7. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
+   Merkmale ohne „*“ schalten Sie per Checkbox ein und aus; Merkmale mit
+   „*“ sind mehrfach wählbar — je Klick auf „+“ entsteht eine weitere
+   Instanz, und mit dem „×“ im Chip entfernen Sie eine einzelne Instanz.
+8. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
+   Kategoriegruppe; ein Klick auf die Karte zeigt rechts den Detailbereich
+   mit allen gespeicherten Angaben.
+
+### Bearbeiten und Löschen
+
+1. Klicken Sie die Karte des Items an und wählen Sie **„Bearbeiten“**: Das
+   Formular öffnet sich mit gespeicherter Kategorie, Verfügbarkeit und allen
+   Parameter-, Merkmals- und Attributwerten.
+2. Ändern Sie die Felder und klicken Sie auf **„Speichern“**; **„Abbrechen“**
+   verwirft die Eingaben.
+3. **„Löschen“** öffnet den Bestätigungsdialog („Eintrag löschen?“ /
+   „Kann nicht rückgängig gemacht werden.“). **„Abbrechen“** erhält den
+   Eintrag, **„Löschen“** entfernt ihn dauerhaft.
+4. „Bearbeiten“ und „Löschen“ sind deaktiviert, solange keine Karte
+   ausgewählt ist.
+
+### Erwartete Rückmeldungen
+
+- Das Kategorie-Panel zeigt genau die fünf Kategorien; die alte Typ-Auswahl
+  („Waffe/Rüstung/Zubehör/Verbrauchsgegenstand/Diverses“) erscheint nirgends —
+  weder beim Anlegen noch beim Bearbeiten.
+- Die Liste ist nach Kategorien gruppiert („Nahkampfwaffen (n)“,
+  „Fernkampfwaffen (n)“, „Schilde (n)“, „Rüstungen (n)“, „Gegenstände (n)“);
+  Karten zeigen Name und — falls gesetzt — den Preis.
+- Das Merkmale-Panel weist hin: „Merkmale mit * sind mehrfach wählbar; übrige
+  einfach an-/abwählbar.“ Die Attribut-Panels weisen hin: „Maximal 2 Attribute
+  gleichzeitig; Abwählen leert das Textfeld.“
+- Ohne Namen bzw. ohne Kategorie wird das Speichern mit einer Meldung
+  abgelehnt („Bitte einen Namen eingeben.“ bzw. „Bitte zuerst eine Kategorie
+  wählen.“); das Formular bleibt offen und Ihre Eingaben bleiben erhalten.
+- Die Bestandseinträge **Heiltrank**, **Ration** und **Seil** stehen als
+  „Gegenstand“ in der Liste und lassen sich wie gewohnt bearbeiten und löschen.
+- Der Detailbereich rechts zeigt Kategorie und Verfügbarkeit, alle gesetzten
+  Parameter, Attribute/Mindestattribute (z. B. „KRA +1“) und Merkmale (mehrfach
+  als „Defensiv ×2“).
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| „Bitte zuerst eine Kategorie wählen.“ | Wählen Sie zuerst eine der fünf Kategorien im Panel an — erst dann erscheinen die Parameter. |
+| Ein Parameter fehlt, den Sie erwarten | Jede Kategorie zeigt genau ihre eigenen Parameter (siehe Tabelle oben); Felder fremder Kategorien gibt es bewusst nicht. Prüfen Sie, ob die gewünschte Kategorie gewählt ist. |
+| Eine weitere Attribut-Checkbox lässt sich nicht aktivieren | Pro Panel sind maximal zwei Attribute gleichzeitig aktiv. Heben Sie eine Auswahl auf oder verteilen Sie die Angaben auf „Attribute“ und „Mindestattribute“. |
+| Nach dem Abwählen eines Attributs ist sein Wert weg | Erwartet: Abwählen leert das zugehörige Textfeld. Wählen Sie das Attribut erneut an und tragen Sie den Wert neu ein. |
+| Ein Merkmal lässt sich nicht ankreuzen, sondern nur „hinzufügen“ | Merkmale mit „*“ sind mehrfach wählbar und werden über „+“ als Instanzen hinzugefügt; eine einzelne Instanz entfernen Sie über das „×“ im Chip. |
+| Der neue Eintrag ist nicht sofort zu sehen | Er steht in seiner Kategoriegruppe weiter unten in der Liste. Suchen Sie nach dem Namen in der passenden Gruppe („Nahkampfwaffen“, „Rüstungen“, „Gegenstände“ …). |
+| Ein alter Eintrag zeigt keine Parameterwerte | Bestandseinträge (Heiltrank, Ration, Seil) wurden als „Gegenstand“ ohne Parameterwerte übernommen. Öffnen Sie sie mit „Bearbeiten“ und füllen Sie die Felder nach. |
+
+### Speicherung
+
+- Alle Kategorie-, Parameter-, Merkmals- und Attributangaben werden mit dem
+  Bibliothekseintrag gespeichert und beim „Bearbeiten“ vollständig
+  zurückgeladen (geprüft für Nahkampfwaffe, Rüstung und Gegenstand).
+- Vorhandene Einträge ohne Kategorie werden beim Start der Instanz als
+  „Gegenstand“ übernommen; dabei gehen keine gespeicherten Daten verloren.
+- Gelöschte Items verschwinden dauerhaft; es gibt keine Wiederherstellung.
+
+### Grenzen
+
+- „Gegenstand“ bietet bewusst keine Merkmale und keine Attribut-/
+  Mindestattribute-Panels; für Schilde und Rüstungen gibt es kein
+  „Attribute“-Panel (nur „Mindestattribute“).
+- Pro Attribut-Panel sind maximal zwei Attribute gleichzeitig aktiv; die
+  Auswahl beschränkt sich auf die zehn Attribute des Systems.
+- Die Verfügbarkeit ist auf die vier Stufen Dorf/Kleinstadt/Großstadt/Metropole
+  beschränkt; eine freie Angabe ist nicht vorgesehen.
+- Nur der Name ist Pflicht; alle Parameter sind freiwillig — leere Felder
+  werden nicht gespeichert und erscheinen auch nicht im Detailbereich.
+- Die Pflege betrifft nur die Bibliothek: Items fließen in keine
+  Charakterberechnung, und andere Reiter bzw. die Charaktererstellung bleiben
+  unverändert.
