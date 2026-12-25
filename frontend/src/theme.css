@@ -302,6 +302,30 @@ a {
 }
 
 /* ---------------------------------------------------------------
+   Bibliothek → Items: Merkmale-Raster (INT-000106). Etwa 5 Elemente
+   pro Zeile auf Desktop-Viewports (Auftraggeber: „versuch mal 5 in
+   eine zeile zu machen damit es nicht wieder so lang wird"); auf
+   schmalen Viewports wird responsiv umbrochen, damit die Zellen mit
+   Checkbox, Chip und Textfeld bedienbar bleiben.
+   --------------------------------------------------------------- */
+.items-merkmale-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+@media (max-width: 1023px) {
+  .items-merkmale-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .items-merkmale-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------
    App-Grundlayout auf schmalen Viewports (INT-000089, Testfall
    P3-TC07): Die seitliche Navigation wird zu einer normalen Zeile
    am oberen Rand des Seitenflusses, damit der Bogen neben ihr genug

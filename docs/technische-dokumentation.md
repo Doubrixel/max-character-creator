@@ -31,6 +31,7 @@ Inhalt:
 - Bibliotheksreiter „Statblöcke“ → „Bestiarium“: reine Label-Umbenennung, interne Keys unverändert (INT-000103 / SF-000032)
 - Bibliotheksreiter „Regeln“: Nachschlagewerk mit Panelansicht, Suchfeld und Einträgen aus Titel + Regeltext (INT-000104 / SF-000032)
 - Bibliotheksreiter „Items“: Anlegen nach 5 Kategorien mit kategoriespezifischen Parametern, Merkmale-/Attribut-Panels und Bestandsmigration auf „Gegenstand“ (INT-000105 / SF-000032)
+- Bibliothek → Items: „Attribute“ als reine Ankreuzfelder (ohne Textfelder), „Komplexität“ als Stufen-Panel mit unabhängigem „Anleitung“-Zusatz und Merkmale-Raster (etwa 5 pro Zeile) mit Instanz-Textfeldern bei *-Merkmalen (INT-000106 / SF-000032)
 
 ---
 
@@ -2965,3 +2966,76 @@ Listen entsprechen sonst wörtlich dem Auftrag (automatisiert geprüft).
   unverändert (3 Gegenstände).
 - Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
   über die genannten QA-Testfälle.
+
+## Bibliothek → Items: Ankreuz-Attribute, Komplexitäts-Stufen-Panel und Merkmale-Raster mit Instanz-Textfeldern (INT-000106 / SF-000032)
+
+Ziel-Ticket INT-000106 (SF-000032, Verfeinerung des Items-Formulars nach
+Auftraggeber-Rückmeldung vom 25.12.2026): Bibliothek → Items wird an genau
+drei Stellen angepasst — 1. das Panel „Attribute" wird zur reinen
+Ankreuzauswahl ohne Modifikator-Textfelder, 2. „Komplexität" wird vom freien
+Textfeld zum Stufen-Panel im Stil des Verfügbarkeits-Panels (genau eine Stufe
+Ungelernt/Geselle/Fachmann/Meister als Radio-Gruppe plus unabhängiger
+„Anleitung"-Schalter) und 3. das Merkmale-Panel wird zu einem Raster mit
+etwa 5 Elementen pro Zeile, dessen *-Merkmal-Instanzen je ein eigenes,
+optionales Textfeld erhalten. Stand: 26.12.2026. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: Änderungen an anderen Reitern, an der Charaktererstellung
+oder am Datenmodell anderer Typen; die Kategorien, Parameter- und
+Merkmalslisten je Kategorie sowie die Verfügbarkeit bleiben exakt wie in
+INT-000105. Keine neue Pflichtfeld-Validierung (nur der Name bleibt Pflicht;
+Stufenwahl und Merkmals-Textfelder sind optional, keine automatische
+Vorauswahl). Max-2-Grenze bleibt für beide Attribut-Panels bestehen.
+
+### Verhalten im Detail
+
+| Bereich | Verhalten |
+|---|---|
+| Panel „Attribute" | Genau die 10 Checkboxen MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA; kein Modifikator-Textfeld (weder sichtbar noch im DOM), kein Platzhalter; Max-2-Grenze bleibt (drittes Ankreuzfeld gesperrt, solange zwei aktiv sind). |
+| Panel „Mindestattribute" | Unverändert: Checkbox mit Modifikator-Textfeld („Modifikator für X"), Max 2, Abwählen leert das zugehörige Textfeld. |
+| Panel „Komplexität" | Bei allen 5 Kategorien an der Auftragsposition (in jeder Kategorieliste direkt nach „Härte", als `stufenPanel`-Flag markiert): genau die Optionen Ungelernt, Geselle, Fachmann, Meister, Anleitung; die vier Stufen als Radio-Gruppe (jede Wahl ersetzt die vorherige), „Anleitung" als unabhängiger, kombinierbarer Schalter; kein freies Text-/Zahlenfeld mehr, keine Vorauswahl. |
+| Merkmale-Raster | Panel als Grid mit `repeat(5, minmax(0, 1fr))` auf Desktop (CSS-Klasse `.items-merkmale-grid` in der theme.css, responsiv 3 Spalten ≤ 1023 px und 2 Spalten ≤ 639 px); einfache Merkmale als Checkboxen ohne Textfeld; *-Merkmale über „+" als Instanzen mit Entfernen-„×" und je eigenem, optionalem Textfeld (freier, nicht berechneter Vermerk/Wert). |
+| Laden/Speichern | Werte werden vollständig gespeichert und beim Bearbeiten vollständig geladen (beide Instanz-Texte, Stufe + Anleitung-Schalter, angekreuzte Attribute). |
+
+### Datenspeicherung im config-JSON (bestandsschonend)
+
+| Schlüssel | Format |
+|---|---|
+| `attribute` | Array der aktiven Attribut-Kürzel, z. B. `["MUT", "KRA"]` (INT-000106). Altbestand im INT-000105-Format (Record Kürzel → Modifikator-Text) wird beim Lesen auf die Kürzel abgebildet (`readItemAttributeKeys`), unbekannte Kürzel entfallen, Max 2, kanonische Reihenfolge. |
+| `komplexitaet` | Einer der vier Stufen-Keys (`ungelernt`/`geselle`/`fachmann`/`meister`) oder absent. Alt-Freitext (z. B. „3" aus INT-000105) erzeugt keine Vorauswahl (`readItemKomplexitaetsStufe` → null); Seed-Items haben leere Komplexität, es geht kein Bestandswert verloren. |
+| `komplexitaetAnleitung` | Boolescher Zusatzschalter: `true` = aktiv, absent = aus; von der Stufe unabhängig. |
+| `merkmale` | Unverändert wie INT-000105: Record aus Merkmalname → Instanzzahl. |
+| `merkmalTexte` | Neu (INT-000106): Record aus Merkmalname → Array der Instanz-Texte, index-glatt mit der Instanzzahl in `merkmale`; Einträge ohne nicht-leeren Text werden nicht gespeichert. Beim Lesen wird auf die Instanzzahl gestutzt bzw. mit leeren Texten aufgefüllt (`readItemMerkmalTexte`). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemKategorien.ts` | Neu: `ITEM_KOMPLEXITAETSSTUFEN` (vier Stufen), `ITEM_KOMPLEXITAET_ANLEITUNG_KEY`, `isItemKomplexitaetsStufeKey`/`itemKomplexitaetsStufeLabel`/`readItemKomplexitaetsStufe`, `ITEM_MAX_ATTRIBUTE_AKTIV`, `readItemAttributeKeys`, `readItemMindestattribute`, `readItemMerkmalTexte`; `ItemParameterFeld.stufenPanel` markiert den Komplexitäts-Eintrag als Panel-Position (jede Kategorieliste direkt nach „Härte"). |
+| `frontend/src/components/library/ItemsView.tsx` | Attribut-Panel ohne Textfelder (eigenes kompaktes Checkbox-Raster), Mindestattribute-Panel unverändert, Komplexitäts-Stufen-Panel (Radio-Gruppe + Anleitung-Checkbox) an der Listenposition des `stufenPanel`-Felds, Merkmale-Raster über `.items-merkmale-grid` mit Instanz-Chips + Textfeldern (Entfernen entfernt Instanz inkl. Text), Attribut-Details als Kürzel-Liste, Komplexitäts-Detail als „Stufe + Anleitung", Merkmals-Detail mit Instanz-Texten. |
+| `frontend/src/theme.css` | `.items-merkmale-grid`: 5 Spalten auf Desktop, 3 Spalten ≤ 1023 px, 2 Spalten ≤ 639 px. |
+| `backend/src/routes/library.ts` | Unverändert: generischer CRUD-Loop ohne config-Validierung für Items; die neuen Formate laufen unverändert über `/api/library/items`. |
+
+### Prüfungen
+
+- `backend/src/routes/library-items.test.ts` (mit `library-items-test-child.ts`,
+  isolierte SQLite-Temp-DB): INT-000106-Erweiterungen — Stufen-Definitionen
+  und `stufenPanel`-Positionsmarke in allen 5 Kategorielisten (jeweils nach
+  „Härte"), `readItemKomplexitaetsStufe` inkl. Alt-Freitext-Verwerfen,
+  `readItemAttributeKeys` für Array- und Altbestandsformat inkl.
+  Max-2-Begrenzung beim Lesen (Negativfall: drittes Attribut wird verworfen),
+  `readItemMindestattribute` unverändert mit Werten, `readItemMerkmalTexte`
+  mit Stutzen/Auffüllen und Verwerfen leerer Einträge sowie CRUD-Round-Trips
+  im INT-000106-Format (POST/PATCH inkl. Stufenwechsel mit erhaltenem
+  Anleitung-Schalter, Instanzabbau mit index-glatten Texten). Die
+  INT-000105-Assertions (Kategorielisten, Migration, Alt-Typ-Schema) bleiben
+  unverändert bestehen.
+- Die UI-Verhaltensweisen (drittes Attribut gesperrt, Stufenwahl ersetzt die
+  vorherige Stufe, DOM ohne „Modifikator für …"-Felder im Attribut-Panel,
+  5-Elemente-Raster, Instanz-Textfelder) werden über die QA-Testfälle
+  TC-ITEM-01 bis TC-ITEM-12 am QA-System abgenommen; das Frontend besitzt
+  keine Unit-Test-Infrastruktur.
+- Projektprüfungen laut Profil: `npm test` und
+  `npm run typecheck --workspace=backend` grün; Frontend-Build
+  (`npm run build --workspace=frontend`) grün.

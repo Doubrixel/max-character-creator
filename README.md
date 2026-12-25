@@ -108,7 +108,17 @@
     categories, none for „Gegenstand“); all data is stored in the config JSON,
     an idempotent start migration takes over existing items without a category
     as „Gegenstand“ (Heiltrank, Ration, Seil) without data loss, and backend
-    tests cover migration, shared category definitions and CRUD.
+    tests cover migration, shared category definitions and CRUD. It also
+    covers the item form refinements (INT-000106): the „Attribute“ panel is a
+    pure checkbox selection without modifier text fields (only „Mindestattribute“
+    keeps a per-attribute text field, the max-two rule stays for both panels),
+    „Komplexität“ is a stage panel in the availability-panel style with exactly
+    the options Ungelernt/Geselle/Fachmann/Meister as an exclusive radio group
+    plus the independent add-on toggle „Anleitung“ (present for all five
+    categories, no free text field, no default selection), and the feature
+    panel is a compact grid of roughly five features per row whose *-features
+    are multi-selectable instances each carrying its own optional text field
+    (stored index-aligned alongside the feature counts).
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -201,7 +211,13 @@
     most two simultaneous attributes each; the category-grouped list with
     detail panel, editing, deleting via the confirmation dialog, and the
     migration of the stock items Heiltrank, Ration and Seil to „Gegenstand“
-    are also covered.
+    are also covered. It also explains the item form refinements (INT-000106):
+    the „Attribute“ panel as a pure checkbox selection without text fields
+    (max two per panel), the „Komplexität“ stage panel with exactly one stage
+    of Ungelernt/Geselle/Fachmann/Meister plus the independent „Anleitung“
+    toggle for all five categories, and the compact feature grid with about
+    five features per row where *-feature instances each carry an optional
+    text field that is saved and fully reloaded when editing.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

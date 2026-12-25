@@ -29,6 +29,7 @@ Inhalt:
 - Bibliotheksreiter „Bestiarium" (bisher „Statblöcke") (INT-000103 / SF-000032)
 - Bibliotheksreiter „Regeln“: Regeln nachschlagen, suchen und pflegen (INT-000104 / SF-000032)
 - Bibliotheksreiter „Items“: Items nach fünf Kategorien anlegen, bearbeiten und löschen (INT-000105 / SF-000032)
+- Bibliothek → Items: Attribute als Ankreuzfelder, Komplexität als Stufen-Panel mit „Anleitung“-Zusatz und Merkmale-Raster mit Instanz-Textfeld (INT-000106 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2165,12 +2166,13 @@ eingetragen ist; bereits eingetragener Text bleibt dabei im Formular erhalten.
 
 ## Bibliotheksreiter „Items“: Items nach fünf Kategorien anlegen (INT-000105 / SF-000032)
 
-Anwenderhandbuch für die Bibliothek (Stand: 25.12.2026). Beim Anlegen eines
-Items bestimmen Sie zuerst die **Kategorie** — aus genau fünf Kategorien als
-Panel-Auswahl: **Nahkampfwaffe**, **Fernkampfwaffe**, **Schild**, **Rüstung**
-und **Gegenstand**. Je nach Kategorie stehen genau die zugehörigen Parameter
-zur Verfügung; Merkmale, Verfügbarkeit und Attribute werden als Panels
-angezeigt. Das frühere Auswahlfeld „Typ“ (Waffe/Rüstung/Zubehör/
+Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026, mit den
+Verfeinerungen aus INT-000106). Beim Anlegen eines Items bestimmen Sie zuerst
+die **Kategorie** — aus genau fünf Kategorien als Panel-Auswahl:
+**Nahkampfwaffe**, **Fernkampfwaffe**, **Schild**, **Rüstung** und
+**Gegenstand**. Je nach Kategorie stehen genau die zugehörigen Parameter zur
+Verfügung; Merkmale, Verfügbarkeit, Komplexität und Attribute werden als
+Panels angezeigt. Das frühere Auswahlfeld „Typ“ (Waffe/Rüstung/Zubehör/
 Verbrauchsgegenstand/Diverses) gibt es nicht mehr; die vorhandenen Einträge
 Heiltrank, Ration und Seil wurden als „Gegenstand“ übernommen. Technische
 Details: [`technische-dokumentation.md`](technische-dokumentation.md).
@@ -2202,6 +2204,10 @@ einfach an-/abwählbar. Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
 | Rüstung | Preis, Last, Härte, Komplexität, Verteidigung, Schadensreduktion, Behinderung, Tick-Zuschlag | nur Mindestattribute | 5 Merkmale (einfach) |
 | Gegenstand | Preis, Last, Härte, Komplexität | keine | keine |
 
+An der listenen Position von „Komplexität“ (jeweils direkt nach „Härte“)
+steht seit INT-000106 das Komplexitäts-Stufen-Panel statt eines freien
+Textfelds (siehe den Abschnitt zu INT-000106 unten).
+
 ### So legen Sie ein Item an
 
 1. Klicken Sie im Kopfbereich des Reiters **„Items“** auf **„+ Neu“**.
@@ -2213,18 +2219,25 @@ einfach an-/abwählbar. Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
    **Dorf, Kleinstadt, Großstadt, Metropole**. Jede neue Wahl ersetzt die
    vorherige; eine freie Texteingabe gibt es nicht.
 5. Füllen Sie die Parameter Ihrer Kategorie aus (siehe Tabelle oben). Alle
-   Parameter sind freiwillig — leere Felder werden nicht gespeichert.
+   Parameter sind freiwillig — leere Felder werden nicht gespeichert. An der
+   Listenposition von „Komplexität“ erscheint das Stufen-Panel mit genau den
+   fünf Optionen Ungelernt, Geselle, Fachmann, Meister und Anleitung (siehe
+   Abschnitt INT-000106 unten).
 6. Optional: Aktivieren Sie im Panel **„Attribute“** (nur Nahkampf- und
    Fernkampfwaffen) und/oder **„Mindestattribute“** (nicht beim Gegenstand)
-   ein Attribut per Checkbox — daneben erscheint ein Textfeld für den
+   Attribute per Checkbox. Das Panel „Attribute“ ist eine reine
+   Ankreuzauswahl — es gibt dort kein Textfeld (INT-000106). Im Panel
+   „Mindestattribute“ erscheint je angekreuztem Attribut ein Textfeld für den
    Modifikator (z. B. „+1“). Pro Panel sind **maximal zwei Attribute**
    gleichzeitig aktiv: weitere Checkboxen sind dann gesperrt. Beim Abwählen
-   wird das zugehörige Textfeld geleert; Werte bereits gewählter Attribute
-   bleiben beim Umschalten anderer erhalten.
+   im „Mindestattribute“-Panel wird das zugehörige Textfeld geleert; Werte
+   bereits gewählter Attribute bleiben beim Umschalten anderer erhalten.
 7. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
-   Merkmale ohne „*“ schalten Sie per Checkbox ein und aus; Merkmale mit
+   Merkmale ohne „*“ schalten Sie per Checkbox ein und aus. Merkmale mit
    „*“ sind mehrfach wählbar — je Klick auf „+“ entsteht eine weitere
-   Instanz, und mit dem „×“ im Chip entfernen Sie eine einzelne Instanz.
+   Instanz mit eigenem, optionalem Textfeld, und mit dem „×“ im Chip
+   entfernen Sie eine einzelne Instanz samt ihres Textfelds (INT-000106).
+   Das Panel ist als Raster mit etwa fünf Merkmalen pro Zeile angeordnet.
 8. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
    Kategoriegruppe; ein Klick auf die Karte zeigt rechts den Detailbereich
    mit allen gespeicherten Angaben.
@@ -2250,17 +2263,20 @@ einfach an-/abwählbar. Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
 - Die Liste ist nach Kategorien gruppiert („Nahkampfwaffen (n)“,
   „Fernkampfwaffen (n)“, „Schilde (n)“, „Rüstungen (n)“, „Gegenstände (n)“);
   Karten zeigen Name und — falls gesetzt — den Preis.
-- Das Merkmale-Panel weist hin: „Merkmale mit * sind mehrfach wählbar; übrige
-  einfach an-/abwählbar.“ Die Attribut-Panels weisen hin: „Maximal 2 Attribute
-  gleichzeitig; Abwählen leert das Textfeld.“
+- Das Merkmale-Panel weist hin: „Merkmale mit * sind mehrfach wählbar (mit
+  optionalem Textfeld); übrige einfach an-/abwählbar.“ Das Attribute-Panel
+  weist hin: „Maximal 2 Attribute gleichzeitig.“ Das Mindestattribute-Panel
+  weist hin: „Maximal 2 Attribute gleichzeitig; Abwählen leert das Textfeld.“
 - Ohne Namen bzw. ohne Kategorie wird das Speichern mit einer Meldung
   abgelehnt („Bitte einen Namen eingeben.“ bzw. „Bitte zuerst eine Kategorie
   wählen.“); das Formular bleibt offen und Ihre Eingaben bleiben erhalten.
 - Die Bestandseinträge **Heiltrank**, **Ration** und **Seil** stehen als
   „Gegenstand“ in der Liste und lassen sich wie gewohnt bearbeiten und löschen.
 - Der Detailbereich rechts zeigt Kategorie und Verfügbarkeit, alle gesetzten
-  Parameter, Attribute/Mindestattribute (z. B. „KRA +1“) und Merkmale (mehrfach
-  als „Defensiv ×2“).
+  Parameter, die Komplexität als Stufe (z. B. „Geselle + Anleitung“),
+  Attribute als Kürzel-Liste (z. B. „MUT, KRA“), Mindestattribute mit Wert
+  (z. B. „KRA 1“) und Merkmale (mehrfach als „Defensiv ×2“, mit
+  Instanz-Texten in Klammern, falls gesetzt).
 
 ### Fehlerbehebung
 
@@ -2269,7 +2285,7 @@ einfach an-/abwählbar. Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
 | „Bitte zuerst eine Kategorie wählen.“ | Wählen Sie zuerst eine der fünf Kategorien im Panel an — erst dann erscheinen die Parameter. |
 | Ein Parameter fehlt, den Sie erwarten | Jede Kategorie zeigt genau ihre eigenen Parameter (siehe Tabelle oben); Felder fremder Kategorien gibt es bewusst nicht. Prüfen Sie, ob die gewünschte Kategorie gewählt ist. |
 | Eine weitere Attribut-Checkbox lässt sich nicht aktivieren | Pro Panel sind maximal zwei Attribute gleichzeitig aktiv. Heben Sie eine Auswahl auf oder verteilen Sie die Angaben auf „Attribute“ und „Mindestattribute“. |
-| Nach dem Abwählen eines Attributs ist sein Wert weg | Erwartet: Abwählen leert das zugehörige Textfeld. Wählen Sie das Attribut erneut an und tragen Sie den Wert neu ein. |
+| Nach dem Abwählen eines Mindestattributs ist sein Wert weg | Erwartet: Abwählen leert das zugehörige Textfeld im „Mindestattribute“-Panel. Wählen Sie das Attribut erneut an und tragen Sie den Wert neu ein. Das reine „Attribute“-Panel hat keine Textfelder — dort gibt es auch keinen Wert, der verloren gehen könnte. |
 | Ein Merkmal lässt sich nicht ankreuzen, sondern nur „hinzufügen“ | Merkmale mit „*“ sind mehrfach wählbar und werden über „+“ als Instanzen hinzugefügt; eine einzelne Instanz entfernen Sie über das „×“ im Chip. |
 | Der neue Eintrag ist nicht sofort zu sehen | Er steht in seiner Kategoriegruppe weiter unten in der Liste. Suchen Sie nach dem Namen in der passenden Gruppe („Nahkampfwaffen“, „Rüstungen“, „Gegenstände“ …). |
 | Ein alter Eintrag zeigt keine Parameterwerte | Bestandseinträge (Heiltrank, Ration, Seil) wurden als „Gegenstand“ ohne Parameterwerte übernommen. Öffnen Sie sie mit „Bearbeiten“ und füllen Sie die Felder nach. |
@@ -2297,3 +2313,88 @@ einfach an-/abwählbar. Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
 - Die Pflege betrifft nur die Bibliothek: Items fließen in keine
   Charakterberechnung, und andere Reiter bzw. die Charaktererstellung bleiben
   unverändert.
+
+---
+
+## Bibliothek → Items: Ankreuz-Attribute, Komplexitäts-Stufen, Merkmale-Raster (INT-000106 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf die
+Auftraggeber-Rückmeldung zum Items-Formular hin wurden drei Stellen
+verfeinert; alle anderen Angaben des Reiters „Items“ (Kategorien, Parameter
+je Kategorie, Verfügbarkeit, Lebenszyklus) bleiben unverändert. Technische
+Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+1. **„Attribute“ ohne Textfelder:** Das Panel „Attribute“ ist eine reine
+   Ankreuzauswahl — genau die zehn Checkboxen MUT, KLU, INT, CHA, MYS, HIN,
+   FIN, GEW, KON, KRA. Es erscheint kein Textfeld „Modifikator für …“ (weder
+   sichtbar noch im DOM) und kein Platzhalter. Die Max-2-Regel bleibt:
+   Solange zwei Attribute angekreuzt sind, sind die übrigen gesperrt.
+   Gespeichert werden nur die angekreuzten Kürzel.
+2. **„Komplexität“ als Stufen-Panel (wie „Verfügbarkeit“):** Das freie
+   Komplexitäts-Eingabefeld (bisher mit Platzhalter „z. B. 3“) entfällt —
+   bei allen fünf Kategorien. Statt dessen ein Panel mit genau den fünf
+   Optionen **Ungelernt, Geselle, Fachmann, Meister, Anleitung**. Die ersten
+   vier verhalten sich wie eine Radio-Gruppe: genau eine Stufe ist gewählt,
+   eine neue Wahl ersetzt die vorherige; eine freie Text-/Zahleneingabe gibt
+   es nicht. **„Anleitung“** ist ein zusätzlicher, unabhängiger Schalter:
+   jederzeit extra ein-/ausschaltbar, mit jeder der vier Stufen kombinierbar
+   (z. B. „Geselle + Anleitung“); das Ein-/Ausschalten von „Anleitung“
+   ändert die gewählte Stufe nicht. Ohne Wahl ist keine Option vorgewählt.
+3. **„Merkmale“ als kompaktes Raster mit Textfeld bei *-Merkmalen:** Die
+   Merkmale stehen als Raster mit etwa **fünf Elementen pro Zeile** (auf
+   schmalen Viewports wird responsiv umbrochen) — nicht mehr einspaltig über
+   die volle Höhe. Einfache Merkmale bleiben Checkboxen ohne Textfeld.
+   *-Merkmale sind weiterhin mehrfach wählbar: je Klick auf „+“ entsteht
+   eine Instanz mit eigenem, **optionalem Textfeld** (freier Vermerk/Wert);
+   das „×“ im Chip entfernt die Instanz samt ihrem Textfeld. Alle
+   Instanz-Texte werden gespeichert und beim Bearbeiten vollständig
+   zurückgeladen.
+
+### Schritt für Schritt: Komplexität und Merkmale nutzen
+
+1. Öffnen Sie mit **„+ Neu“** das Formular und wählen Sie eine Kategorie.
+   Das Komplexitäts-Panel steht bei allen fünf Kategorien an der Listen-
+   position von „Komplexität“ (direkt nach „Härte“).
+2. Wählen Sie im Panel **„Komplexität“** eine Stufe, z. B. „Ungelernt“.
+   Wählen Sie anschließend „Meister“ — die neue Stufe ersetzt die alte; es
+   ist nie mehr als eine Stufe gleichzeitig gewählt.
+3. Aktivieren Sie zusätzlich **„Anleitung“** (z. B. „Fachmann + Anleitung“).
+   Schalten Sie „Anleitung“ wieder ab — die gewählte Stufe bleibt unverändert
+   aktiv. „Anleitung“ allein ersetzt keine Stufenwahl.
+4. Im Panel **„Merkmale“** (nicht beim Gegenstand): Kreuzen Sie z. B.
+   „Zweihändig“ an (einfaches Merkmal, kein Textfeld). Klicken Sie bei
+   „Defensiv *“ zweimal auf „+“: Zwei Instanzen mit eigenen Textfeldern
+   entstehen. Tragen Sie in beide verschiedene Vermerke ein — sie bleiben
+   unabhängig. Entfernen Sie eine Instanz über das „×“ im Chip: Ihr
+   Textfeld verschwindet mit; der Text der anderen Instanz bleibt.
+5. Speichern Sie mit „Erstellen“ und prüfen Sie den Detailbereich: Die
+   Komplexität erscheint z. B. als „Geselle + Anleitung“, Attribute als
+   Kürzel-Liste und die Merkmale mit ihren Instanz-Texten. Beim Bearbeiten
+   sind alle Angaben vollständig zurückgeladen.
+
+### Voraussetzungen und Erwartungen
+
+- Sie erreichen **Bibliothek → Items**; das Formular öffnen Sie mit
+  **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
+- Keine automatische Vorauswahl: Ohne Ihre Wahl ist keine Komplexitätsstufe
+  markiert (auch bei den Bestandseinträgen Heiltrank, Ration und Seil).
+- Nur der Name ist Pflicht; die Stufenwahl und die Merkmals-Textfelder sind
+  optionale Angaben. Leere Textfelder werden nicht gespeichert.
+- Bestand: Die Seed-Items haben keine Komplexitätsangabe; beim Wechsel des
+  Feldtyps zu Stufenwahl geht kein Bestandswert verloren.
+
+### Grenzen
+
+- Das Panel „Attribute“ bietet bewusst keine Textfelder; Modifikator-Textfelder
+  gibt es nur im „Mindestattribute“-Panel. Die Max-2-Grenze gilt für beide
+  Panels unverändert.
+- Die Komplexität ist auf die vier Stufen plus „Anleitung“-Schalter beschränkt;
+  eine freie Angabe (Text oder Zahl) ist nicht mehr vorgesehen. Komplexitäts-
+  Freitext aus Einträgen vor INT-000106 erzeugt keine Vorauswahl und wird beim
+  nächsten Speichern durch die Panel-Angabe ersetzt.
+- Das Merkmale-Raster zeigt etwa fünf Elemente pro Zeile; die Merkmalslisten
+  je Kategorie (inkl. der *-Mehrfach-Regel) sind unverändert.
+- Die Pflege betrifft nur Bibliothek → Items; andere Reiter, die
+  Charaktererstellung und die übrigen Datenmodelle bleiben unverändert.

@@ -253,6 +253,172 @@ try {
 
   // Unbekannte IDs antworten mit 404 statt still zu scheitern.
   assert.equal((await app.request('/api/library/items/unbekannt-id')).status, 404);
+
+  // ---------------------------------------------------------------------
+  // INT-000106 (Auftraggeber-Rückmeldung zu SF-000032): drei Verfeinerungen —
+  // 1. „Attribute" als reine Ankreuzauswahl (Kürzel-Array statt Record),
+  // 2. „Komplexität" als Stufen-Panel (Stufe + unabhängiger Anleitung-Schalter,
+  //    kein freies Textfeld mehr),
+  // 3. Merkmale-Raster mit Instanz-Textfeldern (merkmalTexte, index-glatt).
+  // ---------------------------------------------------------------------
+
+  // Geteilte Definitionen: Stufen-Panel mit genau den fünf Optionen.
+  assert.deepEqual(
+    shared.ITEM_KOMPLEXITAETSSTUFEN.map(s => s.label),
+    ['Ungelernt', 'Geselle', 'Fachmann', 'Meister'],
+  );
+  assert.equal(shared.ITEM_KOMPLEXITAET_ANLEITUNG_KEY, 'anleitung');
+  assert.equal(shared.itemKomplexitaetsStufeLabel('geselle'), 'Geselle');
+  assert.equal(shared.itemKomplexitaetsStufeLabel('unbekannt'), '');
+  assert.equal(shared.itemKomplexitaetsStufeLabel(null), '');
+  // Stufe: nur die vier Keys gelten; Alt-Freitext („3" aus INT-000105) ergibt
+  // null = keine Vorauswahl.
+  assert.equal(shared.readItemKomplexitaetsStufe('meister'), 'meister');
+  assert.equal(shared.readItemKomplexitaetsStufe('ungelernt'), 'ungelernt');
+  assert.equal(shared.readItemKomplexitaetsStufe('3'), null);
+  assert.equal(shared.readItemKomplexitaetsStufe(null), null);
+  assert.equal(shared.readItemKomplexitaetsStufe(42), null);
+  // Der Komplexitäts-Eintrag ist in jeder Kategorieliste als stufenPanel-
+  // Positionsmarke (nach „Härte") markiert; die übrigen Felder bleiben
+  // Textfelder in unveränderter Auftragsreihenfolge.
+  for (const kategorieKey of ['nahkampfwaffe', 'fernkampfwaffe', 'schild', 'ruestung', 'gegenstand'] as const) {
+    const felder = shared.itemParameterFelder(kategorieKey);
+    const index = felder.findIndex(f => f.key === 'komplexitaet');
+    assert.equal(felder[index]?.stufenPanel, true, kategorieKey);
+    assert.equal(felder[index - 1]?.key, 'haerte', kategorieKey);
+    assert.equal(felder.filter(f => f.stufenPanel).length, 1, kategorieKey);
+  }
+  assert.deepEqual(
+    shared.itemParameterFelder('nahkampfwaffe').filter(f => !f.stufenPanel).map(f => f.key),
+    ['preis', 'last', 'haerte', 'schaden', 'waffengeschwindigkeit'],
+  );
+
+  // Reader „Attribute": Array-Format (INT-000106), Altbestand (Record mit
+  // Modifikator-Texten), kanonische Ordnung, Max-2-Grenze beim Lesen
+  // (NEGATIVE-Prüfung: das dritte Attribut wird verworfen).
+  assert.equal(shared.ITEM_MAX_ATTRIBUTE_AKTIV, 2);
+  assert.deepEqual(shared.readItemAttributeKeys(['MUT', 'KRA']), ['MUT', 'KRA']);
+  assert.deepEqual(shared.readItemAttributeKeys(['KRA', 'MUT']), ['MUT', 'KRA']);
+  assert.deepEqual(shared.readItemAttributeKeys(['MUT', 'KRA', 'KON']), ['MUT', 'KON']);
+  assert.deepEqual(shared.readItemAttributeKeys(['MUT', 'XYZ']), ['MUT']);
+  assert.deepEqual(shared.readItemAttributeKeys({ KRA: '+1' }), ['KRA']);
+  assert.deepEqual(shared.readItemAttributeKeys({ KRA: '+1', MUT: '' }), ['KRA']);
+  assert.deepEqual(shared.readItemAttributeKeys({ MUT: '1', KON: '2', KRA: '3' }), ['MUT', 'KON']);
+  assert.deepEqual(shared.readItemAttributeKeys(null), []);
+  assert.deepEqual(shared.readItemAttributeKeys(undefined), []);
+  assert.deepEqual(shared.readItemAttributeKeys('MUT'), []);
+  assert.deepEqual(shared.readItemAttributeKeys([42, true]), []);
+
+  // Reader „Mindestattribute" (unverändert): nur nicht-leere Texte gelten,
+  // Max-2-Grenze, kanonische Ordnung, Werte vollständig.
+  const mindest = shared.readItemMindestattribute({ KRA: '1', MUT: '' });
+  assert.deepEqual(mindest.aktiv, ['KRA']);
+  assert.deepEqual(mindest.werte, { KRA: '1' });
+  const mindestLimit = shared.readItemMindestattribute({ KON: '2', KRA: '1', MUT: '3' });
+  assert.deepEqual(mindestLimit.aktiv, ['MUT', 'KON']);
+  assert.deepEqual(mindestLimit.werte, { MUT: '3', KON: '2' });
+  assert.deepEqual(shared.readItemMindestattribute(null), { aktiv: [], werte: {} });
+
+  // Reader merkmalTexte: index-glatte Instanz-Texte, Stutzen/Auffüllen,
+  // Namen ohne nicht-leeren Text entfallen.
+  assert.deepEqual(
+    shared.readItemMerkmalTexte({ Defensiv: ['Wert A', 'Wert B'] }, { Defensiv: 2, Zweihändig: 1 }),
+    { Defensiv: ['Wert A', 'Wert B'] },
+  );
+  assert.deepEqual(
+    shared.readItemMerkmalTexte({ Defensiv: ['A', 'B', 'C'] }, { Defensiv: 2 }),
+    { Defensiv: ['A', 'B'] },
+  );
+  assert.deepEqual(
+    shared.readItemMerkmalTexte({ Defensiv: ['A'] }, { Defensiv: 2 }),
+    { Defensiv: ['A', ''] },
+  );
+  assert.deepEqual(shared.readItemMerkmalTexte({ Defensiv: ['', ''] }, { Defensiv: 2 }), {});
+  assert.deepEqual(shared.readItemMerkmalTexte({ Defensiv: 'Text' }, { Defensiv: 1 }), {});
+  assert.deepEqual(shared.readItemMerkmalTexte('quatsch', { Defensiv: 1 }), {});
+  assert.deepEqual(shared.readItemMerkmalTexte(null, {}), {});
+
+  // CRUD: Nahkampfwaffe im INT-000106-Format — Stufe + Anleitung, Attribute
+  // als Kürzel-Array, zwei Defensiv-Instanzen mit verschiedenen Texten und
+  // einem einfachen Merkmal.
+  const nk106Antwort = await postItem({
+    name: 'QA-NK-Waffe-106',
+    config: JSON.stringify({
+      kategorie: 'nahkampfwaffe',
+      verfuegbarkeit: 'metropole',
+      preis: '25',
+      last: '2',
+      haerte: '6',
+      komplexitaet: 'geselle',
+      komplexitaetAnleitung: true,
+      schaden: '1W6+2',
+      waffengeschwindigkeit: '5',
+      attribute: ['MUT', 'KRA'],
+      mindestattribute: { KRA: '1' },
+      merkmale: { Defensiv: 2, Zweihändig: 1 },
+      merkmalTexte: { Defensiv: ['Wert A', 'Wert B'] },
+    }),
+  });
+  assert.equal(nk106Antwort.status, 201, await nk106Antwort.clone().text());
+  const nk106 = await nk106Antwort.json() as LibraryEntry;
+  const nk106Config = configOf(nk106);
+  assert.equal(nk106Config.komplexitaet, 'geselle');
+  assert.equal(nk106Config.komplexitaetAnleitung, true);
+  assert.deepEqual(nk106Config.attribute, ['MUT', 'KRA']);
+  assert.deepEqual(nk106Config.merkmalTexte, { Defensiv: ['Wert A', 'Wert B'] });
+  const nk106Einzel = await (await app.request(`/api/library/items/${nk106.id}`)).json() as LibraryEntry;
+  assert.deepEqual(
+    shared.readItemAttributeKeys(configOf(nk106Einzel).attribute),
+    ['MUT', 'KRA'],
+  );
+  assert.deepEqual(
+    shared.readItemMerkmalTexte(configOf(nk106Einzel).merkmalTexte as unknown, { Defensiv: 2 }),
+    { Defensiv: ['Wert A', 'Wert B'] },
+  );
+
+  // Bearbeiten: Stufenwechsel ersetzt die Stufe (Anleitung bleibt), eine
+  // Instanz weniger mit index-glatten Texten.
+  const patch106 = await app.request(`/api/library/items/${nk106.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'QA-NK-Waffe-106 Bearbeitet',
+      config: JSON.stringify({
+        kategorie: 'nahkampfwaffe',
+        verfuegbarkeit: 'metropole',
+        komplexitaet: 'meister',
+        komplexitaetAnleitung: true,
+        attribute: ['KON'],
+        merkmale: { Defensiv: 1 },
+        merkmalTexte: { Defensiv: ['Nur B'] },
+      }),
+    }),
+  });
+  assert.equal(patch106.status, 200, await patch106.clone().text());
+  const gepatcht106 = await patch106.json() as LibraryEntry;
+  const gepatcht106Config = configOf(gepatcht106);
+  assert.equal(gepatcht106Config.komplexitaet, 'meister');
+  assert.equal(gepatcht106Config.komplexitaetAnleitung, true);
+  assert.deepEqual(gepatcht106Config.attribute, ['KON']);
+  assert.deepEqual(gepatcht106Config.merkmalTexte, { Defensiv: ['Nur B'] });
+  // Lesen ohne „Anleitung"-Schalter: Flag entfällt, Stufe bleibt.
+  const patch106OhneAnleitung = await app.request(`/api/library/items/${nk106.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'QA-NK-Waffe-106 Bearbeitet',
+      config: JSON.stringify({
+        kategorie: 'nahkampfwaffe',
+        komplexitaet: 'fachmann',
+        merkmale: {},
+      }),
+    }),
+  });
+  assert.equal(patch106OhneAnleitung.status, 200, await patch106OhneAnleitung.clone().text());
+  const ohneAnleitungConfig = configOf(await patch106OhneAnleitung.json() as LibraryEntry);
+  assert.equal(ohneAnleitungConfig.komplexitaet, 'fachmann');
+  assert.equal(ohneAnleitungConfig.komplexitaetAnleitung, undefined);
+  assert.equal(shared.readItemKomplexitaetsStufe(ohneAnleitungConfig.komplexitaet), 'fachmann');
 } finally {
   db.$client.close();
 }
