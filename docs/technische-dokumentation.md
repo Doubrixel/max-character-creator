@@ -28,6 +28,7 @@ Inhalt:
 - Chronik-Bogen in voller Breite: Info-/Detailfenster im rechten Bildschirmdrittel (INT-000101 / SF-000027)
 - Genau eine Meisterschaft je Fertigkeit im Schritt „9. Meisterschaften" (INT-000090 / SF-000028)
 - Schritt „9. Meisterschaften": Auswahl bleibt im Auswahlfeld — Umwählen per erneutem Öffnen statt Chip mit Entfernen-Kreuz (INT-000102 / SF-000028)
+- Bibliotheksreiter „Statblöcke" → „Bestiarium": reine Label-Umbenennung, interne Keys unverändert (INT-000103 / SF-000032)
 
 ---
 
@@ -2524,3 +2525,104 @@ Datenmigration und keine Rückwirkung auf bestehende Entwürfe oder Charaktere.
 - `backend/src/mehrfach/meisterschaft-schritt9.test.ts`: fünf neue INT-000102-Unit-Tests — eigene Wahl bleibt in der Optionsliste des eigenen Felds (nicht mehrfach wählbar, keine Dublette), mehrfach wählbare bei erreichter Obergrenze im eigenen Feld sichtbar, keine Dublette solange die eigene Wahl im gefilterten Pool enthalten ist, leeres Feld ohne eigene Wahl, Umwählen ersetzt und hält die Liste vollständig. Die vier INT-000090-Tests bleiben unverändert grün.
 - Manuelle QA am 24.12.2026 auf QA-Commit `368bf1fbd51802de00d389eff912a7a171f77985` (Instanz `http://100.94.36.2:3000`, synthetische Daten) — **7 von 7 PASSED**: MC-INT0102-01 Feldwert gehalten, kein „×"/„… entfernen", Effekttext vorhanden; MC-INT0102-02 erneutes Öffnen listet alle Optionen inkl. eigener Wahl ([selected], keine Dublette); MC-INT0102-03 Umwählen ersetzt (Effekttext wechselt, keine Doppelanzeige); MC-INT0102-04 „Meisterflink" (Obergrenze 2) für zwei Fertigkeiten, danach in keinem weiteren Feld angeboten, eigene Wahl im eigenen Feld erhalten; MC-INT0102-05 nicht mehrfach wählbare Meisterschaft bleibt für andere Fertigkeiten verfügbar, im eigenen Feld [selected]; MC-INT0102-06 Gating und Offen-Hinweis zählen korrekt, durchgängig kein Chip/„×" und kein Rückfall auf den Placeholder; MC-INT0102-07 Bestandscharakter „QA-Flink-II-Test" („Meisterflink II") unverändert öffen- und anzeigbar, XP-Aufleveln erreichbar.
 - Review INT-000102 (PR #52): APPROVED ohne Findings — geprüft wurden Wertbindung, Merge-Hilfsfunktion, Placeholder-/Hinweis-Bedingungen, die vollständige Entfernung von Chip/`removePflichtAt` ohne tote Referenzen sowie die Unverändertheit von Ersetzen-, Gating- und Verfügbarkeitslogik und Regressionsschutz (Testmodus-Fill, Zaubergrade, gelöschter Bibliothekseintrag). Die Doku-Änderungen im Implementierungs-Diff wurden gemäß Rollenteilung nicht im Code-Review geprüft, sondern in dieser Dokumentationsphase finalisiert.
+
+---
+
+## Bibliotheksreiter „Statblöcke" → „Bestiarium": reine Label-Umbenennung (INT-000103 / SF-000032)
+
+Ziel-Ticket INT-000103 (SF-000032, erster Schritt des Vorgangs „Erweiterung Bibliothek"):
+Der Bibliotheksreiter „Statblöcke" heißt jetzt „Bestiarium". Geändert werden
+ausschließlich sichtbare Beschriftungen; Datenmodell, Tabellen- und Config-Keys
+(`'statblocks'`, `attr_MUT` … `attr_KRA` inkl. Legacy-`attr_FF`), gespeicherte
+Einträge und API-Routen bleiben unverändert (bewährtes Muster aus INT-000087).
+Stand: 25.12.2026. Dokumentiert ist ausschließlich das implementierte und
+QA-geprüfte Verhalten (PR #54, Review APPROVED ohne Findings, gemergt 25.12.2026
+19:31 UTC; automatisierte Tests grün seit 25.12.2026 19:30 UTC; QA-Testfälle
+TC-BEST-001 bis TC-BEST-006 am 25.12.2026 auf QA-Commit
+`3054cb8f53ef04aa8a4c7676fe6ea6b02a299a82` alle PASSED). Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: Funktionsänderungen am Reiter selbst sowie der Items-Umbau und
+der „Regeln"-Reiter desselben Vorgangs; außerdem jede Änderung an gespeicherten
+Daten, Datenbank-Schlüsseln oder API-Routen.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Reiter-Button | Die Reiterleiste der Bibliothek (11 Reiter) zeigt an der bisherigen Position des Reiters „Statblöcke" (zwischen „Items" und „Abgeleitete Werte") den zugänglichen Namen „Bestiarium" (TC-BEST-001). |
+| Schemalabel | `TYPE_SCHEMAS.statblocks.label` ist „Bestiarium"; Beschriftungen, die aus dem Schema-Label abgeleitet werden, tragen denselben Namen. |
+| Negativprüfung | Snapshot-Suche nach „Statblöcke" in der Bibliotheksansicht (Reiterleiste, Liste, Anlege- und Bearbeiten-Formular) liefert 0 Treffer (TC-BEST-002). |
+| Unverändert | Tab-Id `'statblocks'`, Schema-Key `TYPE_SCHEMAS.statblocks`, Feld-Keys `attr_MUT` … `attr_KRA` (inkl. Legacy-`attr_FF`), gespeicherte Einträge, die Route `/api/library/statblocks` und alle Formularfelder („Name *", „Beschreibung", zehn Attribute, „Skills (JSON)", „Vorteile", „Nachteile") sowie Anlegen/Bearbeiten/Löschen inkl. Löschdialog (TC-BEST-002 bis TC-BEST-006). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/library/LibraryView.tsx` | `TABS`-Eintrag `id: 'statblocks'` mit `label: 'Bestiarium'`; Quelle des Reiter-Buttons. |
+| `frontend/src/components/library/typeSchemas.ts` | `TYPE_SCHEMAS.statblocks.label = 'Bestiarium'`; Quelle der abgeleiteten Beschriftungen. |
+| `LibraryTable` (generisch, unverändert) | Rendert den Tab über `TYPE_SCHEMAS[type]` und ruft weiterhin `/api/library/statblocks` auf. |
+
+Der PR umfasst exakt diese zwei Dateien (Review: Diff-Abdeckung geprüft); weitere
+sichtbare „Statblöcke"-Vorkommen gab es im Frontend nicht.
+
+### Datenfluss
+
+Unverändert: `LibraryView` rendert die Reiterleiste aus `TABS`; der Tab-Inhalt
+liest Schema und Felder generisch über `TYPE_SCHEMAS[type]` und lädt die Einträge
+über die bestehende Route `/api/library/statblocks`. Anlegen, Bearbeiten und
+Löschen laufen über die unveränderten Bibliotheks-Routen; geändert sind nur die
+anzeigenden Labels.
+
+### Validierung
+
+- Reine Label-Änderung ohne funktionale Anpassung; die bestehenden Feld- und
+  Schema-Strukturen (inkl. Legacy-`attr_FF` aus INT-000087) bleiben kompatibel.
+- Gespeicherte Werte werden nicht verschoben: Bearbeiten der Bestandseinträge
+  „Krieger" und „Magier" zeigte unveränderte Listen und beim erneuten Öffnen die
+  gespeicherten Formularwerte (TC-BEST-003, TC-BEST-005).
+
+### Fehlerverhalten
+
+- Kein neues Fehlerverhalten. Der in TC-BEST-004 einmal beobachtete transiente
+  Backend-Verbindungsfehler (`net::ERR_CONNECTION_REFUSED`) beim ersten POST des
+  Anlegens ist eine QA-Umgebung-Beobachtung: Nach App-Reload wurde verifiziert,
+  dass kein Eintrag angelegt worden war, und die Anlage erfolgreich wiederholt
+  (das Anlegen selbst ist durch TC-BEST-004 und TC-BEST-005 belegt).
+- Der Löschdialog („Eintrag löschen?" / „Kann nicht rückgängig gemacht werden." /
+  „Abbrechen"/„Löschen") verhält sich unverändert; „Abbrechen" erhält den Eintrag
+  (TC-BEST-006).
+
+### Persistenz
+
+- Keine Migration und keine Datenänderung: Tabellen- und Config-Keys bleiben
+  `'statblocks'` bzw. `attr_MUT` … `attr_KRA`; gespeicherte Einträge behalten ihre
+  Werte. Altbestand mit Legacy-`attr_FF` bleibt wie in INT-000087 lesbar.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; geändert sind nur
+  zwei Label-Strings im Frontend. Keine Geheimnisse oder sensiblen Daten
+  betroffen.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil (`npm test`, `npm run typecheck --workspace=backend`,
+  `npm run build --workspace=frontend`): CI grün (automatisierte Tests seit
+  25.12.2026 19:30 UTC, `automatedTestsGreenAt` des Tickets, laut Review-Prüfung).
+  Die automatisierten Tests sind backendseitig und label-unabhängig; ein
+  Test-Update war nicht erforderlich.
+- Review PR #54: APPROVED ohne Findings — Diff-Abdeckung (exakt zwei Dateien),
+  interne Stabilität der Keys, keine „Statblöcke"-Reste in der Bibliotheksoberfläche
+  und keine Funktions- oder Backend-/API-Änderung geprüft.
+- Manuelle QA am 25.12.2026 (QA-Commit
+  `3054cb8f53ef04aa8a4c7676fe6ea6b02a299a82`, per Accessibility Tree):
+  TC-BEST-001 bis TC-BEST-006 alle PASSED — zugänglicher Reitername „Bestiarium"
+  an der bisherigen Position, 0 „Statblöcke"-Treffer in der Bibliotheksansicht,
+  unveränderte Formularfelder, Bestandseinträge unverändert und vollständig
+  bearbeitbar, Anlegen/Bearbeiten/Löschen inkl. Löschdialog und Abbruch-Fall.
+  Testdaten wurden vollständig aufgeräumt.
+- Die Doku-Änderungen dieses Abschnitts (Anwenderhandbuch, technische Doku,
+  README) wurden gemäß Rollenteilung nicht im Code-Review geprüft, sondern in
+  dieser Dokumentationsphase finalisiert.
