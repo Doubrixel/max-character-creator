@@ -6,6 +6,7 @@ import SkillsView from './SkillsView'
 import SpellsView from './SpellsView'
 import RacesView from './RacesView'
 import RulesView from './RulesView'
+import ItemsView from './ItemsView'
 
 const TABS = [
   { id: 'races', label: 'Rassen' },
@@ -58,6 +59,10 @@ export default function LibraryView() {
           <SpellsView />
         ) : activeTab === 'rules' ? (
           <RulesView />
+        ) : activeTab === 'items' ? (
+          // INT-000105: Items mit 5-Kategorien-Panel-Ansicht analog Stärken
+          // statt der generischen Tabelle mit Typ-Dropdown.
+          <ItemsView />
         ) : (
           <LibraryTable key={activeTab} type={activeTab} />
         )}
