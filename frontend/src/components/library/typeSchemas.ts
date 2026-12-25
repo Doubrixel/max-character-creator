@@ -70,15 +70,10 @@ export const TYPE_SCHEMAS: Record<string, { label: string; fields: FieldSchema[]
       { key: 'typ', label: 'Typ', type: 'select', options: ['physisch', 'sozial', 'magisch', 'finanzen'] },
     ],
   },
-  items: {
-    label: 'Items',
-    fields: [
-      { key: 'typ', label: 'Typ', type: 'select', options: ['Waffe', 'Rüstung', 'Zubehör', 'Verbrauchsgegenstand', 'Diverses'], required: true },
-      { key: 'gewicht', label: 'Gewicht (kg)', type: 'number', placeholder: '1' },
-      { key: 'kosten', label: 'Kosten (Silber)', type: 'number', placeholder: '10' },
-      { key: 'effekt', label: 'Effekt', type: 'textarea' },
-    ],
-  },
+  // INT-000105: Der Items-Eintrag entfällt. Bibliothek → Items nutzt die
+  // eigene ItemsView (5-Kategorien-Panel, kategoriespezifische Parameter und
+  // Merkmale im config-JSON); das alte Typ-Dropdown ist damit vollständig
+  // aus dem System entfernt.
   statblocks: {
     // INT-000103: sichtbares Label „Bestiarium"; der Schema-Key 'statblocks'
     // (inkl. attr_MUT … attr_KRA) bleibt für Bestandseinträge unverändert.

@@ -14,7 +14,7 @@ import {
   strengths,
   rules,
 } from './schema';
-import { NICHT_KAMPF_TALENT_ATTRIBUTE } from '@mcc/shared';
+import { NICHT_KAMPF_TALENT_ATTRIBUTE, DEFAULT_ITEM_KATEGORIE } from '@mcc/shared';
 
 async function isEmpty(table: any): Promise<boolean> {
   const rows = await db.select().from(table).limit(1);
@@ -258,8 +258,16 @@ export async function seedIfNeeded(): Promise<void> {
   }
 
   if (await isEmpty(items)) {
+    // INT-000105: Die Bestandseinträge werden als Kategorie „Gegenstand"
+    // übernommen (Auftraggeber: „2x ja").
     for (const name of ['Heiltrank', 'Ration', 'Seil']) {
-      await db.insert(items).values({ id: randomUUID(), name, createdAt: now, updatedAt: now });
+      await db.insert(items).values({
+        id: randomUUID(),
+        name,
+        config: JSON.stringify({ kategorie: DEFAULT_ITEM_KATEGORIE }),
+        createdAt: now,
+        updatedAt: now,
+      });
     }
   }
 

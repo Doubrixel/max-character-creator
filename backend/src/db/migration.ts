@@ -1,4 +1,5 @@
 import { createClient } from '@libsql/client';
+import { ensureItemKategorieInConfig } from '@mcc/shared';
 
 const client = createClient({ url: process.env.DATABASE_URL || 'file:./sqlite.db' });
 
@@ -215,6 +216,31 @@ async function addGroessenklasseToRaces() {
   if (updated > 0) console.log(`Migration: added groessenklasse to ${updated} race(s)`);
 }
 
+/**
+ * INT-000105: Bestandsmigration der Items auf das 5-Kategorien-Schema.
+ * Items ohne kategorie-Schlüssel im config-JSON werden als „Gegenstand"
+ * übernommen; alle übrigen config-Schlüssel bleiben unverändert erhalten
+ * (keine Bestandsdaten gehen verloren). Idempotent: Einträge mit bereits
+ * gesetzter Kategorie werden nicht angetastet.
+ */
+export async function migrateItemsToKategorien() {
+  const result = await client.execute({ sql: `SELECT id, config FROM items`, args: [] });
+  const rows = result.rows || [];
+  let updated = 0;
+
+  for (const row of rows) {
+    const next = ensureItemKategorieInConfig(row.config as string | null);
+    if (next === (row.config as string | null)) continue;
+    await client.execute({
+      sql: `UPDATE items SET config = ? WHERE id = ?`,
+      args: [next, row.id as string],
+    });
+    updated++;
+  }
+
+  if (updated > 0) console.log(`Migration: added kategorie to ${updated} item(s)`);
+}
+
 export async function runMigration() {
   try {
     await repairCharactersTable();
@@ -224,6 +250,7 @@ export async function runMigration() {
     await createRulesTable();
     await addCharactersStateColumn();
     await addGroessenklasseToRaces();
+    await migrateItemsToKategorien();
 
     if ((await columnExists('character_steps', 'data')) && !(await columnExists('character_steps', 'delta'))) {
       await client.execute(`ALTER TABLE character_steps RENAME COLUMN data TO delta`);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 
-const [{ db }, { migrate }, { runMigration }, { seedIfNeeded }, { characters, derivedValues, races }, { default: app }] = await Promise.all([
+const [{ db }, { migrate }, { runMigration }, { seedIfNeeded }, { characters, derivedValues, races, items }, { default: app }] = await Promise.all([
   import('./index'),
   import('drizzle-orm/libsql/migrator'),
   import('./migration'),
@@ -42,6 +42,18 @@ try {
   const malformedRace = await db.select().from(races).where(eq(races.id, 'malformed-race'));
   assert.equal(malformedRace.length, 1);
   assert.equal(malformedRace[0].config, '{invalid-json');
+
+  // INT-000105: Der Item-Bestand (Heiltrank, Ration, Seil) wird bei einer
+  // frischen Datenbank direkt als Kategorie „Gegenstand" angelegt.
+  const geseedeteItems = await db.select().from(items);
+  assert.equal(geseedeteItems.length, 3);
+  assert.deepEqual(
+    geseedeteItems.map(e => e.name).sort(),
+    ['Heiltrank', 'Ration', 'Seil'],
+  );
+  for (const eintrag of geseedeteItems) {
+    assert.equal(JSON.parse(eintrag.config ?? '{}').kategorie, 'gegenstand');
+  }
 
   const customId = randomUUID();
   await db.insert(derivedValues).values({
