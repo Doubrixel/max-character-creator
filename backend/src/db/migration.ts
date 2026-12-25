@@ -114,6 +114,24 @@ async function createWeaknessesTable() {
   console.log('Migration: weaknesses table created');
 }
 
+async function createRulesTable() {
+  const result = await client.execute({ sql: `SELECT name FROM sqlite_master WHERE type='table' AND name='rules'`, args: [] });
+  if (result.rows && result.rows.length > 0) return;
+
+  console.log('Migration: creating rules table');
+
+  await client.execute(`CREATE TABLE rules (
+    id text PRIMARY KEY NOT NULL,
+    name text NOT NULL,
+    description text,
+    config text,
+    created_at integer,
+    updated_at integer
+  )`);
+
+  console.log('Migration: rules table created');
+}
+
 async function rebuildCharacterStepsWithStepKey() {
   const hasStepNumber = await columnExists('character_steps', 'step_number');
   const hasStepKey = await columnExists('character_steps', 'step_key');
@@ -203,6 +221,7 @@ export async function runMigration() {
     await makeSkillsTypeNullable();
     await createStrengthsTable();
     await createWeaknessesTable();
+    await createRulesTable();
     await addCharactersStateColumn();
     await addGroessenklasseToRaces();
 

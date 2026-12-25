@@ -2626,3 +2626,103 @@ anzeigenden Labels.
 - Die Doku-Änderungen dieses Abschnitts (Anwenderhandbuch, technische Doku,
   README) wurden gemäß Rollenteilung nicht im Code-Review geprüft, sondern in
   dieser Dokumentationsphase finalisiert.
+
+## Bibliotheksreiter „Regeln“: Nachschlagewerk mit Panelansicht und Suchfeld (INT-000104 / SF-000032)
+
+Ziel-Ticket INT-000104 (SF-000032, Vorgang „Erweiterung Bibliothek"): Die
+Bibliothek erhält den neuen Reiter „Regeln“. Er ist ein reines Nachschlagewerk:
+Regeltexte werden als Karten mit Titel angezeigt, lassen sich über ein Suchfeld
+filtern und mit genau zwei Feldern (Titel, Regeltext) anlegen und bearbeiten.
+Der Reiter nimmt an keiner Charakterberechnung teil. Die Ansicht folgt der
+Architektur des Referenz-Reiters „Stärken“ (Kartenraster, Klick auf Karte →
+Detailpanel rechts, „+ Neu / Bearbeiten / Löschen“ mit Bestätigungsdialog,
+Lade- und Fehlerzustände) statt der generischen Tabellenansicht. Stand:
+25.12.2026. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
+Kurzeinstieg: [`../README.md`](../README.md).
+
+Nicht im Umfang: der Items-Umbau desselben Vorgangs (SF-000032) sowie jede
+Teilnahme der Regeltexte an Berechnungen; Regeln sind ausschließlich Text.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Reiter | Die Reiterleiste der Bibliothek zeigt nach „Bestiarium“ den neuen Reiter „Regeln“ (Position laut Arbeitsauftrag frei wählbar, Vorschlag „nach Bestiarium“ umgesetzt). |
+| Eintragsfelder | Das Anlege-/Bearbeiten-Formular enthält genau zwei Felder: „Titel *“ (Pflicht, einzeilig) und „Regeltext“ (mehrzeilig, optional). Weitere Felder gibt es nicht. |
+| Panelansicht | Regelkarten zeigen den Titel; der Kopfbereich bietet „+ Neu“, „Bearbeiten“ und „Löschen“ (ohne Auswahl deaktiviert). Klick auf eine Karte zeigt Titel und Regeltext im Detailpanel rechts; ohne Auswahl erscheint ein Platzhalter. |
+| Suche | Suchfeld oberhalb der Kartenansicht filtert die sichtbaren Karten. Markierte, reversible Annahme: die Suche trifft auf Titel und Regeltext (Groß-/Kleinschreibung unwichtig). Leeren des Felds zeigt wieder alle Karten; ohne Treffer erscheint „Keine Regeln gefunden.“ |
+| Zähler | Kopfbereich: „{n} Regeln“; bei aktiver Suche „{s} von {n} Regeln sichtbar“. Kartengruppe: „Regeln ({s})“. |
+| Sortierung | Nach Erstellung (aufsteigend), analog dem Reiter „Stärken“. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/library/RulesView.tsx` | Neue View (Panelarchitektur): Kartenraster, Detailpanel, Suchfeld, Formular (Titel/Regeltext), Löschdialog (mit `role="dialog"`), Lade-/Fehlerzustände. |
+| `frontend/src/components/library/LibraryView.tsx` | `TABS`-Eintrag `{ id: 'rules', label: 'Regeln' }` nach „Bestiarium“; Routing des Tabs auf `RulesView`. |
+| `backend/src/db/schema.ts` | Neue Tabelle `rules` (gleiche Spaltenstruktur wie alle Bibliothekstabellen: `id`, `name`, `description`, `config`, `created_at`, `updated_at`). |
+| `backend/src/db/migration.ts` | `createRulesTable()` legt die Tabelle auf Bestandsdatenbanken beim nächsten Start an (Muster wie `strengths`/`weaknesses`, idempotent). |
+| `backend/src/routes/library.ts` | Registrierung `{ path: 'rules', table: rules }` in `libraryTables`; der generische CRUD-Loop liefert `/api/library/rules` (GET/POST/GET:id/PATCH/DELETE inkl. Referenzschutz). |
+| `backend/src/db/seed.ts` | `RULE_SEED`: zwei Beispielregeln („Initiative im Kampf“, „Zauberkreis“) nur in eine leere Tabelle, nach dem Seed-Muster der übrigen Typen. |
+| `backend/src/routes/library-rules.test.ts` (+ `-test-child.ts`) | Backend-Test: Seed-Bestückung, Anlegen, Lesen, Bearbeiten, Löschen, 404-Fälle gegen eine synthetische Temp-Datenbank. |
+
+### Datenfluss
+
+`RulesView` lädt `GET /api/library/rules`, sortiert nach `createdAt` und rendert
+das Kartenraster. Titel liegt im Bibliotheksfeld `name`; der Regeltext liegt als
+JSON-Konfiguration im `config`-Feld (`{ "regeltext": "…" }`) — der Arbeitsauftrag
+sieht für den eigenen Typ eine Titel+Text-Konfiguration im config-JSON vor;
+`description` bleibt leer. Anlegen (`POST`), Bearbeiten (`PATCH`) und Löschen
+(`DELETE`) laufen über die generischen Bibliotheks-Routen; der bestehende
+Referenzschutz (Löschen blockiert, solange ein Charakter-Schritt die ID
+referenziert) greift dadurch automatisch. Die Suche filtert rein clientseitig
+über Titel und `regeltext`.
+
+### Validierung
+
+- Titel ist Pflicht: Speichern ohne Titel wird im Formular mit sichtbarem
+  Hinweis („Bitte einen Titel eingeben – nur der Regeltext darf leer bleiben.“,
+  `role="alert"`) abgelehnt; der Regeltext darf leer bleiben. Diese Prüfung
+  macht das Frontend (wie bei Stärken; dort ohne Hinweistext — für „Regeln“
+  ist der sichtbare Hinweis Abnahmekriterium).
+- Das Backend übernimmt die generische Bibliotheksvalidierung; der Backend-Test
+  belegt zusätzlich CRUD und die 404-Pfade für unbekannte IDs.
+
+### Fehlerverhalten
+
+- Lade- und Fehlerzustand wie in den bestehenden Views: „Lade...“ beim Laden;
+  bei API-Ausfall meldet der App-Kontext „Bibliotheksdaten konnten nicht
+  geladen werden“. Löschen-Fehler erscheinen als Banner mit Schließen-Kreuz.
+- Der Löschdialog („Eintrag löschen?“ / „Kann nicht rückgängig gemacht werden.“ /
+  „Abbrechen“/„Löschen“) entspricht dem Referenz-Reiter „Stärken“; „Abbrechen“
+  erhält die Regel.
+- Leere Zustände: keine Einträge → „Keine Einträge vorhanden.“; Suche ohne
+  Treffer → „Keine Regeln gefunden.“
+
+### Persistenz
+
+- Neue Tabelle `rules`: Auf Bestandsdatenbanken legt `runMigration()` die
+  Tabelle beim nächsten Serverstart an; bestehende Daten werden nicht berührt.
+- Frische Instanzen erhalten die zwei Beispielregeln aus dem Seed nur, wenn die
+  Tabelle leer ist; eigene Einträge werden niemals überschrieben.
+- Keine Änderung an bestehenden Tabellen, Keys oder Routen anderer Typen.
+
+### Sicherheitsgrenzen
+
+- Ein neuer Endpunkt `/api/library/rules` nach dem bestehenden generischen
+  Bibliotheks-Muster (GET/POST/PATCH/DELETE); keine neuen Berechtigungswege und
+  keine Änderung an Authentifizierung oder Referenzschutz. Keine Geheimnisse
+  oder sensiblen Daten betroffen; der Reiter rechnet nichts und schreibt nur
+  in die eigene Tabelle.
+
+### Prüfungen
+
+- Lokal ausgeführt (Umsetzungsstand 25.12.2026): `npm test` (126 Tests inkl.
+  neuer Rules-Routen-Tests), `npm run typecheck --workspace=backend` und
+  `npm run build --workspace=frontend` — alle grün. Zusätzlich API-Smoke-Test
+  (Seed, POST/PATCH/GET/DELETE) gegen eine lokale Temp-Datenbank; Smoke-Daten
+  wurden gelöscht.
+- CI und QA stehen aus: `ciRequired` ist aktiv — die Prüfung der QA-Testfälle
+  TC-REGEL-01 bis TC-REGEL-09 (Status `NOT_RUN`) erfolgt nach dem Merge auf
+  der QA-Instanz; dieser Abschnitt wird in der Dokumentationsphase um die
+  QA-Ergebnisse ergänzt.

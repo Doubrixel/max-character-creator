@@ -13,6 +13,7 @@ import {
   skills,
   strengths,
   weaknesses,
+  rules,
   characterSteps,
 } from '../db/schema'
 import { eq } from 'drizzle-orm'
@@ -31,6 +32,8 @@ const libraryTables = [
   { path: 'skills', table: skills },
   { path: 'strengths', table: strengths },
   { path: 'weaknesses', table: weaknesses },
+  // INT-000104: Regeltexte (Nachschlagewerk, Titel + Regeltext im config-JSON).
+  { path: 'rules', table: rules },
 ]
 
 function createLibraryRoutes() {

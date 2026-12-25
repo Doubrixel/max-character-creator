@@ -5,6 +5,7 @@ import MasteriesView from './MasteriesView'
 import SkillsView from './SkillsView'
 import SpellsView from './SpellsView'
 import RacesView from './RacesView'
+import RulesView from './RulesView'
 
 const TABS = [
   { id: 'races', label: 'Rassen' },
@@ -17,6 +18,8 @@ const TABS = [
   // INT-000103: Reiter heißt sichtbar „Bestiarium"; der interne Key 'statblocks'
   // bleibt für Datenmodell, Tabellen und API-Routen unverändert.
   { id: 'statblocks', label: 'Bestiarium' },
+  // INT-000104: Reiter „Regeln" (Nachschlagewerk) nach „Bestiarium".
+  { id: 'rules', label: 'Regeln' },
   { id: 'derived-values', label: 'Abgeleitete Werte' },
   { id: 'skills', label: 'Fähigkeiten' },
   { id: 'strengths', label: 'Stärken' },
@@ -53,6 +56,8 @@ export default function LibraryView() {
           <SkillsView />
         ) : activeTab === 'spells' ? (
           <SpellsView />
+        ) : activeTab === 'rules' ? (
+          <RulesView />
         ) : (
           <LibraryTable key={activeTab} type={activeTab} />
         )}

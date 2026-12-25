@@ -2080,3 +2080,81 @@ finden alle bisherigen Einträge unverändert unter dem neuen Namen wieder.
   Detailansicht verhalten sich wie zuvor.
 - Interne Bezeichnungen (Speicher- und Schnittstellen-Schlüssel) bleiben aus
   Kompatibilitätsgründen unverändert; sie sind in der Oberfläche nicht sichtbar.
+
+---
+
+## Bibliotheksreiter „Regeln“ (INT-000104 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 25.12.2026). Die Bibliothek hat einen
+neuen Unterreiter **„Regeln“**. Er ist ein reines Nachschlagewerk: Hier lesen Sie
+Regeltexte nach, ohne etwas am Charakter zu berechnen. Jede Regel besteht nur aus
+einem **Titel** und einem optionalen **Regeltext** — angezeigt als Karten mit
+Detailbereich und durchsuchbar über ein Suchfeld. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+In der Reiterleiste der Bibliothek steht nach **„Bestiarium“** der neue Reiter
+**„Regeln“**. Er zeigt Regeltexte als Kartenraster an; ein Klick auf eine Karte
+öffnet rechts den Regeltext zum Lesen. Über ein Suchfeld oberhalb der Karten
+finden Sie eine Regel wieder, ohne zu blättern. Der Reiter nimmt an keiner
+Charakterberechnung teil — er dient ausschließlich dem Nachschlagen.
+
+### So legen Sie eine Regel an
+
+1. Klicken Sie in der Seitenleiste auf **„Bibliothek“** und dort auf den Reiter
+   **„Regeln“**.
+2. Klicken Sie im Kopfbereich auf **„+ Neu“**.
+3. Tragen Sie den **Titel** ein (Pflichtfeld). Der **Regeltext** darunter ist
+   mehrzeilig und optional — Sie dürfen ihn leer lassen.
+4. Klicken Sie auf **„Speichern“**. Die neue Regel erscheint als Karte.
+
+Ohne Titel wird das Speichern mit einem Hinweis abgelehnt, bis ein Titel
+eingetragen ist; bereits eingetragener Text bleibt dabei im Formular erhalten.
+
+### So lesen und suchen Sie
+
+- Klicken Sie auf eine Regelkarte: Rechts erscheinen Titel und vollständiger
+  Regeltext (inkl. Zeilenumbrüche). Ohne Auswahl steht dort ein Hinweis,
+  eine Regel anzuklicken.
+- Geben Sie im **Suchfeld** oberhalb der Karten einen Begriff ein: Die Kartenliste
+  filtert sofort auf Treffer in **Titel oder Regeltext** (Groß-/Kleinschreibung
+  ist dabei egal). Der Zähler zeigt „{s} von {n} Regeln sichtbar“.
+- Leeren Sie das Suchfeld, um wieder alle Regeln zu sehen. Findet die Suche
+  nichts, erscheint der Hinweis **„Keine Regeln gefunden.“**
+
+### Bearbeiten und Löschen
+
+1. Wählen Sie eine Regelkarte an. **„Bearbeiten“** öffnet das Formular mit dem
+   vollständig gespeicherten Titel und Text; **„Löschen“** fragt erst im
+   Bestätigungsdialog nach.
+2. Der Löschdialog („Eintrag löschen?“ / „Kann nicht rückgängig gemacht
+   werden.“) wird mit **„Abbrechen“** geschlossen — die Regel bleibt erhalten —
+   oder mit **„Löschen“** bestätigt; danach ist die Karte entfernt.
+- „Bearbeiten“ und „Löschen“ sind deaktiviert, solange keine Karte ausgewählt ist.
+
+### Erwartete Rückmeldungen
+
+- Das Formular enthält genau die zwei Felder „Titel *“ und „Regeltext“; der
+  Regeltext darf leer gespeichert werden.
+- Neue, bearbeitete und gelöschte Regeln werden gespeichert und nach dem
+  Neuladen wieder angezeigt; gelöschte Karten verschwinden dauerhaft.
+- Eine frisch eingerichtete Instanz enthält zwei Beispielregeln („Initiative im
+  Kampf“, „Zauberkreis“), damit der Reiter nicht leer startet. Eigene Regeln
+  kommen daneben hinzu und werden vom System nie überschrieben.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| „Bitte einen Titel eingeben …“ beim Speichern | Es fehlt der Titel. Tragen Sie einen Titel ein und klicken Sie erneut auf „Speichern“; der eingetragene Regeltext bleibt erhalten. |
+| „Keine Regeln gefunden.“ | Die Suche liefert keinen Treffer. Suchbegriff prüfen oder das Suchfeld leeren, um alle Regeln anzuzeigen. |
+| „Bibliotheksdaten konnten nicht geladen werden“ | Der Server ist momentan nicht erreichbar. Seite neu laden und erneut versuchen. |
+| Karte lässt sich nicht bearbeiten oder löschen | Zuerst die gewünschte Karte anklicken — „Bearbeiten“ und „Löschen“ sind ohne Auswahl deaktiviert. |
+
+### Grenzen
+
+- Der Reiter ist ein Nachschlagewerk: Regeltexte wirken nicht auf Werte,
+  Berechnungen oder die Charaktererstellung.
+- Eine Regel hat nur Titel und Regeltext; weitere Felder (z. B. Kosten oder
+  Kategorien) sind nicht vorgesehen.

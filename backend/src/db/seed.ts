@@ -12,6 +12,7 @@ import {
   statblocks,
   skills,
   strengths,
+  rules,
 } from './schema';
 import { NICHT_KAMPF_TALENT_ATTRIBUTE } from '@mcc/shared';
 
@@ -111,6 +112,22 @@ const STRENGTH_SEED = [
   { name: 'Schnell', description: '+1 Initiative in der ersten Kampfrunde', config: '{}' },
   { name: 'Scharfsinn', description: '+1 auf alle Wahrnehmungsproben', config: '{}' },
   { name: 'Charisma', description: '+1 auf soziale Proben', config: '{}' },
+];
+
+// INT-000104: Der Reiter „Regeln" ist ein reines Nachschlagewerk (Titel +
+// Regeltext). Der Regeltext liegt als JSON-Konfiguration in `config`; keine
+// dieser Beispielregeln nimmt an einer Charakterberechnung teil.
+const RULE_SEED = [
+  {
+    name: 'Initiative im Kampf',
+    description: null,
+    config: JSON.stringify({ regeltext: 'Zu Beginn einer Kampfrunde würfelt jeder Beteiligte 1d10. Die Initiativereihenfolge ergibt sich aus 20 − INT − GE − Würfelwurf; wer den niedrigsten Wert hat, handelt zuerst.' }),
+  },
+  {
+    name: 'Zauberkreis',
+    description: null,
+    config: JSON.stringify({ regeltext: 'Der Zauberkreis bleibt bestehen, bis er vollständig gezeichnet und abgeschlossen wurde. Unterbricht der Anwender den Kreis, verfällt die Zauberwirkung und die Kosten werden dennoch gezahlt.' }),
+  },
 ];
 
 const RACE_STRENGTH_SEED = [
@@ -314,6 +331,12 @@ export async function seedIfNeeded(): Promise<void> {
   if (await isEmpty(strengths)) {
     for (const s of STRENGTH_SEED) {
       await db.insert(strengths).values({ id: randomUUID(), ...s, createdAt: now, updatedAt: now });
+    }
+  }
+
+  if (await isEmpty(rules)) {
+    for (const s of RULE_SEED) {
+      await db.insert(rules).values({ id: randomUUID(), ...s, createdAt: now, updatedAt: now });
     }
   }
 
