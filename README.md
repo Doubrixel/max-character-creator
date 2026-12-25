@@ -95,7 +95,20 @@
     texts that takes part in no character calculation, with card panel view,
     detail panel, a search field over title and rule text, and entries
     consisting of exactly a title and an optional multi-line rule text stored
-    as config JSON.
+    as config JSON. It also covers the reworked library tab „Items“
+    (INT-000105): creating an item starts with a five-category radio panel
+    (Nahkampfwaffe, Fernkampfwaffe, Schild, Rüstung, Gegenstand) instead of the
+    old type dropdown, then shows exactly the chosen category's listed
+    parameters in order (Reichweite after Waffengeschwindigkeit,
+    Schadensreduktion between Verteidigung and Behinderung), with a feature
+    panel (non-* features toggle, * features are multi-selectable), an
+    exclusive availability panel (Dorf/Kleinstadt/Großstadt/Metropole), and
+    attribute/mindestattribute panels with modifier text fields and a limit of
+    two simultaneous attributes per panel (attributes only for the two weapon
+    categories, none for „Gegenstand“); all data is stored in the config JSON,
+    an idempotent start migration takes over existing items without a category
+    as „Gegenstand“ (Heiltrank, Ration, Seil) without data loss, and backend
+    tests cover migration, shared category definitions and CRUD.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -179,7 +192,16 @@
     panel, filtering them via the search field (title and rule text), and
     creating, editing and deleting entries with exactly a title (required) and
     an optional multi-line rule text; the tab takes part in no character
-    calculation.
+    calculation. It also explains the reworked library sub-tab „Items“
+    (INT-000105): choosing one of five categories (Nahkampfwaffe,
+    Fernkampfwaffe, Schild, Rüstung, Gegenstand) first as a panel, then
+    filling exactly that category's parameters, using the availability panel
+    (Dorf/Kleinstadt/Großstadt/Metropole), the feature panel with the
+    *-multi-selection rule, and the attribute/mindestattribute panels with at
+    most two simultaneous attributes each; the category-grouped list with
+    detail panel, editing, deleting via the confirmation dialog, and the
+    migration of the stock items Heiltrank, Ration and Seil to „Gegenstand“
+    are also covered.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

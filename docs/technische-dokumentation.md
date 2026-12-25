@@ -30,6 +30,7 @@ Inhalt:
 - Schritt „9. Meisterschaften": Auswahl bleibt im Auswahlfeld — Umwählen per erneutem Öffnen statt Chip mit Entfernen-Kreuz (INT-000102 / SF-000028)
 - Bibliotheksreiter „Statblöcke“ → „Bestiarium“: reine Label-Umbenennung, interne Keys unverändert (INT-000103 / SF-000032)
 - Bibliotheksreiter „Regeln“: Nachschlagewerk mit Panelansicht, Suchfeld und Einträgen aus Titel + Regeltext (INT-000104 / SF-000032)
+- Bibliotheksreiter „Items“: Anlegen nach 5 Kategorien mit kategoriespezifischen Parametern, Merkmale-/Attribut-Panels und Bestandsmigration auf „Gegenstand“ (INT-000105 / SF-000032)
 
 ---
 
@@ -2755,3 +2756,212 @@ referenziert) greift dadurch automatisch. Die Suche filtert rein clientseitig
   Testdaten („QA-Regel-*“/„QA-Suche-*“) wurden je Fall über den Löschdialog
   entfernt; verbleibend sind nur die Seed-Regeln „Initiative im Kampf“ und
   „Zauberkreis“.
+
+---
+
+## Bibliotheksreiter „Items“: Anlegen nach 5 Kategorien mit kategoriespezifischen Parametern und Merkmalen (INT-000105 / SF-000032)
+
+Ziel-Ticket INT-000105 (SF-000032, dritter Schritt des Vorgangs „Erweiterung
+Bibliothek“): Bibliothek → Items zeigt beim Anlegen zuerst die Kategorie als
+Panel-Auswahl — genau die 5 Radios Nahkampfwaffe, Fernkampfwaffe, Schild,
+Rüstung, Gegenstand, kein Dropdown — und danach genau die im Auftrag gelisteten
+Parameter der gewählten Kategorie in deren Reihenfolge, keine Felder fremder
+Kategorien. Merkmale, Verfügbarkeit und die Attribut-/Mindestattribute-Panels
+sind Panels im Stil des Referenz-Reiters „Stärken“; das alte Typ-Dropdown
+(Waffe/Rüstung/Zubehör/Verbrauchsgegenstand/Diverses) ist vollständig entfernt.
+Bestandseinträge ohne Kategorie werden als „Gegenstand“ übernommen (Auftraggeber:
+„2x ja“). Stand: 25.12.2026. Dokumentiert ist ausschließlich das implementierte
+und QA-geprüfte Verhalten (PR #58, Rework-Zyklus 1, Re-Review APPROVED ohne
+Findings, gemergt 25.12.2026 20:40 UTC; automatisierte Tests grün seit
+25.12.2026 20:38 UTC; QA-Testfälle SF-000032-TC01 bis TC13 am 25.12.2026 auf
+QA-Commit `bd8b2a6febad65e230a1044970d7dee20a904776` alle PASSED).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: Änderungen an anderen Bibliotheksreitern oder an der
+Charaktererstellung (Items werden dort laut Quellcode nicht genutzt),
+Pflichtfelder über Name und Kategorie hinaus („ausfüllbar“ bedeutet befüllbar,
+nicht verpflichtend) und eine Charakter-Datenmigration. Ob ein Parameter als
+Zahlen- oder Textfeld umgesetzt wird, ist ein reversibles Implementierungsdetail
+(umgesetzt als Textfelder mit Beispiel-Platzhaltern).
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Kategorien-Panel | „+ Neu“ zeigt zuerst das Panel „Kategorie“ mit genau den 5 Radios in Auftragsreihenfolge; vor der Wahl sind nur das Kategorie-Panel und das Name-Feld sichtbar (TC01). |
+| Parameter je Kategorie | Nach der Kategorie-Wahl erscheinen exakt die gelisteten Parameter dieser Kategorie in Auftragsreihenfolge — Reichweite direkt nach Waffengeschwindigkeit, Schadensreduktion exakt zwischen Verteidigung und Behinderung; keine Felder fremder Kategorien (TC02–TC05). |
+| Verfügbarkeit | Panel mit genau den vier Stufen Dorf, Kleinstadt, Großstadt, Metropole; jede Wahl ersetzt die vorherige; keine freie Text-/Zahleingabe (TC07). |
+| Merkmale | Panel nur für die vier Ausrüstungs-Kategorien; nicht-*-Merkmale als Checkbox an-/abwählbar, *-Merkmale mehrfach wählbar über „+“ mit je Instanz ein Entfernen-„×“; „Gegenstand“ bietet keine Merkmale an (TC05, TC06). |
+| Attribute/Mindestattribute | Panels über die zehn Attribute des einheitlichen Schemas; Aktivieren zeigt je Attribut ein Modifikator-Textfeld. „Attribute“ nur für Nahkampf- und Fernkampfwaffen; „Mindestattribute“ zusätzlich für Schild und Rüstung (Rework-Zyklus 1); nur „Gegenstand“ bietet kein Panel (TC02–TC05, TC08). |
+| Max-2-Grenze | Je Panel maximal 2 gleichzeitig aktive Attribute: weitere Checkboxen sind bei zwei aktiven Attributen deaktiviert; Abwählen leert das zugehörige Textfeld, Werte bereits gewählter Attribute bleiben erhalten (TC08, TC09). |
+| Kein Typ-Dropdown | Die alten Typ-Optionen existieren im Items-Reiter in keinem Zustand (Neu vor/nach Kategorie-Wahl, Bearbeiten); `TYPE_SCHEMAS.items` ist gelöscht (TC13). |
+| Bestandsmigration | Items ohne `kategorie` im config-JSON werden beim Serverstart als „Gegenstand“ übernommen; Heiltrank, Ration und Seil bleiben sichtbar und bearbeitbar, keine Bestandsdaten gehen verloren (TC12). |
+| Liste und Detail | Einträge sind je Kategorie gruppiert („Nahkampfwaffen (n)“ …); Karten zeigen Name und — falls gesetzt — den Preis; Klick öffnet rechts den Detailbereich mit allen gespeicherten Angaben (TC10). |
+
+### Parameter und Merkmale je Kategorie
+
+| Kategorie | Parameter (Reihenfolge nach dem Verfügbarkeits-Panel, vor den Attribut-/Merkmal-Panels) | Attribut-Panels | Merkmale |
+|---|---|---|---|
+| Nahkampfwaffe | Preis, Last, Härte, Komplexität, Schaden, Waffengeschwindigkeit | Attribute + Mindestattribute | 27 Merkmale, davon 9 mehrfach (*) |
+| Fernkampfwaffe | wie Nahkampfwaffe, zusätzlich Reichweite (direkt nach Waffengeschwindigkeit) | Attribute + Mindestattribute | 18 Merkmale, davon 5 mehrfach (*) |
+| Schild | Preis, Last, Härte, Komplexität, Verteidigung, Behinderung, Tick-Zuschlag | nur Mindestattribute | Deckung, Defensiv*, Dornen, Gehärtet, Schildwall |
+| Rüstung | Preis, Last, Härte, Komplexität, Verteidigung, Schadensreduktion, Behinderung, Tick-Zuschlag | nur Mindestattribute | Gehärtet, Primitiv, Stabil, Standfestigkeit, Wattiert |
+| Gegenstand | Preis, Last, Härte, Komplexität | keine | keine |
+
+Mehrfach wählbare *-Merkmale: Nahkampfwaffen Ablenkend, Defensiv, Durchdringung,
+Entwaffnend, Entwaffnungsschutz, Exakt, Kritisch, Reiterwaffe, Scharf;
+Fernkampfwaffen Durchdringung, Exakt, Kritisch, Reiterwaffe, Scharf; Schilde
+Defensiv. Offensichtliche Tippfehler des Auftrags wurden normalisiert
+(„Komlexität“→„Komplexität“, „Mindestatribute“→„Mindestattribute“,
+„Entwaffnungsimunität“→„Entwaffnungsimmunität“); Inhalt und Reihenfolge der
+Listen entsprechen sonst wörtlich dem Auftrag (automatisiert geprüft).
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemKategorien.ts` | Zentrale Definitionen in `@mcc/shared`: `ITEM_KATEGORIEN` (stabiler Key, Singular-Label, Plural-Gruppentitel), `ITEM_VERFUEGBARKEITSSTUFEN`, `itemParameterFelder(kategorie)` (Parameter je Kategorie in Auftragsreihenfolge), `itemMerkmale(kategorie)` (Name + `mehrfach`-Flag), `itemHatAttributePanel`/`itemHatMindestattributePanel` (Panel-Sichtbarkeit), `ensureItemKategorieInConfig` (Migration), `readItemKategorie` (Whitelist-Lesen mit Fallback „gegenstand“). |
+| `frontend/src/components/library/ItemsView.tsx` | Neue View (Architektur analog `StrengthsView`): Kartenlisten je Kategorie mit Zähler, Formular (Kategorien-Panel, Name, Verfügbarkeits-Panel, Parameterfelder, Attribut-/Mindestattribute-Panels mit Max-2-Guard und `disabled`, Merkmale-Panel mit Checkboxen bzw. „+“/„×“-Chips), Detailbereich rechts (sticky), Löschdialog (`role="dialog"`), Lade- und Fehlerzustände. |
+| `frontend/src/components/library/LibraryView.tsx` | Routet den Reiter `items` auf `ItemsView` statt auf die generische `LibraryTable`. |
+| `frontend/src/components/library/typeSchemas.ts` | `TYPE_SCHEMAS.items` gelöscht — das alte Typ-Dropdown ist damit aus dem System entfernt. |
+| `backend/src/db/migration.ts` | `migrateItemsToKategorien()` in `runMigration()`: ergänzt `kategorie: "gegenstand"` per `ensureItemKategorieInConfig` in jedem Item-config ohne Kategorie; idempotent, alle übrigen config-Schlüssel bleiben erhalten; parameterisierte SQL-Updates. |
+| `backend/src/db/seed.ts` | Legt die drei Bestandseinträge Heiltrank, Ration und Seil nur in eine leere Items-Tabelle mit `config = {"kategorie":"gegenstand"}` an. |
+| `backend/src/routes/library.ts` | Unverändert: `items` bleibt in `libraryTables` registriert; der generische CRUD-Loop liefert `/api/library/items` (GET/POST/GET:id/PATCH/DELETE inkl. Referenzschutz beim Löschen). |
+| `backend/src/routes/library-items.test.ts` (+ `-test-child.ts`) | Automatisierte Prüfung gegen eine synthetische Temp-Datenbank (siehe „Prüfungen“). |
+
+### Datenfluss
+
+1. **Lesen:** `ItemsView` lädt `GET /api/library/items`, sortiert nach
+   `createdAt` und gruppiert die Einträge über `readItemKategorie(config)` je
+   Kategorie. Einträge ohne oder mit unbekannter Kategorie zählen als
+   „Gegenstand“ (Whitelist-Fallback).
+2. **Anlegen/Bearbeiten:** Das Formular baut aus Name und Auswahlzuständen das
+   config-JSON: `kategorie`, optional `verfuegbarkeit` (Stufen-Key), die
+   befüllten Parameterfelder der gewählten Kategorie (leere Felder werden nicht
+   gespeichert), `attribute`/`mindestattribute` als `Kürzel → Text` nur für
+   Kategorien mit Panel und `merkmale` als `Name → Anzahl`. Speichern läuft
+   über den unveränderten generischen CRUD (POST bzw. PATCH
+   `/api/library/items`); Name und Kategorie werden vorab im Formular geprüft.
+3. **Detailbereich:** `ItemDetail` liest dieselbe config tolerant
+   (`readStringRecord`, `readMerkmalAnzahlen`: Zahlen ≥ 1 bzw. `true` → 1) und
+   zeigt Kategorie, Verfügbarkeitslabel, Parameterwerte, Attribute („KRA +1“),
+   Mindestattribute und Merkmale („Defensiv ×2“) sowie die Beschreibung.
+4. **Migration:** Bei jedem Serverstart läuft `runMigration()` →
+   `migrateItemsToKategorien()`: Items ohne `kategorie` erhalten
+   `{ kategorie: "gegenstand", …bestehende Schlüssel }`; Einträge mit bereits
+   gesetzter Kategorie und unlesbares JSON werden nicht angetastet.
+5. **Löschen:** DELETE über den generischen Loop mit Bestätigungsdialog; solange
+   ein Charakter-Schritt die ID referenziert, antwortet die Route mit 409 und
+   die View zeigt die Meldung als Banner mit Schließen-Kreuz.
+6. **Kein weiterer Schreibpfad:** Items fließen in keine Charakterberechnung;
+   andere Reiter und die Charaktererstellung bleiben unverändert.
+
+### Validierung
+
+- **Formular:** Name ist Pflicht („Bitte einen Namen eingeben.“) und die
+  Kategorie muss zuerst gewählt sein („Bitte zuerst eine Kategorie wählen.“);
+  beide Meldungen erscheinen als `role="alert"`-Banner, das Formular bleibt
+  offen. Alle übrigen Parameter sind freiwillig befüllbar; leere Felder werden
+  nicht gespeichert.
+- **Verfügbarkeit:** ausschließlich Radios über die vier Stufen — keine freie
+  Eingabe, eine neue Wahl ersetzt die alte (TC07).
+- **Max-2-Attribute:** Die dritte gleichzeitige Aktivierung wird im Code
+  verhindert, und weitere Checkboxen sind bei zwei aktiven Attributen
+  `disabled` (TC09). Abwählen löscht den zugehörigen Wert; Werte anderer
+  Attribute bleiben erhalten (TC08). Beim Laden werden aus Bestandsdaten
+  höchstens 2 aktive Attribute je Panel übernommen.
+- **Kategorien/Merkmale:** Kategorien, Parameter und Merkmale stammen
+  ausschließlich aus den festen Definitionen in `@mcc/shared`; ein unbekannter
+  Kategorie-Wert im config wird über `isItemKategorieKey` als „Gegenstand“
+  gelesen, nicht als fremde Kategorie angewendet.
+- **Backend:** Übernimmt die generische Bibliotheksvalidierung; der
+  Backend-Test belegt zusätzlich Migration, CRUD und die geteilten
+  Kategorien-Definitionen.
+
+### Fehlerverhalten
+
+- **Altbestand ohne Kategorie:** Wird bei jedem Lesen und in der Liste als
+  „Gegenstand“ behandelt; die Migration ergänzt den Schlüssel beim Start
+  wert-erhaltend (TC12: Heiltrank, Ration, Seil bearbeitbar, keine Daten
+  verloren).
+- **Unlesbares config-JSON:** `readItemKategorie`/`parseConfig` behandeln es
+  tolerant als „Gegenstand“ bzw. leere Konfiguration; die Migration lässt
+  unlesbares JSON unangetastet, statt es zu überschreiben.
+- **Kein Typ-Dropdown:** In keinem Zustand des Reiters vorhanden — auch nicht
+  beim Bearbeiten von Bestandseinträgen (TC13).
+- **Löschen:** Bestätigungsdialog („Eintrag löschen?“ / „Kann nicht rückgängig
+  gemacht werden.“); „Abbrechen“ erhält den Eintrag. Referenzschutz → 409 mit
+  Fehlerbanner; unbekannte IDs antworten mit 404 statt still zu scheitern.
+- **Speichern ohne res.ok-Prüfung:** `handleSubmit` prüft die Antwort nicht —
+  exakt wie die vorgeschriebene Referenzarchitektur (StrengthsView); im Review
+  ausdrücklich als Non-Finding gegen den Auftrag dokumentiert. Alt-Typ-Schlüssel
+  werden bei UI-Neuspeicherung durch den Schemaersatz ersetzt; die Migration
+  selbst verliert keine Daten.
+- **Lade-/API-Fehler:** „Lade...“ beim Laden; bei API-Ausfall meldet der
+  App-Kontext „Bibliotheksdaten konnten nicht geladen werden“.
+
+### Persistenz
+
+- Alle Kategorie-, Parameter-, Merkmals- und Attributdaten liegen im
+  bestehenden `config`-JSON der Tabelle `items`; keine neuen Datenbankspalten
+  und keine Änderung am Tabellenschema.
+- Die Bestandsmigration ist idempotent und läuft bei jedem Serverstart: Nur
+  Einträge ohne `kategorie` werden aktualisiert, alle übrigen config-Schlüssel
+  (z. B. Alt-Typ-Schema `typ`/`gewicht`/`kosten`) bleiben erhalten
+  (automatisiert geprüft).
+- Der Seed füllt nur eine leere Items-Tabelle mit Heiltrank, Ration und Seil
+  als „Gegenstand“; eigene Einträge werden nie überschrieben.
+- Keine Änderung an Charakterdaten, Step-Deltas oder anderen Bibliotheks- und
+  Referenztabellen.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; das Schreiben läuft
+  über die bestehende generische Bibliotheksroute `/api/library/items`
+  inklusive Referenzschutz beim Löschen.
+- Die Migration verwendet parameterisierte SQL-Updates; Panel-Inhalte stammen
+  aus festen, im Code gepflegten Definitionen — keine clientseitige
+  Möglichkeit, fremde Kategorien oder Merkmale einzuschleusen (Whitelist-Lesen
+  mit Fallback „Gegenstand“).
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- `backend/src/routes/library-items.test.ts` (mit
+  `library-items-test-child.ts`, isolierte SQLite-Temp-DB, in
+  `backend/package.json` registriert): Bestandsmigration von zwei Altbeständen
+  (ohne config und mit Alt-Typ-Schema) auf „Gegenstand“ inkl. Erhalt der
+  Alt-Schlüssel, die geteilten Definitionen (5 Kategorien in Auftragsreihenfolge,
+  Parameter-Reihenfolge inkl. Reichweite nach Waffengeschwindigkeit und
+  Schadensreduktion zwischen Verteidigung und Behinderung, Merkmalszahlen
+  27/9 · 18/5 · 5/1 · 5/0, Panel-Sichtbarkeit inkl.
+  `itemHatMindestattributePanel` für Schild/Rüstung — Rework, vier
+  Verfügbarkeitsstufen), CRUD für Nahkampfwaffe (inkl. `Defensiv ×2`), Rüstung
+  (inkl. Mindestattribute) und Gegenstand, vollständiges PATCH, DELETE ohne
+  Referenz sowie 404-Pfade.
+- Projektprüfungen laut Profil: `npm test` und
+  `npm run typecheck --workspace=backend` — grün (automatisierte Tests seit
+  25.12.2026 20:38 UTC, `automatedTestsGreenAt` des Tickets); Frontend-Build
+  grün und Artefakt konsistent aktualisiert.
+- Review INT-000105 (PR #58): Rework-Zyklus 1 — das Vorreview meldete das
+  HIGH-Finding „Mindestattribute fehlte für Schild und Rüstung“ (das Panel war
+  auf die beiden Waffenkategorien beschränkt); behoben durch
+  `itemHatMindestattributePanel` (inkl. `schild`/`ruestung`), korrigierte
+  Render-/Speicher-Gates in `ItemsView.tsx` und angepasste Backend-Assertions.
+  Das Re-Review war APPROVED ohne Findings; Umfang (nur Bibliothek → Items),
+  bestandsschonende Migration und Sicherheit wurden geprüft.
+- Manuelle QA am 25.12.2026 auf der QA-Instanz (QA-Commit
+  `bd8b2a6febad65e230a1044970d7dee20a904776`, per `/api/health` verifiziert) —
+  SF-000032-TC01 bis TC13 alle PASSED: Kategorien-Panel statt Dropdown (TC01),
+  exakte Parameter je Kategorie inkl. Reihenfolge (TC02–TC05), Merkmale-Panel
+  mit Einfach-/Mehrfachregel (TC06), Verfügbarkeits-Panel mit 4 exklusiven
+  Stufen (TC07), Attribut-/Mindestattribute-Verhalten inkl. Wert-Erhalt und
+  Feld-Reset (TC08) und Max-2-Sperre (TC09), Lifecycle Nahkampfwaffe (TC10) und
+  Rüstung (TC11) mit vollständigem Laden beim Bearbeiten und Löschen mit
+  Bestätigungsdialog, Migration von Heiltrank/Ration/Seil ohne Datenverlust
+  (TC12) und kein Typ-Dropdown in irgendeinem Zustand (TC13). Synthetische
+  Testdaten (QA-NK-Waffe-01, QA-Ruestung-01) wurden gelöscht; Bestand
+  unverändert (3 Gegenstände).
+- Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
+  über die genannten QA-Testfälle.
