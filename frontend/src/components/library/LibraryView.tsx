@@ -14,7 +14,9 @@ const TABS = [
   { id: 'spells', label: 'Spells' },
   { id: 'resources', label: 'Ressourcen' },
   { id: 'items', label: 'Items' },
-  { id: 'statblocks', label: 'Statblöcke' },
+  // INT-000103: Reiter heißt sichtbar „Bestiarium"; der interne Key 'statblocks'
+  // bleibt für Datenmodell, Tabellen und API-Routen unverändert.
+  { id: 'statblocks', label: 'Bestiarium' },
   { id: 'derived-values', label: 'Abgeleitete Werte' },
   { id: 'skills', label: 'Fähigkeiten' },
   { id: 'strengths', label: 'Stärken' },
