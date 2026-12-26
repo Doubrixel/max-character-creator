@@ -124,16 +124,20 @@
     pure checkbox selection), *-features are normal checkboxes like all other
     features (no more „+“-buttons, chips or per-instance text fields), and
     checking a *-feature opens an optional free-text stage field behind the
-    checkbox in the same grid cell (beside the checkbox on wide windows, on
-    narrower windows such as the QA standard viewport 1280×720 it wraps below
-    the checkbox inside the cell — open QA finding TC-INT107-04, PO decision
-    pending; unchecking clears it; storage format is now a `merkmale` name
+    checkbox in the same grid cell (below the checkbox in its own cell, with the
+    space reserved from the start so nothing shifts when it appears — the former
+    open QA finding TC-INT107-04 is resolved with INT-000108; unchecking clears
+    it; storage format is now a `merkmale` name
     array plus a `merkmalStufen` record, with the legacy instance format read
-    defensively). QA on 2026-12-26 passed 8 of 10 cases; two findings remain
-    open pending a PO decision: the stage-field placement at 1280×720
-    (TC-INT107-04) and a newly created item without price/availability
-    rendering as a non-clickable text line as the sole entry of its category
-    group (TC-INT107-06).
+    defensively). It also covers the item form refinements (INT-000108): both
+    attribute panels use a five-column grid (two rows of five checkboxes,
+    identical layout in both panels), the feature grid keeps a fixed row
+    spacing with the space for the *-feature stage field reserved from the
+    start (no shift of any other cell, row or the hint text), and every
+    category entry is a real button — including the sole entry of a category
+    group, with or without price and availability (the former open QA finding
+    TC-INT107-06 is resolved). QA on 2026-12-26 passed all 11 cases
+    TC-INT108-01 to TC-INT108-11; PR #63 was merged on 2026-12-26.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -235,13 +239,15 @@
     text field that is saved and fully reloaded when editing. It also explains
     the item form refinements (INT-000107): both attribute panels share the
     same cell layout, *-features are plain checkboxes with an optional stage
-    field behind the checkbox in the same grid cell (beside the checkbox on
-    wide windows, below it on narrower windows such as 1280×720 — open QA
-    finding, PO decision pending; cleared on uncheck), and the detail view
-    lists features with their stage (e. g. „Defensiv 2“). It also notes the
-    open finding that a newly created item without price/availability may
-    appear as a non-clickable text line when it is the sole entry of its
-    category group (TC-INT107-06).
+    field behind the checkbox in the same grid cell (below the checkbox in its
+    own cell, with the space reserved from the start so nothing shifts — the
+    former open QA finding TC-INT107-04 is resolved with INT-000108; cleared
+    on uncheck), and the detail view
+    lists features with their stage (e. g. „Defensiv 2“). It also explains that
+    every category entry — including the sole entry of a category group, with
+    or without price and availability — is a real button and therefore always
+    clickable (INT-000108; the former open QA finding TC-INT107-06 is
+    resolved).
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
