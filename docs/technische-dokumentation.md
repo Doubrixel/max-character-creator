@@ -3377,9 +3377,14 @@ Bibliothek — `shared/src/itemKategorien.ts` (neue Stufen-Helfer),
 `frontend/src/components/library/ItemsView.tsx` (Merkmale-Panel) und die
 Dokumentation; keine Änderungen an anderen Reitern, an der
 Charaktererstellung, an Datenbank-Schemata oder an fremden Datenmodellen.
-Stand: 26.12.2026. Dokumentiert ist ausschließlich das implementierte
-Verhalten; die QA-Abnahme (TC-INT109-01 bis TC-INT109-13) steht zum
-Zepunkt dieses Abschnitts aus. Anwendersicht:
+Stand: 26.12.2026. Dokumentiert ist ausschließlich das implementierte und
+QA-geprüfte Verhalten (PR #65, Review APPROVED ohne Findings, gemergt
+26.12.2026 05:08 UTC; automatisierte Tests grün seit 26.12.2026 05:02 UTC
+(`automatedTestsGreenAt` des Tickets); QA-Testfälle TC-INT109-01 bis
+TC-INT109-13 am 26.12.2026 auf QA-Commit
+`2c81191016ee87b64afa90ca247014e864ef0966`: **12 von 13 PASSED**, ein Fall
+als FAILED erfasst — siehe „Offener QA-Befund TC-INT109-09“ unten).
+Anwendersicht:
 [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
 [`../README.md`](../README.md).
 
@@ -3391,7 +3396,7 @@ Zepunkt dieses Abschnitts aus. Anwendersicht:
 | Eingabebeschränkung | Es ist ausschließlich eine einzelne Ziffer 1–5 eintragbar. `itemMerkmalStufeEingabeWert(value)` in `@mcc/shared` entscheidet die Annahme: eine einzelne Ziffer 1–5 wird übernommen, Buchstaben, „0“, „6“–„9“ und sonstige Zeichen werden **abgewiesen** (Feldinhalt bleibt unverändert, keine Fehlermeldung), eine mehrstellige Zahl (z. B. „12“) **leert das Feld** (im Feld steht nie eine mehrstellige Zahl), ein leeres Feld (Löschen) ist zulässig. Zusätzlich `onPaste` blockiert das Einfügen, sofern nicht genau eine Ziffer 1–5 kopiert wurde, sowie `inputMode="numeric"`. Es entsteht keine Fehlermeldung, weil ungültige Eingaben gar nicht erst entstehen. |
 | Umwandlung | Die Umwandlung erfolgt **beim Verlassen des Feldes (`onBlur`) oder mit Enter (`onKeyDown`)** — nicht schon beim Tippen. `merkmalStufeUebernehmen(name)` wandelt die Ziffer über `itemMerkmalStufeRoemisch` (1→I, 2→II, 3→III, 4→IV, 5→V) um, legt sie in `merkmalStufen` ab und leert die offene Eingabe; danach ist das Stufenfeld nicht mehr im DOM und der Merkmalsname trägt die Ziffer (z. B. „Defensiv II *“). Die Umwandlung ist idempotent (ein zweiter Aufruf ist wirkungslos). Ohne Eingabe wird nichts umgewandelt — das Merkmal wird ohne Stufe gespeichert (Speichern ohne Stufe bleibt möglich). |
 | Abwählen | `toggleMerkmal(name, false)` entfernt den Namen aus `merkmalAktiv` **und** löscht den gespeicherten Wert aus `merkmalStufen` sowie die offene Eingabe aus `merkmalStufeEingabe` — Name und Eingabe sind damit vollständig zurückgesetzt. Erneutes Ankreuzen zeigt wieder den Namen ohne Ziffer und ein leeres Stufenfeld. |
-| Speicherung und Anzeige | Gespeichert wird die umgewandelte römische Ziffer im Record `merkmalStufen` (Name → Wert, nur nicht-leere Einträge) — das Format aus INT-000107 bleibt, der gespeicherte Wert ist jetzt die römische Ziffer. Anzeige und Bearbeiten lesen über `readItemMerkmalStufenAngezeigt(cfg.merkmalStufen, cfg.merkmalTexte)`, das die Werte in die Darstellungsform überführt: eine Ziffer 1–5 wird zur römischen Ziffer („2“ → „II“), alle anderen Werte (z. B. „abc“, „12“ aus INT-000107/108) bleiben unverändert erhalten — es geht kein Bestandswert verloren. Listen- und Detailanzeige bleiben konsistent (Detailzeile „Merkmale: Defensiv II, Zweihändig“). |
+| Speicherung und Anzeige | Gespeichert wird die umgewandelte römische Ziffer im Record `merkmalStufen` (Name → Wert, nur nicht-leere Einträge) — das Format aus INT-000107 bleibt, der gespeicherte Wert ist jetzt die römische Ziffer. Anzeige und Bearbeiten lesen über `readItemMerkmalStufenAngezeigt(cfg.merkmalStufen, cfg.merkmalTexte)`, das die Werte in die Darstellungsform überführt: eine Ziffer 1–5 wird zur römischen Ziffer („2“ → „II“), alle anderen Werte (z. B. „abc“, „12“ aus INT-000107/108) bleiben unverändert erhalten — es geht kein Bestandswert verloren. Listen- und Detailanzeige bleiben konsistent (Detailzeile „Merkmale: Defensiv II, Zweihändig“). Die Umwandlung einer Ziffern-Stufe („2“ → „II“) ist implementiert und automatisiert geprüft, in der QA aber nicht in der Oberfläche bestätigt (siehe „QA-Abnahme und offener Befund TC-INT109-09“). |
 | Panel-Hinweistext | „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld rechts neben dem Merkmal in derselben Zeile; eintragbar sind nur die Ziffern 1–5, die beim Verlassen des Feldes oder mit Enter in eine römische Ziffer (I–V) umgewandelt und dem Merkmal angehängt werden. Abwählen setzt Name und Stufe zurück. Übrige Merkmale einfach an-/abwählbar." — der alte Hinweis „unterhalb der Checkbox“ ist entfernt. |
 
 ### Datenformate
@@ -3459,7 +3464,11 @@ Zepunkt dieses Abschnitts aus. Anwendersicht:
   Eingabe wird ohne Stufe gespeichert (Merkmalsname ohne Ziffer).
 - Altwerte außerhalb von 1–5 (z. B. „abc“, „12“) gehen nicht verloren: Sie
   werden unverändert angezeigt und beim erneuten Bearbeiten nicht
-  stillschweigend überschrieben.
+  stillschweigend überschrieben. Für Altwerte **mit** Ziffern-Stufe („2“)
+  gilt dieselbe Logik; dieser Legacy-Pfad ließ sich in der QA jedoch nicht in
+  der Oberfläche beobachten (kein entsprechender Eintrag in der QA-Datenbank
+  und über die UI nicht anlegbar) — siehe „QA-Abnahme und offener Befund
+  TC-INT109-09“.
 - Unverändert bleiben die bestehenden Lade- und Speicherfehlerpfade
   („Bibliotheksdaten konnten nicht geladen werden“, „Bitte einen Namen
   eingeben.“).
@@ -3501,6 +3510,54 @@ Zepunkt dieses Abschnitts aus. Anwendersicht:
   leeres Feld; zwei *-Merkmale („Defensiv II“, „Kritisch III“) unabhängig,
   einfache Merkmale ohne Feld; Detail „Merkmale: Defensiv II, Zweihändig“;
   „Bearbeiten“ lädt die Ziffer ohne offenes Feld; „Speichern“ erhält sie;
-  Altbestand „Defensiv 2“ wird als „Defensiv II“ angezeigt. Nur synthetische
+  Altbestand „Defensiv 2“ wird als „Defensiv II“ angezeigt (lokale
+  Browserprüfung; in der QA war dieser Pfad nicht beobachtbar — siehe „QA-Abnahme
+  und offener Befund TC-INT109-09“). Nur synthetische
   Daten mit Präfix „QA-“; die Testitems wurden anschließend vollständig
   entfernt.
+
+### QA-Abnahme und offener Befund TC-INT109-09
+
+Manuelle QA am 26.12.2026 auf der QA-Instanz http://100.94.36.2:3000
+(QA-Commit `2c81191016ee87b64afa90ca247014e864ef0966`, Viewport 1280×720,
+nur synthetische Daten mit Präfix „QA-“; die Testitems „QA-Merkmalstufe“ und
+„QA-OhneStufe“ wurden anschließend vollständig entfernt, der Bestand ist
+unverändert Heiltrank, Ration, Seil) — **12 von 13 PASSED**:
+
+| Fall | Ergebnis | Beobachtung (Kurzfassung) |
+|---|---|---|
+| TC-INT109-01 | PASSED | Stufenfeld rechts neben dem Merkmal (Textfeld x=485 / Merkmalsname x=413, gleiche y-Position 353), DOM-Nachbar der Checkbox in derselben Rasterzelle; 5 Merkmale pro Zeile (y=353/423/493/563/633/703); keine Verschiebung anderer Merkmale, des Hinweistextes oder der Formular-Buttons. |
+| TC-INT109-02 | PASSED | „a9“, „0“, „7“, „12“ bleiben ohne Wirkung (Feld leer), „5“ wird exakt übernommen; keine Fehlermeldung. |
+| TC-INT109-03 | PASSED | Paste von „9“ (aus dem Preis-Feld kopiert) bleibt wirkungslos; kein Element mit Rolle „alert“. |
+| TC-INT109-04 | PASSED | Beim Tippen keine Umwandlung (Feld „3“, Name unverändert); nach Enter kein Stufenfeld mehr, Name „Kritisch III *“. |
+| TC-INT109-05 | PASSED | Blur (Klick auf „Zweihändig“) wandelt um: kein Stufenfeld mehr, Name „Defensiv II *“; „Zweihändig“ bleibt ohne Ziffer. |
+| TC-INT109-06 | PASSED | Abwählen entfernt Ziffer und Feld, Name wieder „Defensiv *“; erneutes Ankreuzen zeigt ein leeres Feld. |
+| TC-INT109-07 | PASSED | „Defensiv II *“ und „Kritisch III *“ gleichzeitig und unabhängig; einfaches Merkmal ohne Stufenfeld. |
+| TC-INT109-08 | PASSED | Vollständiger Lifecycle: Detail „Merkmale: Defensiv II, Zweihändig“, „Bearbeiten“ lädt mit Ziffer ohne offenes Feld, „Speichern“ erhält sie, Löschdialog entfernt den Eintrag, Bestand danach wieder 3 Items. |
+| TC-INT109-09 | **FAILED** | Siehe „Offener Befund“ unten. |
+| TC-INT109-10 | PASSED | Panel-Hinweistext nennt Position (rechts neben dem Merkmal), Ziffern 1–5, Umwandlung in römische Ziffer und Zurücksetzen; „unterhalb“/„unter der Checkbox“ kommen nicht mehr vor. |
+| TC-INT109-11 | PASSED | Regression der übrigen Panels: 5 Kategorien, 4 Verfügbarkeitsstufen, Komplexitäts-Stufen + „Anleitung“, Attribute/Mindestattribute (5er-Raster, Max-2-Sperre), „Gegenstand“ ohne Merkmale-/Attribut-Panels. |
+| TC-INT109-12 | PASSED | Kein zweites Stufenfeld zum selben Merkmal; nach Umwandlung, Abwählen und Wiederankreuzen genau ein leeres Feld. |
+| TC-INT109-13 | PASSED | *-Merkmal ohne Ziffer wird ohne Stufe gespeichert („Merkmale: Defensiv, Zweihändig“); Löschdialog entfernt den Eintrag, Bestand wieder 3 Items. |
+
+**Offener Befund TC-INT109-09 (Altbestand mit Ziffern-Stufe):** Der Fall verlangt
+einen Item mit einer in Ziffernform gespeicherten Stufe (z. B. „Defensiv 2“),
+der beim Öffnen und im Detailbereich als „Defensiv II“ erscheint. In der
+QA-Datenbank existiert ein solcher Eintrag nicht (Bestand nur Heiltrank, Ration,
+Seil), und er ist über die Oberfläche nicht herstellbar: Das Stufenfeld nimmt
+ausschließlich eine einzelne Ziffer 1–5 entgegen und wandelt sie beim Verlassen
+oder mit Enter in eine römische Ziffer um — Buchstaben, „0“, „6“–„9“ und
+mehrstellige Zahlen werden abgewiesen (TC-INT109-02/03). Damit war der
+Legacy-Pfad („Defensiv 2“ → „Defensiv II“) **in der Oberfläche nicht
+beobachtbar**; der FAILED-Status betrifft die Vorbereitung des Testfalls, nicht
+das Verhalten der Umwandlung.
+
+Konsequenz für die Dokumentation: Die Umwandlung von Altbestandswerten
+(`readItemMerkmalStufenAngezeigt` → `readItemMerkmalStufeAnzeige`) ist
+implementiert und durch die Unit-Tests in
+`backend/src/items/item-merkmal-stufe.test.ts` abgedeckt; die **QA hat den
+Pfad in der Oberfläche nicht bestätigt**. Sie wird daher hier als implementiertes,
+automatisiert geprüftes Verhalten beschrieben, nicht als in der QA bestätigtes.
+Der Bestand Heiltrank, Ration und Seil blieb unverändert sichtbar und
+bearbeitbar.
+

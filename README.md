@@ -148,7 +148,12 @@
     and the field then disappears, while unchecking resets name and input.
     The stored `merkmalStufen` record holds the converted roman numeral;
     legacy digit stages (e.g. „2“) are converted to „II“ when opened, values
-    outside 1–5 are kept unchanged so no existing data is lost.
+    outside 1–5 are kept unchanged so no existing data is lost. QA on
+    2026-12-26 passed 12 of the 13 cases TC-INT109-01 to TC-INT109-13; the
+    case for legacy digit stages (TC-INT109-09) could not be exercised in the
+    UI, because the QA data set contained no such entry and it cannot be
+    created there (the field accepts only the digits 1–5); PR #65 was merged
+    on 2026-12-26.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -258,7 +263,14 @@
     every category entry — including the sole entry of a category group, with
     or without price and availability — is a real button and therefore always
     clickable (INT-000108; the former open QA finding TC-INT107-06 is
-    resolved).
+    resolved). It also explains the *-feature stage field of INT-000109: the
+    field sits directly to the right of the feature name in the same grid row,
+    accepts nothing but a single digit 1–5 (letters, „0“, „6“–„9“ and
+    multi-digit numbers are never entered, neither by keyboard nor by paste —
+    no error message, the input is simply refused), and is converted into a
+    roman numeral (I, II, III, IV, V) when the field is left or Enter is
+    pressed; the numeral is appended to the feature name and the field then
+    disappears, while unchecking resets name and input.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
