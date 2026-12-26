@@ -504,9 +504,72 @@ try {
   assert.equal(legacyAuswahl.filter(n => n === 'Defensiv').length, 1);
   assert.deepEqual(legacyStufen, { Defensiv: 'Wert A' });
 
-  // 4. Aufräumen der synthetischen Testdaten.
+  // -----------------------------------------------------------------
+  // INT-000111: Optionales Beschreibungsfeld für Items. Die generische
+  // Bibliotheksroute muss die Beschreibung bei POST übernehmen und bei
+  // PATCH aktualisieren bzw. leeren können (keine Migration, keine neue
+  // Route — die Spalte description existiert bereits).
+  // -----------------------------------------------------------------
+
+  // 1. Anlegen mit Beschreibung (mehrzeilig, inkl. Zeilenumbruch).
+  const mitBeschreibungAntwort = await postItem({
+    name: 'QA-Item-mit-Beschreibung',
+    description: 'Erste Zeile.\nZweite Zeile mit Details.',
+    config: JSON.stringify({ kategorie: 'gegenstand' }),
+  });
+  assert.equal(mitBeschreibungAntwort.status, 201, await mitBeschreibungAntwort.clone().text());
+  const mitBeschreibung = await mitBeschreibungAntwort.json() as LibraryEntry;
+  assert.equal(mitBeschreibung.description, 'Erste Zeile.\nZweite Zeile mit Details.');
+  const mitBeschreibungEinzel = await (
+    await app.request(`/api/library/items/${mitBeschreibung.id}`)
+  ).json() as LibraryEntry;
+  assert.equal(mitBeschreibungEinzel.description, 'Erste Zeile.\nZweite Zeile mit Details.');
+
+  // 2. Anlegen ohne Beschreibung: das Feld ist optional — es wird null
+  //    gespeichert und es entsteht kein Fehler.
+  const ohneBeschreibungAntwort = await postItem({
+    name: 'QA-Item-ohne-Beschreibung',
+    config: JSON.stringify({ kategorie: 'gegenstand' }),
+  });
+  assert.equal(ohneBeschreibungAntwort.status, 201, await ohneBeschreibungAntwort.clone().text());
+  const ohneBeschreibung = await ohneBeschreibungAntwort.json() as LibraryEntry;
+  assert.equal(ohneBeschreibung.description, null);
+
+  // 3. Bearbeiten: Beschreibung aktualisieren — die übrigen Felder
+  //    (config) bleiben unverändert erhalten.
+  const patchBeschreibung = await app.request(`/api/library/items/${mitBeschreibung.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'QA-Item-mit-Beschreibung',
+      description: 'Aktualisierte Fassung.',
+    }),
+  });
+  assert.equal(patchBeschreibung.status, 200, await patchBeschreibung.clone().text());
+  const gepatchteBeschreibung = await patchBeschreibung.json() as LibraryEntry;
+  assert.equal(gepatchteBeschreibung.description, 'Aktualisierte Fassung.');
+  assert.equal(configOf(gepatchteBeschreibung).kategorie, 'gegenstand');
+
+  // 4. Bewusst geleerte Beschreibung: null gespeichert (Platzhalter im
+  //    Detailbereich), config bleibt erhalten.
+  const patchOhneBeschreibung = await app.request(`/api/library/items/${mitBeschreibung.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'QA-Item-mit-Beschreibung',
+      description: null,
+    }),
+  });
+  assert.equal(patchOhneBeschreibung.status, 200, await patchOhneBeschreibung.clone().text());
+  const gepatchtOhneBeschreibung = await patchOhneBeschreibung.json() as LibraryEntry;
+  assert.equal(gepatchtOhneBeschreibung.description, null);
+  assert.equal(configOf(gepatchtOhneBeschreibung).kategorie, 'gegenstand');
+
+  // 5. Aufräumen der synthetischen Testdaten.
   assert.equal((await app.request(`/api/library/items/${nk107.id}`, { method: 'DELETE' })).status, 200);
   assert.equal((await app.request(`/api/library/items/${legacy.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await app.request(`/api/library/items/${mitBeschreibung.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await app.request(`/api/library/items/${ohneBeschreibung.id}`, { method: 'DELETE' })).status, 200);
 } finally {
   db.$client.close();
 }
