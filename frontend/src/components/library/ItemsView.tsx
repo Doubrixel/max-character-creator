@@ -57,6 +57,26 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 //    es). Speicherformat: `merkmale` als Array der Namen, `merkmalStufen`
 //    als Record Name → Stufe; Altbestand im Instanz-Format wird defensiv
 //    gelesen (readItemMerkmalAuswahl/readItemMerkmalStufen).
+//
+// INT-000108 (Auftraggeber-Rückmeldung + QA-Fix): drei Verfeinerungen —
+// 1. „Attribute" und „Mindestattribute" zeigen die 10 Checkboxen im
+//    5er-Raster (2 Zeilen à 5 auf Desktop 1280×720; schmalere Viewports
+//    brechen responsiv um). Beide Panels teilen weiterhin dasselbe Zell-
+//    raster (attributeGrid) und bleiben optisch identisch. Das Modifikator-
+//    feld des Mindestattribute-Panels erscheint bei schmalen Zellen
+//    innerhalb der Zelle unterhalb der Checkbox (attributeRow bricht um),
+//    statt in die Nachbarzelle zu überlappen.
+// 2. Merkmale-Raster mit von Anfang an fixer, einheitlicher Zellenhöhe:
+//    der Platz für das Stufenfeld eines *-Merkmals ist in jeder Zelle
+//    reserviert; das Feld liegt absolut innerhalb der eigenen Zelle, sein
+//    Erscheinen verschiebt also keine andere Zelle, Zeile oder den Panel-
+//    hinweistext (behebt TC-INT107-04). Der Hinweistext beschreibt das
+//    Verhalten korrekt (Stufenfeld unterhalb der Checkbox in der Zelle).
+// 3. Kategorie-Karten — ausdrücklich auch der alleinige Eintrag einer
+//    Gruppe — sind echte <button>-Elemente: im Accessibility-Tree
+//    zuverlässig als klickbare Karte (Rolle button, cursor=pointer)
+//    erkennbar und per Tastatur bedienbar (behebt TC-INT107-06: alleiniger
+//    Eintrag erschien als schlichter Text ohne Klick-Verhalten).
 
 interface ItemEntry {
   id: string
@@ -360,10 +380,15 @@ export default function ItemsView() {
       <div style={styles.grid}>
         {eintraege.map(entry => {
           const cfg = parseConfig(entry.config)
+          // INT-000108: Karte als echter <button> statt div mit onClick —
+          // damit ist jeder Eintrag (auch der alleinige einer Gruppe) im
+          // Accessibility-Tree als klickbare Karte (Rolle button,
+          // cursor=pointer) erkennbar, per Maus und Tastatur bedienbar und
+          // rendert unabhängig von der Gruppengröße identisch.
           return (
-            <div
+            <button
               key={entry.id}
-              tabIndex={-1}
+              type="button"
               style={{
                 ...styles.card,
                 ...(selectedId === entry.id ? styles.cardSelected : {}),
@@ -373,13 +398,13 @@ export default function ItemsView() {
                 ;(e.currentTarget as HTMLElement).blur()
               }}
             >
-              <div style={styles.cardHeader}>
+              <span style={styles.cardHeader}>
                 <span style={styles.cardName}>{entry.name}</span>
                 {typeof cfg.preis === 'string' && cfg.preis !== '' && (
                   <span style={styles.cardMeta}>Preis: {cfg.preis}</span>
                 )}
-              </div>
-            </div>
+              </span>
+            </button>
           )
         })}
         {eintraege.length === 0 && (
@@ -646,36 +671,47 @@ export default function ItemsView() {
                 )}
 
                 {/* INT-000107: „Attribute" mit demselben Zellraster wie
-                    „Mindestattribute" (ohne Textfelder);
-                    „Mindestattribute" unverändert mit Modifikator-Textfeld. */}
+                    „Mindestattribute"; INT-000108: beide Panels zeigen die
+                    10 Checkboxen im 5er-Raster (2 Zeilen à 5) — „Attribute"
+                    ohne Textfelder, „Mindestattribute" mit Modifikatorfeld
+                    innerhalb der jeweiligen Zelle. */}
                 {itemHatAttributePanel(kategorie) && renderAttributPanel(attributAktiv)}
                 {itemHatMindestattributePanel(kategorie) && renderMindestattributePanel()}
 
                 {kategorie !== DEFAULT_ITEM_KATEGORIE && (
                   <fieldset style={styles.panel}>
                     <legend style={styles.panelLegend}>Merkmale</legend>
-                    {/* INT-000107: kompaktes Raster mit etwa 5 Elementen pro
-                        Zeile (responsiv umbrochen auf schmalen Viewports,
+                    {/* INT-000106/000107: kompaktes Raster mit 5 Elementen
+                        pro Zeile (responsiv umbrochen auf schmalen Viewports,
                         siehe .items-merkmale-grid in der theme.css); alle
                         Merkmale — auch die mit * — sind normale Checkboxen
-                        (anklicken = wählen, erneut anklicken = abwählen). */}
+                        (anklicken = wählen, erneut anklicken = abwählen).
+                        INT-000108: Jede Zelle hat von Anfang an eine fixe,
+                        einheitliche Höhe mit reserviertem Platz für das
+                        Stufenfeld eines *-Merkmals — beim Ankreuzen
+                        verschiebt sich nichts. */}
                     <div className="items-merkmale-grid">
                       {itemMerkmale(kategorie).map(merkmalDef => {
                         const istAktiv = merkmalAktiv.includes(merkmalDef.name)
                         return (
                           <div key={merkmalDef.name} style={styles.merkmalZeile}>
-                            <label style={istAktiv ? styles.attributeLabelAktiv : styles.attributeLabel}>
+                            <label style={istAktiv ? styles.merkmalLabelAktiv : styles.merkmalLabel}>
                               <input
                                 type="checkbox"
                                 checked={istAktiv}
                                 onChange={e => toggleMerkmal(merkmalDef.name, e.target.checked)}
                               />
-                              <span>{merkmalDef.mehrfach ? `${merkmalDef.name} *` : merkmalDef.name}</span>
+                              <span style={styles.merkmalLabelText}>
+                                {merkmalDef.mehrfach ? `${merkmalDef.name} *` : merkmalDef.name}
+                              </span>
                             </label>
                             {/* Nur *-Merkmale: freies, optionales Stufenfeld —
-                                inline in derselben Zeile rechts der Checkbox
-                                (nicht als Block darunter); Abwählen entfernt
-                                es samt Wert. */}
+                                INT-000108: absolut innerhalb der eigenen Zelle
+                                unterhalb der Checkbox im von Anfang an
+                                reservierten Platz positioniert; sein Erscheinen
+                                ändert keine Zellen-/Zeilenhöhe und verschiebt
+                                keine Nachbarzellen. Abwählen entfernt es samt
+                                Wert. */}
                             {merkmalDef.mehrfach && istAktiv && (
                               <input
                                 type="text"
@@ -691,7 +727,7 @@ export default function ItemsView() {
                       })}
                     </div>
                     <span style={styles.fieldHint}>
-                      Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.
+                      Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld unterhalb der Checkbox in derselben Zelle; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.
                     </span>
                   </fieldset>
                 )}
@@ -952,12 +988,23 @@ const styles: Record<string, React.CSSProperties> = {
   },
   /* INT-000107: Beide Attribut-Panels nutzen dasselbe Raster (attributeGrid
      + attributeRow) — gleiche Zellgrößen und gleiche Anordnung der 10
-     Checkboxen; „Attribute" bleibt ohne Textfelder. */
+     Checkboxen; „Attribute" bleibt ohne Textfelder.
+     INT-000108: 5 Checkboxen pro Zeile (2 Zeilen à 5) auf Desktop-
+     Viewports — minmax(120px, 1fr) ergibt bei der Panel-Innenbreite von
+     ~696px (1280×720) genau 5 Spalten (Richtbereich 624–749px), auf
+     schmaleren Viewports bricht das Raster responsiv um. alignItems
+     'flex-start' hält die Checkboxen aller Zellen auf gemeinsamer
+     y-Position, auch wenn eine Zelle (Modifikatorfeld) höher wird. */
   attributeGrid: {
-    display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 6,
+    display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+    gap: 6, alignItems: 'flex-start',
   },
+  /* INT-000108: Umbrechen innerhalb der Zelle erlaubt — erscheint im
+     Mindestattribute-Panel das Modifikatorfeld, passt es neben der Checkbox
+     nicht mehr in die schmale 5er-Zelle und rutscht innerhalb derselben
+     Zelle unter die Checkbox, statt in die Nachbarzelle zu überlappen. */
   attributeRow: {
-    display: 'flex', alignItems: 'center', gap: 8,
+    display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
   },
   attributeLabel: {
     display: 'flex', alignItems: 'center', gap: 6, fontSize: 14,
@@ -972,17 +1019,39 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 6, padding: '6px 10px', fontSize: 13, color: 'var(--text-primary)',
     outline: 'none', width: 110,
   },
-  /* INT-000107: Zeile im Merkmale-Raster — Checkbox mit optional inline
-     dahinter liegendem Stufenfeld (rechts, gleiche Zeile); auf sehr schmalen
-     Viewports darf die Zeile innerhalb der Zelle umbrechen, das Raster selbst
-     bleibt mit ca. 5 Zellen pro Zeile (theme.css) bestehen. */
+  /* INT-000108: Zelle im Merkmale-Raster — von Anfang an fixe, einheitliche
+     Höhe für alle Zellen: 2 Beschriftungszeilen (à 18px, für lange
+     Merkmalsnamen) + 2px Abstand + 24px reservierter Stufenfeld-Bereich
+     = 62px. Erscheint das Stufenfeld eines *-Merkmals, füllt es nur diesen
+     reservierten Bereich (absolute Positionierung innerhalb der Zelle) —
+     keine Zelle, Zeile oder der Panel-Hinweistext verschiebt sich, die
+     Rastergesamthöhe bleibt konstant. */
   merkmalZeile: {
-    display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0,
+    position: 'relative', height: 62, minWidth: 0,
+    display: 'flex', alignItems: 'flex-start', gap: 8,
   },
+  merkmalLabel: {
+    display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 14,
+    color: 'var(--text-primary)', cursor: 'pointer', minWidth: 0, flex: 1,
+  },
+  merkmalLabelAktiv: {
+    display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 14,
+    color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', minWidth: 0, flex: 1,
+  },
+  merkmalLabelText: {
+    lineHeight: '18px', overflowWrap: 'anywhere',
+  },
+  /* INT-000108: Stufenfeld eines *-Merkmals — liegt absolut unterhalb der
+     Checkbox im reservierten Bereich der eigenen Zelle (top 38 = 2
+     Beschriftungszeilen + Abstand, height 24 füllt den Bereich bis zur
+     Zellhöhe 62 exakt aus). Absolute Positionierung = null Einfluss auf
+     das Layout anderer Zellen. */
   merkmalStufenfeld: {
+    position: 'absolute', left: 0, right: 0, top: 38, height: 24,
+    boxSizing: 'border-box', padding: '2px 8px', fontSize: 13,
+    color: 'var(--text-primary)', outline: 'none',
     background: 'var(--bg-secondary)', border: '1px solid var(--border)',
-    borderRadius: 6, padding: '4px 8px', fontSize: 13, color: 'var(--text-primary)',
-    outline: 'none', flex: '1 1 90px', minWidth: 60, maxWidth: 110,
+    borderRadius: 6,
   },
   gridSection: { marginBottom: 24 },
   gridTitle: {
@@ -996,11 +1065,15 @@ const styles: Record<string, React.CSSProperties> = {
     gridColumn: '1 / -1', color: 'var(--text-tertiary)', fontSize: 13,
     padding: 12, fontStyle: 'italic',
   },
+  /* INT-000108: Karte als echter <button> — die ergänzten Resets
+     (textAlign, width) stellen sicher, dass der Kartenlook dem bisherigen
+     div-basierten Kartenlook entspricht; cursor=pointer bleibt für den
+     Accessibility-Nachweis „klickbare Karte" gesetzt. */
   card: {
     background: 'var(--bg-secondary)', border: '2px solid var(--border)',
     borderRadius: 8, padding: '10px 12px', cursor: 'pointer',
     transition: 'border-color 0.15s, background 0.15s', display: 'flex', flexDirection: 'column', gap: 6,
-    minHeight: 60, outline: 'none',
+    minHeight: 60, outline: 'none', textAlign: 'left', width: '100%',
   },
   cardSelected: {
     background: 'rgba(234,179,8,0.12)',

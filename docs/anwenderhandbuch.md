@@ -31,6 +31,7 @@ Inhalt:
 - Bibliotheksreiter „Items“: Items nach fünf Kategorien anlegen, bearbeiten und löschen (INT-000105 / SF-000032)
 - Bibliothek → Items: Attribute als Ankreuzfelder, Komplexität als Stufen-Panel mit „Anleitung“-Zusatz und Merkmale-Raster mit Instanz-Textfeld (INT-000106 / SF-000032)
 - Bibliothek → Items: einheitliches Panel-Layout für „Attribute“/„Mindestattribute“, *-Merkmale als Checkbox mit Stufenfeld statt Instanz-Chips (INT-000107 / SF-000032)
+- Bibliothek → Items: 5er-Raster für „Attribute“/„Mindestattribute“, fixer Zeilenabstand im Merkmale-Raster, alleinige Kategorie-Einträge als klickbare Karten (INT-000108 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2447,26 +2448,22 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
    keine Chips mit „×“-Entfernen-Knopf, keine „Vermerk (Instanz n)“-Textfelder.
    Die Merkmalslisten je Kategorie sind unverändert.
 3. **Stufenfeld hinter der Checkbox:** Wird die Checkbox eines *-Merkmals
-   angeklickt, erscheint direkt dahinter in derselben Raster-Zelle ein
-   Textfeld für die gewünschte Stufe. Die Stufe ist ein freier, optionaler
-   Text (z. B. „2“); es wird weder validiert noch berechnet. Das Abwählen
-   der Checkbox leert das Stufenfeld. Zur Platzierung: Auf breiten Fenstern
-   (z. B. 1920 Pixel Breite) steht das Feld in derselben Zeile rechts der
-   Checkbox; auf schmaleren Fenstern (z. B. 1280 × 720) umbricht es
-   innerhalb derselben Zelle unterhalb der Checkbox. Diese Umbrechung ist
-   ein offener QA-Befund (TC-INT107-04) — ob die Platzierung angepasst wird
-   oder so gelten bleibt, entscheidet der Produktverantwortliche. Das
-   Raster selbst bleibt mit etwa fünf Merkmalen pro Zeile bestehen.
+   angeklickt, erscheint in derselben Raster-Zelle ein Textfeld für die
+   gewünschte Stufe. Die Stufe ist ein freier, optionaler Text (z. B. „2“);
+   es wird weder validiert noch berechnet. Das Abwählen der Checkbox leert
+   das Stufenfeld. Die Platzierung wurde mit INT-000108 festgelegt: Das
+   Stufenfeld liegt innerhalb der Merkmal-Zelle unterhalb der Checkbox; der
+   Platz dafür ist von Anfang an reserviert, sodass sich beim Erscheinen
+   nichts verschiebt (siehe den INT-000108-Abschnitt unten). Das Raster
+   selbst bleibt mit fünf Merkmalen pro Zeile bestehen.
 
 ### Schritt für Schritt: *-Merkmale mit Stufe wählen
 
 1. Öffnen Sie mit **„+ Neu“** das Formular und wählen Sie z. B. die
    Kategorie „Nahkampfwaffe“.
 2. Kreuzen Sie im Panel **„Merkmale“** „Defensiv *“ an: Die Checkbox zeigt
-   den gewählten Zustand, und dahinter erscheint das Stufenfeld
-   („Stufe für Defensiv“) in derselben Zelle — auf breiten Fenstern rechts
-   der Checkbox in derselben Zeile, auf schmaleren Fenstern umgebrochen
-   unterhalb der Checkbox. Tragen Sie z. B. „2“ ein.
+   den gewählten Zustand, und in derselben Zelle erscheint das Stufenfeld
+   („Stufe für Defensiv“) unterhalb der Checkbox. Tragen Sie z. B. „2“ ein.
 3. Kreuzen Sie zusätzlich „Kritisch *“ an und tragen Sie dort z. B. „3“ ein:
    Beide Stufenfelder sind unabhängig — „Defensiv“ behält „2“.
 4. Kreuzen Sie ein einfaches Merkmal (z. B. „Zweihändig“) an: Es erscheint
@@ -2482,10 +2479,10 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 - Sie erreichen **Bibliothek → Items**; das Formular öffnen Sie mit
   **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
 - Das Panel-Hinweis im „Merkmale“-Raster lautet: „Merkmale mit * zeigen beim
-  Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige
-  Merkmale einfach an-/abwählbar.“ (Der Hinweistext bleibt wie umgesetzt;
-  die tatsächliche Platzierung des Stufenfelds hängt von der Fensterbreite
-  ab, siehe Punkt 3 oben und „Grenzen“.)
+  Ankreuzen ein Stufenfeld unterhalb der Checkbox in derselben Zelle;
+  Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.“ (Text gemäß
+  INT-000108; die Platzierung ist fest, siehe Punkt 3 oben und den
+  INT-000108-Abschnitt unten.)
 - Max-2 gilt weiterhin nur für „Attribute“/„Mindestattribute“, nicht für
   Merkmale — Sie können beliebig viele Merkmale gleichzeitig ankreuzen.
 - Bestand: Einträge, die noch im früheren Instanz-Format gespeichert sind,
@@ -2498,21 +2495,101 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 
 - Die Stufe ist ein freier, optionaler Textwert: Es gibt keine
   Validierung, keine Berechnung und keine Auswirkung auf Werte.
-- **Stufenfeld-Platzierung (offener QA-Befund TC-INT107-04):** Auf breiten
-  Fenstern (z. B. 1920 px) liegt das Stufenfeld in derselben Zeile rechts
-  der Checkbox; auf schmaleren Fenstern (z. B. 1280 × 720) umbricht es
-  innerhalb derselben Zelle unterhalb der Checkbox. Ob die Platzierung
-  angepasst wird oder so gelten bleibt, ist beim Produktverantwortlichen
-  zu klären.
-- **Alleiniger Eintrag einer Gruppe (offener QA-Befund TC-INT107-06):** Ein
-  neu angelegtes Item ohne Preis und Verfügbarkeit kann als alleiniger
-  Eintrag seiner Kategorie-Gruppe als nicht anklickbare Textzeile
-  erscheinen; Details, Bearbeiten und Löschen sind dann erst möglich, wenn
-  Preis oder Verfügbarkeit gesetzt sind oder ein zweites Item in derselben
-  Gruppe existiert (siehe auch die Fehlerbehebung im Items-Abschnitt oben).
+- **Stufenfeld-Platzierung (früherer QA-Befund TC-INT107-04, mit
+  INT-000108 gelöst):** Das Stufenfeld liegt innerhalb der Merkmal-Zelle
+  unterhalb der Checkbox; der Platz ist von Anfang an reserviert, sodass
+  beim Ankreuzen keine Zeile, kein Nachbar und der Hinweistext sich
+  verschieben (siehe INT-000108-Abschnitt unten).
+- **Alleiniger Eintrag einer Gruppe (früherer QA-Befund TC-INT107-06, mit
+  INT-000108 gelöst):** Kategorie-Einträge sind jetzt echte Buttons — jeder
+  Eintrag, auch der alleinige seiner Gruppe (auch ohne Preis und
+  Verfügbarkeit), ist als klickbare Karte erkennbar und bedienbar
+  (siehe INT-000108-Abschnitt unten).
 - Die frühere Mehrfach-Instanz-Wahl (z. B. „Defensiv“ zweimal) gibt es nicht
   mehr; die frühere Mehrfach-Wählbarkeit der *-Merkmale drückt sich künftig
   über die Stufe aus.
+- Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
+  „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
+  Datenmodelle bleiben unverändert.
+
+## Bibliothek → Items: 5er-Raster, fixer Zeilenabstand im Merkmale-Raster, klickbare Einzel-Karten (INT-000108 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf eine weitere
+Auftraggeber-Rückmeldung und zwei QA-Befunde zum Items-Formular hin wurden
+drei Stellen verfeinert; alle anderen Angaben des Reiters „Items“ bleiben
+unverändert. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+1. **„Attribute“ und „Mindestattribute“ im 5er-Raster:** Beide Panels zeigen
+   die zehn Checkboxen MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA in
+   derselben Reihenfolge, aber jetzt mit fünf Checkboxen pro Zeile (zwei
+   Zeilen) statt drei Spalten. Beide Panels sind weiterhin optisch identisch
+   (gleiche Zellgrößen und Anordnung). Auf schmalen Fenstern bricht das
+   Raster responsiv um. Das Verhalten bleibt gleich: „Attribute“ ist reine
+   Ankreuzauswahl ohne Textfelder, „Mindestattribute“ zeigt je gewähltem
+   Attribut sein Modifikatorfeld — jetzt innerhalb der schmaleren Zelle
+   unterhalb der Checkbox; die Max-2-Sperre gilt unverändert, Abwählen leert
+   das Feld.
+2. **Fixer Zeilenabstand im Merkmale-Raster:** Alle Merkmal-Zellen haben von
+   Anfang an dieselbe feste Höhe; der Platz für das Stufenfeld eines
+   *-Merkmals ist von Anfang an reserviert. Wird ein *-Merkmal angekreuzt,
+   erscheint sein Stufenfeld („Stufe für <Merkmal>“) innerhalb der eigenen
+   Zelle unterhalb der Checkbox — ohne dass irgendeine andere Zeile, ein
+   anderes Merkmal oder der Hinweistext sich verschiebt (löst den
+   QA-Befund TC-INT107-04). Die Stufenfeld-Verhaltensregeln bleiben:
+   Abwählen leert das Feld, erneutes Ankreuzen startet leer, Felder
+   verschiedener *-Merkmale sind unabhängig, Speichern ohne Stufe ist
+   möglich. Der Panel-Hinweistext beschreibt die Platzierung korrekt.
+3. **Klickbare Karten — auch für alleinige Kategorie-Einträge:** Jeder
+   Kategorie-Eintrag ist eine echte Schaltfläche („Button“) und damit im
+   Accessibility-Baum und per Maus wie Tastatur als klickbare Karte
+   erkennbar. Insbesondere der alleinige Eintrag einer Gruppe ist wieder
+   vollständig bedienbar: Klick öffnet den Detailbereich, „Bearbeiten“ lädt
+   alle Werte, „Löschen“ zeigt den Bestätigungsdialog („Eintrag löschen?“ /
+   „Kann nicht rückgängig gemacht werden.“) und entfernt den Eintrag (löst
+   den QA-Befund TC-INT107-06). Gruppen mit keinem oder mehreren Einträgen
+   verhalten sich unverändert.
+
+### Schritt für Schritt: die drei Verfeinerungen prüfen
+
+1. Öffnen Sie **Bibliothek → Items**, dann mit **„+ Neu“** das Formular, und
+   wählen Sie die Kategorie „Nahkampfwaffe“: Die Panels „Attribute“ und
+   „Mindestattribute“ zeigen je genau zwei Zeilen mit fünf Checkboxen pro
+   Zeile (Reihenfolge MUT, KLU, INT, CHA, MYS — dann HIN, FIN, GEW, KON,
+   KRA), beide Panels in derselben Anordnung.
+2. Kreuzen Sie in „Attribute“ MUT und KLU an: Alle übrigen Checkboxen sind
+   gesperrt (Max 2). In „Mindestattribute“ erscheint beim Ankreuzen von
+   z. B. KON das Feld „Modifikator für KON“ unterhalb der Checkbox in
+   derselben Zelle; Abwählen leert es.
+3. Kreuzen Sie im Panel „Merkmale“ „Defensiv *“ an: Das Stufenfeld erscheint
+   unterhalb der Checkbox in derselben Zelle, und keine andere Zeile rutscht
+   — der Zeilenabstand bleibt exakt gleich. Zusätzlich „Kritisch *“ mit
+   z. B. „3“: Beide Felder sind unabhängig.
+4. Legen Sie z. B. eine Nahkampfwaffe „QA-Klinge“ an, die alleinige Eintrag
+   ihrer Gruppe ist: Die Karte „QA-Klinge“ ist anklickbar, der Detailbereich
+   öffnet sich, „Bearbeiten“ lädt alle Werte, „Löschen“ zeigt den
+   Bestätigungsdialog und entfernt den Eintrag; danach zeigt die Gruppe
+   wieder „Keine Einträge vorhanden.“
+
+### Voraussetzungen und Erwartungen
+
+- Sie erreichen **Bibliothek → Items**; das Formular öffnen Sie mit
+  **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
+- Die 5er-Anordnung gilt für Desktop-Fenster (z. B. 1280 × 720); bei
+  schmalen Fenstern darf das Raster umbrechen.
+- Gespeicherte Datenformate ändern sich nicht: Bestand (z. B. Heiltrank,
+  Ration, Seil) bleibt vollständig editierbar, „Gegenstand“ hat weiterhin
+  keine Merkmale-/Attribut-Panels.
+
+### Grenzen
+
+- „Fünf pro Zeile“ ist die Desktop-Zielgröße; sehr schmale Fenster brechen
+  responsiv um (wie bisher bei 3 bzw. 2 Spalten).
+- Der reservierte Stufenfeld-Platz macht jede Merkmal-Zelle etwas höher als
+  zuvor — dafür ist der Zeilenabstand überall gleich und es verschiebt sich
+  beim Ankreuzen nichts.
 - Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
   „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
   Datenmodelle bleiben unverändert.

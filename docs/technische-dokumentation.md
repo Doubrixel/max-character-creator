@@ -33,6 +33,7 @@ Inhalt:
 - Bibliotheksreiter „Items“: Anlegen nach 5 Kategorien mit kategoriespezifischen Parametern, Merkmale-/Attribut-Panels und Bestandsmigration auf „Gegenstand“ (INT-000105 / SF-000032)
 - Bibliothek → Items: „Attribute“ als reine Ankreuzfelder (ohne Textfelder), „Komplexität“ als Stufen-Panel mit unabhängigem „Anleitung“-Zusatz und Merkmale-Raster (etwa 5 pro Zeile) mit Instanz-Textfeldern bei *-Merkmalen (INT-000106 / SF-000032)
 - Bibliothek → Items: „Attribute“ mit demselben Panel-Raster wie „Mindestattribute“, *-Merkmale als normale Checkbox mit Stufenfeld hinter der Checkbox statt Instanz-Chips, Speicherformat `merkmale`-Array + `merkmalStufen` (INT-000107 / SF-000032)
+- Bibliothek → Items: 5er-Raster für die Attribut-Panels, fixer Zeilenabstand im Merkmale-Raster (reservierter Stufenfeld-Platz, keine Layout-Verschiebung), Kategorie-Karten als echte Buttons — alleinige Kategorie-Einträge sind klickbar (INT-000108 / SF-000032)
 
 ---
 
@@ -3117,6 +3118,10 @@ Attribute/Mindestattribute, nicht für Merkmale.
 
 ### Fehlerverhalten und offene QA-Befunde
 
+Beide im Folgenden dokumentierten Befunde sind mit INT-000108 gelöst
+(siehe den INT-000108-Abschnitt am Dateiende); die Originalbeobachtungen
+bleiben hier als Beleg stehen.
+
 Die QA vom 26.12.2026 auf Commit `2afc567d717e57e51f6ac42f635605e32bb22091`
 meldete zwei FAILED-Befunde; sie sind hier dokumentiert und nicht als
 bestätigtes Verhalten dargestellt (Bewertung beim PO ausstehend):
@@ -3190,3 +3195,50 @@ bestätigtes Verhalten dargestellt (Bewertung beim PO ausstehend):
   26.12.2026 00:26 UTC, `automatedTestsGreenAt` des Tickets); Frontend-Build
   (`npm run build --workspace=frontend`) grün. PR #61 wurde am 26.12.2026
   00:28 UTC nach freigegebenem Review gemergt.
+
+## Bibliothek → Items: 5er-Raster für die Attribut-Panels, fixer Zeilenabstand im Merkmale-Raster, klickbare Kategorie-Karten (INT-000108 / SF-000032)
+
+Ziel-Ticket INT-000108 (SF-000032, Auftraggeber-Rückmeldung vom 26.12.2026
+plus die beiden offenen QA-Befunde aus INT-000107). Umfang: ausschließlich
+`frontend/src/components/library/ItemsView.tsx` — keine Änderungen an
+Datenformaten, Backend, anderen Reitern oder der Charaktererstellung.
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Panel „Attribute" und „Mindestattribute" | Beide Panels teilen weiterhin `attributeGrid` + `attributeRow`. `attributeGrid` nutzt jetzt `repeat(auto-fill, minmax(120px, 1fr))` statt `minmax(220px, 1fr)`: bei der Panel-Innenbreite von ~696 px (Viewport 1280×720, gemessen an 3×227 px + 2×6 px gap im INT-000107-Stand) ergeben sich genau 5 Spalten (5er-Richtbereich 624–749 px), 10 Attribute → 2 Zeilen à 5 in unveränderter Reihenfolge MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA. `alignItems: 'flex-start'` hält alle Checkboxen einer Reihe auf gemeinsamer y-Position, auch wenn eine Zelle durch das Modifikatorfeld höher wird. Auf schmaleren Viewports bricht das Grid responsiv um (weiterhin `auto-fill`). |
+| Modifikatorfeld im „Mindestattribute"-Panel | In der schmalen 5er-Zelle (~134 px) passt das Feld (110 px) nicht mehr neben Checkbox + Label; `attributeRow` hat daher `flexWrap: 'wrap'` erhalten — das Feld erscheint innerhalb derselben Zelle unterhalb der Checkbox (zugänglicher Name „Modifikator für <Attribut>" unverändert). Überlauf in die Nachbarzelle ist ausgeschlossen; Max-2-Sperre, Feld-Reset beim Abwählen und Hinweistexte bleiben unverändert. |
+| Merkmale-Raster: fixer Zeilenabstand | Jede Merkmal-Zelle (`merkmalZeile`) hat von Anfang an feste, einheitliche `height: 62` (2 Beschriftungszeilen à 18 px für lange Merkmalsnamen + 2 px Abstand + 24 px reservierter Stufenfeld-Bereich). Das Stufenfeld eines *-Merkmals (`merkmalStufenfeld`) ist `position: absolute` (top 38, height 24, volle Zellbreite) innerhalb der eigenen Zelle unterhalb der Checkbox positioniert — sein Erscheinen ändert keine Zellen-/Zeilenhöhe, keine y-Position anderer Zellen und nicht die Rastergesamthöhe (löst TC-INT107-04). Neue Styles `merkmalLabel`/`merkmalLabelAktiv` (statt der Previously geteilten `attributeLabel`-Styles, jetzt `flex: 1`, `alignItems: 'flex-start'`) und `merkmalLabelText` (`lineHeight: '18px'`, `overflowWrap: 'anywhere'` als Fallback für sehr lange Einzelwörter wie „Entwaffnungsimunität" in der ~132-px-Zelle). `.items-merkmale-grid` in der theme.css bleibt unverändert (5/3/2 Spalten). |
+| Panel-Hinweistext Merkmale | „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld unterhalb der Checkbox in derselben Zelle; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar." — beschreibt die tatsächliche Platzierung (keine falsche „in derselben Zeile"-Aussage mehr; Kriterium aus TC-INT108-06). |
+| Kategorie-Karten als Buttons | Karten in `renderGrid` sind jetzt `<button type="button">` statt `<div tabIndex={-1}>` mit `onClick`. Damit ist jeder Eintrag — ausdrücklich auch der alleinige einer Kategorie-Gruppe und auch ohne Preis/Verfügbarkeit — im Accessibility-Tree zuverlässig als `button`-Rolle mit `cursor=pointer` und zugänglichem Namen (Name + Preis-Zeile) erkennbar, per Maus und Tastatur bedienbar, und rendert unabhängig von der Gruppengröße identisch (löst TC-INT107-06; Ursache dort: ohne Preis bestand die Karte aus einem einzigen Textknoten, der Chromium im Accessibility-Tree „glättet" und den Klick-Handler dabei nicht mehr exponiert). Auswahl-/Toggle-Logik, `cardSelected`, Detailbereich, Bearbeiten/Löschen mit Bestätigungsdialog („Eintrag löschen?" / „Kann nicht rückgängig gemacht werden.") sind unverändert; Karten-Style ergänzt um `textAlign: 'left'` und `width: '100%'` (Button-Resets), Kartenkopf ist ein `<span>` mit `display: flex` statt `<div>` (Button-Inhalt muss Phrasing-Content bleiben). |
+
+### Datenformate
+
+Unverändert gegenüber INT-000107: `merkmale` als Array der Namen,
+`merkmalStufen` als Record Name → Stufe; Altbestand wird weiterhin defensiv
+gelesen. Keine Migration, keine Backend-Änderung.
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/library/ItemsView.tsx` | Einzige geänderte Datei: `attributeGrid` auf 5er-Raster (minmax 120 px) + `alignItems`, `attributeRow` mit `flexWrap`, Merkmale-Zellen mit fixer Höhe 62 px und absolut positioniertem Stufenfeld (`merkmalZeile`/`merkmalLabel`/`merkmalLabelAktiv`/`merkmalLabelText`/`merkmalStufenfeld`), aktualisierter Panel-Hinweistext, Karten als echte `<button>`-Elemente, INT-000108-Kommentarblock im Dateikopf. |
+| `frontend/src/theme.css`, `shared/`, `backend/` | Unverändert. |
+
+### Prüfungen
+
+- Projektprüfungen laut Profil lokal ausgeführt (Stand INT-000108,
+  26.12.2026): `npm test` (136 Tests, 0 Fehler),
+  `npm run typecheck --workspace=backend` grün und
+  `npm run build --workspace=frontend` grün (tsc -b + vite build).
+- Backend-Tests betreffen die unveränderten Datenformate und laufen ohne
+  Anpassungen weiter; eine Frontend-Unit-Test-Infrastruktur existiert im
+  Projekt nicht — die UI-Abnahme erfolgt über die Ticket-Testfälle
+  TC-INT108-01 bis TC-INT108-11 (5er-Raster mit Bounding-Box-Nachweis,
+  Max-2-Sperre, Modifikatorfeld in der Zelle, Negativfall
+  „keine Positionsverschiebung im Merkmale-Raster", Hinweistext-Konsistenz,
+  alleiniger Eintrag klickbar inkl. Lifecycle, Regressionen 0/2+-Einträge
+  und Gegenstand-Kategorie).
+- Laufzeit-Smoketest lokal (PORT≠3000): `/api/health` und
+  `GET /api/library/items` antworten korrekt mit Baseline-Bestand.
