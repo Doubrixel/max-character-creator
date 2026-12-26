@@ -166,7 +166,15 @@
     („Waffenart: …“) on the list card and as its own line in the detail
     panel, and an invalid selection is reset when the category changes.
     QA on 2026-12-26 passed all 13 cases TC-INT110-01 to TC-INT110-13;
-    PR #67 was merged on 2026-12-26.
+    PR #67 was merged on 2026-12-26. It also covers the optional description
+    field of the item form (INT-000111): a multi-line textarea „Beschreibung“
+    as the last form field directly before „Abbrechen"/„Erstellen" for all five
+    categories (below „Merkmale", below „Komplexität" for „Gegenstand"), sent
+    trimmed as `description` with POST and PATCH of `/api/library/items`
+    (empty input → null), pre-filled when editing, cleared by „Abbrechen" and
+    „+ Neu", and shown only in the detail panel on the right — the list cards
+    and group headings stay unchanged. QA on 2026-12-26 passed all 11 cases
+    TC-INT111-01 to TC-INT111-11; PR #69 was merged on 2026-12-26.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -294,7 +302,13 @@
     not restrict the parameters, attributes, mindestattributes or features.
     The list card shows the extra line „Waffenart: …“ and the detail panel
     shows it as its own line; changing the category resets an invalid
-    selection.
+    selection. It also explains the optional description field of the item
+    form (INT-000111): a multi-line field „Beschreibung“ as the last form
+    field directly before „Abbrechen“/„Erstellen“ for all five categories
+    (below „Merkmale“, below „Komplexität“ for „Gegenstand“); it is optional,
+    may be left empty without a hint or error, is loaded again when editing
+    and can be cleared deliberately, and its text appears only in the detail
+    area on the right — the list cards and group headings remain unchanged.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
