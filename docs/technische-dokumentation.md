@@ -35,6 +35,7 @@ Inhalt:
 - Bibliothek → Items: „Attribute“ mit demselben Panel-Raster wie „Mindestattribute“, *-Merkmale als normale Checkbox mit Stufenfeld hinter der Checkbox statt Instanz-Chips, Speicherformat `merkmale`-Array + `merkmalStufen` (INT-000107 / SF-000032)
 - Bibliothek → Items: 5er-Raster für die Attribut-Panels, fixer Zeilenabstand im Merkmale-Raster (reservierter Stufenfeld-Platz, keine Layout-Verschiebung), Kategorie-Karten als echte Buttons — alleinige Kategorie-Einträge sind klickbar (INT-000108 / SF-000032)
 - Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, Eingabe auf die Ziffern 1–5 beschränkt, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
+- Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen (reine Zusatzangabe), Anzeige in Listenkarte und Detailbereich, Speicherformat `waffenart` (INT-000110 / SF-000032)
 
 ---
 
@@ -3560,4 +3561,122 @@ Pfad in der Oberfläche nicht bestätigt**. Sie wird daher hier als implementier
 automatisiert geprüftes Verhalten beschrieben, nicht als in der QA bestätigtes.
 Der Bestand Heiltrank, Ration und Seil blieb unverändert sichtbar und
 bearbeitbar.
+
+---
+
+## Bibliothek → Items: Pflicht-Panel „Waffenart“ bei Waffen (INT-000110 / SF-000032)
+
+Ziel-Ticket INT-000110 (SF-000032, Auftraggeber-Rückmeldungen vom 26.12.2026
+zum Items-Formular). Umfang: ausschließlich der Reiter „Items“ der Bibliothek —
+`shared/src/itemKategorien.ts` (Waffenart-Helfer),
+`frontend/src/components/library/ItemsView.tsx` (Panel, Validierung,
+Listenkarte, Detailbereich) und die Dokumentation; keine Änderungen an anderen
+Reitern, an der Charaktererstellung, an Datenbank-Schemata oder an fremden
+Datenmodellen. Stand: 26.12.2026. Dokumentiert ist das implementierte und
+automatisiert geprüfte Verhalten; die Sichtprüfung in der Oberfläche erfolgt
+über die Ticket-Testfälle TC-INT110-01 bis TC-INT110-13 im QA-Schritt.
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Position und Stil | Das Panel „Waffenart“ steht unmittelbar unter dem Kategorie-Panel und **vor** dem Feld „Name *“ (`fieldset`/`legend` mit den Kacheln `styles.kategorieOption`/`styles.kategorieOptionSelected` — derselbe Stil wie „Kategorie“ und „Verfügbarkeit“). Es ist eine Panel-Auswahl mit Radios (`type="radio"`, `name="item-waffenart"`), kein Dropdown und kein freies Textfeld. Das Panel wird nur gerendert, wenn `itemWaffenarten(kategorie).length > 0` — bei Schild, Rüstung und Gegenstand existiert es damit weder sichtbar noch im DOM. |
+| Optionen | `ITEM_WAFFENARTEN` in `@mcc/shared`: `nahkampfwaffe` → Hiebwaffen, Kettenwaffen, Klingenwaffen, Raufen, Stangenwaffen; `fernkampfwaffe` → Schusswaffen, Wurfwaffen (Reihenfolge wie vom Auftraggeber genannt). Genau eine Wahl ist möglich — der State `waffenart` (ein Key) und die Radio-Gruppe ersetzen jede vorherige Wahl. |
+| Pflicht | `itemWaffenartPflicht(kategorie)` ist nur für die beiden Waffenkategorien `true`. `handleSubmit` prüft nach Name und Kategorie: `itemWaffenartPflicht(kategorie) && !waffenart` → `setFormError('Bitte eine Waffenart wählen.')` und `return`. Der Hinweis erscheint im bestehenden Fehlermuster (`role="alert"` im Formular), das Formular bleibt offen, es wird kein Eintrag angelegt. Für Schild, Rüstung und Gegenstand gilt keine Pflicht. |
+| Reine Zusatzangabe | Die Waffenart wirkt ausschließlich auf das Panel „Waffenart“ selbst: sie verändert weder die Parameterfelder noch die Attribut-/Mindestattribut-/Merkmalsauswahl, noch deren Validierung oder Speicherung und nimmt an keiner Charakterberechnung teil. `ITEM_WAFFENARTEN` enthält ausschließlich `key`/`label` — es existiert kein waffenartabhängiger Filter. |
+| Speicherung | Gespeichert wird die Waffenart als `waffenart` im config-JSON mit einem stabilen Schlüssel je Option (`hiebwaffen`, `kettenwaffen`, `klingenwaffen`, `raufen`, `stangenwaffen` bzw. `schusswaffen`, `wurffwaffen`) — analog zu `komplexitaet`/`verfuegbarkeit`. Gespeichert wird nur eine für die Kategorie gültige Waffenart (`isItemWaffenartKey`). |
+| Laden / Bearbeiten | `startEdit` liest über `readItemWaffenart(kategorieKey, cfg.waffenart)` — nur ein für die Kategorie gültiger Key wird übernommen, sonst bleibt das Panel ohne Vorauswahl (defensiv; ein Waffen-Eintrag ohne gespeicherte Waffenart öffnet das Formular nie mit einem Fehler). Die Pflicht greift erst beim Speichern. |
+| Kategoriewechsel | `handleKategorieChange(next)` setzt die Kategorie und setzt die Waffenart auf `null` zurück, wenn der bisherige Key für die neue Kategorie nicht gültig ist (`isItemWaffenartKey(next, prev)`). Damit entfällt beim Wechsel auf Schild/Rüstung/Gegenstand die Auswahl ebenso wie beim Wechsel zwischen den beiden Waffenkategorien; eine gültige Auswahl bleibt beim Bearbeiten erhalten. |
+| Anzeige Listenkarte | Jede Karte einer Waffe zeigt zusätzlich zum Namen eine Zeile im Stil der Preis-Zeile (`styles.cardMeta`): „Waffenart: Klingenwaffen“. Die Gruppenüberschriften („Nahkampfwaffen (n)“, „Fernkampfwaffen (n)“) bleiben unverändert — es gibt keine zusätzliche Gruppierung nach Waffenart. Karten von Schild, Rüstung und Gegenstand zeigen keine Waffenart-Zeile. |
+| Anzeige Detailbereich | Der Detailbereich führt die Waffenart als eigene Zeile („Waffenart: Klingenwaffen“) zusätzlich zu Kategorie, Verfügbarkeit, Parametern, Attributen, Mindestattributen und Merkmalen. Die Anzeige erfolgt über `itemWaffenartLabel(kategorieKey, cfg.waffenart)` — ohne gültige Waffenart entfällt die Zeile. |
+
+### Datenformate
+
+- Neu im config-JSON: `waffenart` — ein stabiler Key je Option
+  (`hiebwaffen`, `kettenwaffen`, `klingenwaffen`, `raufen`, `stangenwaffen`,
+  `schusswaffen`, `wurffwaffen`). Der Key ist ein Implementierungsdetail;
+  maßgeblich sind Optionslisten, Pflicht, Anzeige und Roundtrip.
+- Alle übrigen config-Schlüssel (`kategorie`, `verfuegbarkeit`, `komplexitaet`,
+  `komplexitaetAnleitung`, `attribute`, `mindestattribute`, `merkmale`,
+  `merkmalStufen`, Parameterfelder) bleiben unverändert.
+- Keine Migration: Bestandseinträge (Heiltrank, Ration, Seil) behalten ihr
+  config unverändert; Waffeneinträge ohne `waffenart` bleiben gültig.
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemKategorien.ts` | Neue Waffenart-Helfer: `ItemWaffenartDefinition`, `ITEM_WAFFENARTEN` (Optionslisten je Kategorie), `itemWaffenarten(kategorie)`, `itemWaffenartPflicht(kategorie)`, `isItemWaffenartKey(kategorie, value)`, `readItemWaffenart(kategorie, value)` (defensives Lesen) und `itemWaffenartLabel(kategorie, value)` (Anzeige-Label). |
+| `frontend/src/components/library/ItemsView.tsx` | State `waffenart`; `handleKategorieChange` (Reset bei ungültiger Auswahl); Panel „Waffenart“ nach dem Kategorie-Panel und vor „Name *“; Pflichtprüfung in `handleSubmit` („Bitte eine Waffenart wählen.“); Speichern als `waffenart`; Laden in `startEdit`; Zusatzzeile in der Listenkarte und Detailzeile im Detailbereich. |
+| `backend/src/items/item-waffenart.test.ts` | Neue Unit-Tests: Optionslisten und Reihenfolge je Kategorie, keine Optionen/Pflicht für Schild, Rüstung, Gegenstand und ohne Kategorie, Gültigkeit je Kategorie, Kategoriewechsel-Reset, defensives Lesen, Anzeige-Label, Roundtrip Speichern → Laden, Negativfall „ohne Waffenart wird nichts gespeichert“, Nachweis der reinen Zusatzangabe. |
+| `backend/package.json` | Der neue Testfile-Eintrag wurde in das Testskript (`npm test`) aufgenommen. |
+| `backend/src/routes/*`, Datenbank, `frontend/src/theme.css` | Unverändert — die Items laufen unverändert über die bestehenden Bibliotheksrouten, es gibt keine neue Route und kein neues Schema. |
+
+### Datenfluss
+
+1. Kategorie wählen → `handleKategorieChange` setzt die Kategorie und
+   verwirft eine dort ungültige Waffenart.
+2. Panel „Waffenart“ rendert je Kategorie die Radio-Optionen aus
+   `itemWaffenarten(kategorie)`; eine Wahl setzt den State `waffenart`.
+3. Speichern → Pflichtprüfung (Waffenkategorie ohne Waffenart ⇒ Hinweis
+   „Bitte eine Waffenart wählen.“, kein Eintrag) → `config.waffenart` wird nur
+   bei gültiger Auswahl abgelegt (POST/PATCH über `/api/library/items`).
+4. Listenkarte und Detailbereich lesen die Waffenart defensiv über
+   `itemWaffenartLabel(kategorieKey, cfg.waffenart)`.
+5. Bearbeiten → `readItemWaffenart(kategorieKey, cfg.waffenart)` lädt die
+   gespeicherte Waffenart vollständig als gewählt.
+
+### Validierung
+
+- Die Gültigkeit der Waffenart liegt in `@mcc/shared`
+  (`isItemWaffenartKey`, `readItemWaffenart`) und ist damit automatisiert
+  testbar; die View wendet sie beim Kategoriewechsel, beim Laden und beim
+  Speichern an.
+- Die Pflichtprüfung selbst liegt in der View (wie die bestehende
+  Kategorie-/Namensprüfung) und nutzt das bestehende Fehlermuster
+  (`role="alert"`).
+
+### Fehlerbehalten
+
+- Speichern einer Waffe ohne Waffenart → Hinweis „Bitte eine Waffenart
+  wählen.“ im Formular, Formular bleibt offen, kein Eintrag wird angelegt,
+  Zähler und Gruppenüberschrift bleiben unverändert.
+- Eine ungültige oder fehlende gespeicherte Waffenart führt nie zu einem
+  Fehler beim Laden: Das Formular startet ohne Vorauswahl; die Pflicht greift
+  erst beim Speichern.
+- Unverändert bleiben die bestehenden Fehlerpfade („Bitte einen Namen
+  eingeben.“, „Bitte zuerst eine Kategorie wählen.“,
+  „Bibliotheksdaten konnten nicht geladen werden“).
+
+### Persistenz
+
+- Keine Änderung an Datenbank-Schemata, keine Migration, keine neuen
+  Endpunkte: Die Waffenart liegt im bestehenden `config`-JSON.
+- Bestandseinträge (Heiltrank, Ration, Seil) bleiben vollständig les- und
+  bearbeitbar; für sie entsteht weder eine Waffenart-Pflicht noch eine
+  Waffenart-Zeile.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Items-Pflege
+  läuft unverändert über die bestehenden Bibliotheksrouten.
+- Keine Geheimnisse oder sensiblen Daten betroffen; die Waffenart ist eine
+  reine Zusatzangabe ohne Berechnungsanteil.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil lokal ausgeführt (Stand INT-000110,
+  26.12.2026): `npm test` (152 Tests, 0 Fehler — davon 10 neue Tests in
+  `backend/src/items/item-waffenart.test.ts`), `npm run typecheck
+  --workspace=backend` grün und `npm run build --workspace=frontend` grün
+  (tsc -b + vite build).
+- Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
+  UI-Abnahme erfolgt über die Ticket-Testfälle TC-INT110-01 bis TC-INT110-13
+  im QA-Schritt.
+- Regression geprüft: Kategorien-Panel, Name-Pflicht, Verfügbarkeits-Panel,
+  Komplexitäts-Stufenpanel (Ungelernt/Geselle/Fachmann/Meister + „Anleitung“),
+  Attribut-/Mindestattribute-Panels (5er-Raster, Max 2), Merkmale-Raster mit
+  Stufenfeld (römische Ziffer I–V) sowie die alleinige Karten-Klickbarkeit
+  bleiben unverändert.
 

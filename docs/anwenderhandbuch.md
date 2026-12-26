@@ -33,6 +33,7 @@ Inhalt:
 - Bibliothek → Items: einheitliches Panel-Layout für „Attribute“/„Mindestattribute“, *-Merkmale als Checkbox mit Stufenfeld statt Instanz-Chips (INT-000107 / SF-000032)
 - Bibliothek → Items: 5er-Raster für „Attribute“/„Mindestattribute“, fixer Zeilenabstand im Merkmale-Raster, alleinige Kategorie-Einträge als klickbare Karten (INT-000108 / SF-000032)
 - Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, nur die Ziffern 1–5, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
+- Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen, Anzeige in Listenkarte und Detailbereich (INT-000110 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2747,6 +2748,99 @@ Technische Details:
   ist implementiert, in der QA aber nicht bestätigt (kein Altbestands-Eintrag
   vorhanden und über die Oberfläche nicht anlegbar); Werte außerhalb von 1–5
   bleiben unverändert erhalten.
+- Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
+  „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
+  Datenmodelle bleiben unverändert.
+
+---
+
+## Bibliothek → Items: Pflicht-Panel „Waffenart“ bei Waffen (INT-000110 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf eine weitere
+Auftraggeber-Rückmeldung zum Items-Formular hin wurde für die beiden
+Waffenkategorien das Pflichtfeld „Waffenart“ ergänzt; alle anderen Angaben
+des Reiters „Items“ bleiben unverändert. Das hier beschriebene Verhalten ist
+implementiert und automatisiert geprüft (Backend-Tests
+`backend/src/items/item-waffenart.test.ts`); die Sichtprüfung in der
+Oberfläche erfolgt im QA-Schritt (TC-INT110-01 bis TC-INT110-13).
+Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Voraussetzungen
+
+- Sie erreichen **Bibliothek → Items**; das Formular öffnen Sie mit
+  **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
+- Das Panel „Waffenart“ gibt es nur bei den Kategorien **Nahkampfwaffe** und
+  **Fernkampfwaffe** — bei „Schild“, „Rüstung“ und „Gegenstand“ erscheint es
+  nicht.
+
+### Worum es geht
+
+1. **Das Panel steht unter der Kategorie:** Direkt unter dem Panel „Kategorie“
+   und vor dem Feld „Name *“ erscheint das Panel „Waffenart“ — im selben
+   Stil wie „Kategorie“ und „Verfügbarkeit“ (Ankreuzfelder in Kacheln), also
+   kein Ausklappmenü und kein freies Textfeld.
+2. **Die Optionen je Kategorie:**
+   - **Nahkampfwaffe:** Hiebwaffen, Kettenwaffen, Klingenwaffen, Raufen,
+     Stangenwaffen.
+   - **Fernkampfwaffe:** Schusswaffen, Wurfwaffen.
+3. **Genau eine Wahl:** Eine neue Wahl ersetzt die vorherige; es ist nie mehr
+   als eine Option gleichzeitig ausgewählt.
+4. **Pflicht:** Bei Nahkampfwaffe und Fernkampfwaffe lässt sich ein Item
+   nicht ohne Waffenart speichern. Es erscheint der Hinweis „Bitte eine
+   Waffenart wählen.“, das Formular bleibt offen und es wird kein Eintrag
+   angelegt. Für „Schild“, „Rüstung“ und „Gegenstand“ gilt keine Pflicht.
+5. **Reine Zusatzangabe:** Die Waffenart beeinflusst weder die sichtbaren
+   Parameter noch die Auswahl von Attributen, Mindestattributen und Merkmalen
+   — sie wird nicht berechnet und fließt in keine Charakterberechnung ein.
+6. **Anzeige:** Die Listenkarte zeigt die Waffenart als zusätzliche Zeile
+   „Waffenart: Klingenwaffen“ (im Stil der Zeile „Preis: 25“); der
+   Detailbereich zeigt sie als eigene Zeile „Waffenart: …“. Die
+   Gruppenüberschriften („Nahkampfwaffen (n)“, „Fernkampfwaffen (n)“) bleiben
+   unverändert — es gibt keine zusätzliche Gruppierung nach Waffenart.
+7. **Beim Bearbeiten** wird die gespeicherte Waffenart vollständig als
+   gewählt zurückgeladen; ein „Speichern“ ohne Änderung behält sie.
+
+### Schritt für Schritt prüfen
+
+1. Öffnen Sie **Bibliothek → Items** und mit **„+ Neu“** das Formular: Vor der
+   Kategoriewahl ist kein Panel „Waffenart“ zu sehen.
+2. Wählen Sie die Kategorie „Nahkampfwaffe“: Unter „Kategorie“ und vor
+   „Name *“ erscheint das Panel „Waffenart“ mit den fünf Optionen Hiebwaffen,
+   Kettenwaffen, Klingenwaffen, Raufen, Stangenwaffen — ohne Vorauswahl.
+3. Tragen Sie einen Namen ein und klicken Sie **„Erstellen“**, ohne eine
+   Waffenart zu wählen: Es erscheint „Bitte eine Waffenart wählen.“, das
+   Formular bleibt offen und es wird kein Eintrag angelegt.
+4. Wählen Sie „Klingenwaffen“ und klicken Sie **„Erstellen“**: Der Eintrag
+   erscheint in der Gruppe „Nahkampfwaffen (1)“; die Karte zeigt die Zeile
+   „Waffenart: Klingenwaffen“, der Detailbereich ebenfalls.
+5. Klicken Sie die Karte an und wählen Sie **„Bearbeiten“**: „Klingenwaffen“
+   ist als gewählt dargestellt.
+6. Wechseln Sie im Formular auf „Schild“: Das Panel „Waffenart“ verschwindet
+   vollständig; wechseln Sie zurück auf „Nahkampfwaffe“, ist keine Option
+   mehr vorbelegt.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Beim Speichern einer Waffe erscheint „Bitte eine Waffenart wählen.“ | Erwartet: Bei Nahkampf- und Fernkampfwaffen ist die Waffenart Pflicht. Wählen Sie im Panel „Waffenart“ eine Option und speichern Sie erneut. |
+| Das Panel „Waffenart“ fehlt bei „Schild“, „Rüstung“ oder „Gegenstand“ | Erwartet: Diese Kategorien führen keine Waffenart — für sie gilt auch keine Pflicht. |
+| Nach einem Kategoriewechsel ist keine Waffenart mehr vorbelegt | Erwartet: Eine für die neue Kategorie ungültige Auswahl wird zurückgesetzt. Wählen Sie die Waffenart neu. |
+| Ein Item zeigt keine Zeile „Waffenart: …“ | Erwartet: Die Zeile erscheint nur bei Waffen mit einer gültig gespeicherten Waffenart. Ältere Einträge ohne Waffenart bleiben so, wie sie sind. |
+
+### Speicherung
+
+- Die Waffenart wird mit dem Item gespeichert und beim „Bearbeiten“
+  vollständig zurückgeladen.
+- Für „Schild“, „Rüstung“ und „Gegenstand“ wird keine Waffenart gespeichert;
+  bestehende Einträge (Heiltrank, Ration, Seil) bleiben unverändert sichtbar
+  und bearbeitbar.
+
+### Grenzen
+
+- Die Waffenart ist eine reine Zusatzangabe; sie wird weder berechnet noch
+  in Attribut-, Merkmals- oder Parameterwerte umgerechnet.
 - Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
   „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
   Datenmodelle bleiben unverändert.

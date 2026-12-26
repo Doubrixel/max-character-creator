@@ -60,6 +60,17 @@
  *    Stufen). Altbestand im Instanz-Format (Instanz-Zahlen in `merkmale`,
  *    Instanz-Texte in `merkmalTexte`) wird defensiv gelesen: erstes
  *    Vorkommen als angekreuzt mit dessen Stufe — kein Migrationsauftrag.
+ *
+ * INT-000110 (Auftraggeber-Rückmeldung zu SF-000032): Das Panel „Waffenart"
+ * steht direkt unter dem Kategorie-Panel (vor „Name *") und ist eine reine
+ * Zusatzangabe: bei Nahkampfwaffe stehen Hiebwaffen, Kettenwaffen,
+ * Klingenwaffen, Raufen, Stangenwaffen zur Auswahl, bei Fernkampfwaffe
+ * Schusswaffen und Wurfwaffen (jeweils als Panel-Auswahl mit Radios). Für
+ * beide Waffenkategorien ist die Waffenart Pflicht; Schild, Rüstung und
+ * Gegenstand zeigen das Panel nicht. Gespeichert wird sie als `waffenart`
+ * (stabiler Schlüssel je Option, itemWaffenarten/itemWaffenartLabel); sie
+ * verändert weder Parameter noch Attribute/Mindestattribute/Merkmale und
+ * nimmt an keiner Charakterberechnung teil.
  */
 
 import { ATTRIBUTE_KEYS, type AttributeKey } from './attributes'
@@ -160,6 +171,98 @@ export function itemKomplexitaetsStufeLabel(key: string | null | undefined): str
  */
 export function readItemKomplexitaetsStufe(value: unknown): string | null {
   return isItemKomplexitaetsStufeKey(value) ? value : null
+}
+
+/**
+ * INT-000110 (SF-000032): Waffenart — reine Zusatzangabe der beiden
+ * Waffenkategorien. Das Panel steht direkt unter dem Kategorie-Panel (vor
+ * „Name *"), ist eine Panel-Auswahl mit Radios (kein Dropdown, kein Textfeld)
+ * und für Nahkampfwaffe/Fernkampfwaffe Pflicht; Schild, Rüstung und Gegenstand
+ * bieten es nicht an (das Panel erscheint dort weder sichtbar noch im DOM).
+ *
+ * Gespeichert wird die Waffenart als `waffenart` im config-JSON mit einem
+ * stabilen Schlüssel je Option (z. B. `klingenwaffen`); angezeigt wird sie
+ * über das Label-Mapping analog der Verfügbarkeits-/Komplexitätsstufen.
+ * Die Waffenart beeinflusst weder Parameter noch Attribute/Mindestattribute/
+ * Merkmale und nimmt an keiner Charakterberechnung teil.
+ */
+export interface ItemWaffenartDefinition {
+  /** Stabiler Schlüssel für das config-JSON (waffenart). */
+  key: string
+  /** Beschriftung wie im Auftrag. */
+  label: string
+}
+
+/**
+ * Waffenarten je Kategorie in der Reihenfolge des Auftraggebers:
+ * Nahkampfwaffe → Hiebwaffen, Kettenwaffen, Klingenwaffen, Raufen,
+ * Stangenwaffen; Fernkampfwaffe → Schusswaffen, Wurfwaffen.
+ */
+export const ITEM_WAFFENARTEN: Partial<
+  Record<ItemKategorieKey, readonly ItemWaffenartDefinition[]>
+> = {
+  nahkampfwaffe: [
+    { key: 'hiebwaffen', label: 'Hiebwaffen' },
+    { key: 'kettenwaffen', label: 'Kettenwaffen' },
+    { key: 'klingenwaffen', label: 'Klingenwaffen' },
+    { key: 'raufen', label: 'Raufen' },
+    { key: 'stangenwaffen', label: 'Stangenwaffen' },
+  ],
+  fernkampfwaffe: [
+    { key: 'schusswaffen', label: 'Schusswaffen' },
+    { key: 'wurffwaffen', label: 'Wurfwaffen' },
+  ],
+}
+
+/**
+ * Die für die Kategorie gültigen Waffenarten (leer für Kategorien ohne
+ * Waffenart — Schild, Rüstung, Gegenstand und „keine Kategorie").
+ */
+export function itemWaffenarten(
+  kategorie: string | null | undefined,
+): readonly ItemWaffenartDefinition[] {
+  if (!isItemKategorieKey(kategorie)) return []
+  return ITEM_WAFFENARTEN[kategorie] ?? []
+}
+
+/**
+ * Pflicht-Feld: nur die beiden Waffenkategorien verlangen eine Waffenart.
+ */
+export function itemWaffenartPflicht(kategorie: string | null | undefined): boolean {
+  return itemWaffenarten(kategorie).length > 0
+}
+
+/**
+ * Prüft, ob ein gespeicherter Wert eine in der Kategorie gültige Waffenart
+ * ist — für den Kategoriewechsel (ungültige Auswahl wird zurückgesetzt) und
+ * für das defensive Lesen beim Bearbeiten.
+ */
+export function isItemWaffenartKey(
+  kategorie: string | null | undefined,
+  value: unknown,
+): value is string {
+  return typeof value === 'string' && itemWaffenarten(kategorie).some(w => w.key === value)
+}
+
+/**
+ * Liest die gespeicherte Waffenart defensiv: nur ein für die Kategorie
+ * gültiger Key wird übernommen, sonst `null` (das Formular startet dann ohne
+ * Vorauswahl; die Pflicht greift erst beim Speichern).
+ */
+export function readItemWaffenart(
+  kategorie: string | null | undefined,
+  value: unknown,
+): string | null {
+  return isItemWaffenartKey(kategorie, value) ? value : null
+}
+
+/** Anzeige-Label der Waffenart (leer, wenn keine gültige Waffenart vorliegt). */
+export function itemWaffenartLabel(
+  kategorie: string | null | undefined,
+  value: unknown,
+): string {
+  if (!isItemWaffenartKey(kategorie, value)) return ''
+  return itemWaffenarten(kategorie).find(w => w.key === value)?.label ?? ''
 }
 
 export interface ItemParameterFeld {

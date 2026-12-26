@@ -15,13 +15,18 @@ import {
   itemMerkmalStufeRoemisch,
   itemParameterFelder,
   itemVerfuegbarkeitLabel,
+  itemWaffenarten,
+  itemWaffenartLabel,
+  itemWaffenartPflicht,
   isItemMerkmalStufeZiffer,
+  isItemWaffenartKey,
   readItemAttributeKeys,
   readItemKomplexitaetsStufe,
   readItemMerkmalAuswahl,
   readItemMerkmalStufenAngezeigt,
   readItemMindestattribute,
   readItemKategorie,
+  readItemWaffenart,
   type ItemParameterFeld,
 } from '@mcc/shared'
 import { useAppContext } from '../../context/AppContext'
@@ -92,6 +97,20 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 // Name und Eingabe zurück. Gespeichert wird der umgewandelte Wert in
 // `merkmalStufen`; Altbestände mit Ziffern-Angabe („2“) werden beim Öffnen
 // in die römische Darstellung überführt (readItemMerkmalStufenAngezeigt).
+//
+// INT-000110 (Auftraggeber-Rückmeldung zu SF-000032): Das Panel „Waffenart"
+// steht unmittelbar unter dem Kategorie-Panel und vor dem Feld „Name *“ —
+// im selben Stil wie „Kategorie“/„Verfügbarkeit“ (fieldset/legend, klickbare
+// Auswahlkacheln mit Radio, kein Dropdown, kein Textfeld). Es erscheint nur
+// bei Nahkampfwaffe (Hiebwaffen, Kettenwaffen, Klingenwaffen, Raufen,
+// Stangenwaffen) und Fernkampfwaffe (Schusswaffen, Wurfwaffen) und ist dort
+// Pflicht („Bitte eine Waffenart wählen.“); Schild, Rüstung und Gegenstand
+// zeigen es weder sichtbar noch im DOM. Die Waffenart ist eine reine
+// Zusatzangabe: sie verändert weder Parameter noch Attribute/Mindestattribute/
+// Merkmale und wird nicht berechnet. Gespeichert wird sie als `waffenart`
+// (stabiler Schlüssel je Option); die Listenkarte zeigt sie als zusätzliche
+// Zeile „Waffenart: …“ im Stil der Preis-Zeile, der Detailbereich als eigene
+// Zeile. Beim Kategoriewechsel wird eine dort ungültige Auswahl zurückgesetzt.
 
 interface ItemEntry {
   id: string
@@ -156,6 +175,9 @@ export default function ItemsView() {
   const [merkmalStufen, setMerkmalStufen] = useState<Record<string, string>>({})
   // INT-000109: Laufende Eingabe im offenen Stufenfeld (nur Ziffer 1–5).
   const [merkmalStufeEingabe, setMerkmalStufeEingabe] = useState<Record<string, string>>({})
+  // INT-000110: Waffenart — reine Zusatzangabe der beiden Waffenkategorien
+  // (null = keine gewählt); Pflicht beim Speichern einer Waffe.
+  const [waffenart, setWaffenart] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
   const load = () => {
@@ -186,12 +208,24 @@ export default function ItemsView() {
     setMerkmalAktiv([])
     setMerkmalStufen({})
     setMerkmalStufeEingabe({})
+    setWaffenart(null)
     setFormError(null)
     setEditingId(null)
   }
 
   const setFeld = (key: string, value: string) => {
     setFelder(prev => ({ ...prev, [key]: value }))
+  }
+
+  /**
+   * INT-000110: Kategoriewechsel — eine in der neuen Kategorie ungültige
+   * Waffenart wird zurückgesetzt (Wechsel auf Schild/Rüstung/Gegenstand oder
+   * zwischen den beiden Waffenkategorien); eine gültige Auswahl bleibt
+   * erhalten. Die Waffenart wirkt sonst auf keine anderen Felder.
+   */
+  const handleKategorieChange = (nextKategorie: string) => {
+    setKategorie(nextKategorie)
+    setWaffenart(prev => (prev !== null && isItemWaffenartKey(nextKategorie, prev) ? prev : null))
   }
 
   const toggleAttribut = (key: string, checked: boolean) => {
@@ -331,6 +365,10 @@ export default function ItemsView() {
     // INT-000109: Gespeicherte Stufen sind bereits umgewandelt — es wird
     // kein offenes Stufenfeld angezeigt.
     setMerkmalStufeEingabe({})
+    // INT-000110: Waffenart vollständig laden — nur ein für die Kategorie
+    // gültiger Key wird übernommen (defensiv; ein Waffen-Eintrag ohne
+    // gespeicherte Waffenart öffnet das Formular ohne Vorauswahl).
+    setWaffenart(readItemWaffenart(kategorieKey, cfg.waffenart))
     setName(entry.name)
     setFormError(null)
     setEditingId(entry.id)
@@ -346,8 +384,19 @@ export default function ItemsView() {
       setFormError('Bitte zuerst eine Kategorie wählen.')
       return
     }
+    // INT-000110: Waffenart ist bei den beiden Waffenkategorien Pflicht; für
+    // Schild, Rüstung und Gegenstand gilt keine Pflicht.
+    if (itemWaffenartPflicht(kategorie) && !waffenart) {
+      setFormError('Bitte eine Waffenart wählen.')
+      return
+    }
     setFormError(null)
     const config: Record<string, unknown> = { kategorie }
+    // INT-000110: reine Zusatzangabe — nur eine gültige Waffenart wird
+    // gespeichert; sie beeinflusst keine anderen Felder.
+    if (itemWaffenartPflicht(kategorie) && isItemWaffenartKey(kategorie, waffenart)) {
+      config.waffenart = waffenart
+    }
     if (verfuegbarkeit) config.verfuegbarkeit = verfuegbarkeit
     for (const feld of itemParameterFelder(kategorie)) {
       // INT-000106: „komplexitaet" kommt aus dem Stufen-Panel, nicht aus
@@ -446,6 +495,11 @@ export default function ItemsView() {
       <div style={styles.grid}>
         {eintraege.map(entry => {
           const cfg = parseConfig(entry.config)
+          const eintragKategorie = readItemKategorie(entry.config)
+          // INT-000110: Waffenart als zusätzliche Zeile der Karte (im Stil
+          // der Preis-Zeile); nur für die beiden Waffenkategorien und nur
+          // bei einer gültigen gespeicherten Waffenart.
+          const eintragWaffenart = itemWaffenartLabel(eintragKategorie, cfg.waffenart)
           // INT-000108: Karte als echter <button> statt div mit onClick —
           // damit ist jeder Eintrag (auch der alleinige einer Gruppe) im
           // Accessibility-Tree als klickbare Karte (Rolle button,
@@ -468,6 +522,9 @@ export default function ItemsView() {
                 <span style={styles.cardName}>{entry.name}</span>
                 {typeof cfg.preis === 'string' && cfg.preis !== '' && (
                   <span style={styles.cardMeta}>Preis: {cfg.preis}</span>
+                )}
+                {eintragWaffenart !== '' && (
+                  <span style={styles.cardMeta}>Waffenart: {eintragWaffenart}</span>
                 )}
               </span>
             </button>
@@ -671,13 +728,46 @@ export default function ItemsView() {
                       name="item-kategorie"
                       value={k.key}
                       checked={kategorie === k.key}
-                      onChange={() => setKategorie(k.key)}
+                      onChange={() => handleKategorieChange(k.key)}
                     />
                     <span>{k.label}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
+
+            {/* INT-000110: Panel „Waffenart" unmittelbar unter dem
+                Kategorie-Panel und vor dem Feld „Name *“ — nur bei den
+                beiden Waffenkategorien; Panel-Auswahl mit Radios (kein
+                Dropdown, kein Textfeld), genau eine Wahl. */}
+            {itemWaffenarten(kategorie).length > 0 && (
+              <fieldset style={styles.panel}>
+                <legend style={styles.panelLegend}>Waffenart</legend>
+                <div style={styles.kategorieGrid}>
+                  {itemWaffenarten(kategorie).map(waffenartDef => (
+                    <label
+                      key={waffenartDef.key}
+                      style={{
+                        ...styles.kategorieOption,
+                        ...(waffenart === waffenartDef.key ? styles.kategorieOptionSelected : {}),
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="item-waffenart"
+                        value={waffenartDef.key}
+                        checked={waffenart === waffenartDef.key}
+                        onChange={() => setWaffenart(waffenartDef.key)}
+                      />
+                      <span>{waffenartDef.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <span style={styles.fieldHint}>
+                  Genau eine Waffenart wählen (jede Wahl ersetzt die vorherige); Pflichtfeld bei Nah- und Fernkampfwaffen.
+                </span>
+              </fieldset>
+            )}
 
             <div style={styles.formRow}>
               <label style={styles.label} htmlFor="item-name">Name *</label>
@@ -914,6 +1004,9 @@ function ItemDetail({ entry }: { entry: ItemEntry }) {
     komplexitaetsStufe ? itemKomplexitaetsStufeLabel(komplexitaetsStufe) : null,
     komplexitaetAnleitung ? 'Anleitung' : null,
   ].filter(Boolean).join(' + ')
+  // INT-000110: Waffenart als eigene Detailzeile — nur bei den beiden
+  // Waffenkategorien und nur bei einer gültigen gespeicherten Waffenart.
+  const waffenartAnzeige = itemWaffenartLabel(kategorieKey, cfg.waffenart)
 
   return (
     <div style={styles.detailContent}>
@@ -940,6 +1033,11 @@ function ItemDetail({ entry }: { entry: ItemEntry }) {
           </div>
         ) : null
       })}
+      {waffenartAnzeige !== '' && (
+        <div style={styles.detailZeile}>
+          <span style={styles.detailZeileLabel}>Waffenart:</span> {waffenartAnzeige}
+        </div>
+      )}
       {attribute.length > 0 && (
         <div style={styles.detailZeile}>
           <span style={styles.detailZeileLabel}>Attribute:</span>{' '}
