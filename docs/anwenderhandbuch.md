@@ -2189,7 +2189,9 @@ das Formular zeigt — jede Kategorie bietet genau ihre eigenen Parameter an,
 keine Felder fremder Kategorien. Merkmale gibt es je Kategorie als eigene
 Auswahl: Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein
 und aus; bei den *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld
-(INT-000107). Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
+(INT-000107; Platzierung unterhalb der Checkbox in derselben Zelle mit
+   festem Zeilenabstand seit INT-000108). Die Verfügbarkeit ist auf vier
+   feste Stufen begrenzt.
 
 ### Voraussetzungen
 
@@ -2232,7 +2234,8 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
    Attribute per Checkbox. Das Panel „Attribute“ ist eine reine
    Ankreuzauswahl — es gibt dort kein Textfeld (INT-000106). Beide Panels
    sind optisch gleich aufgebaut: gleiche Zellgrößen und gleiche Anordnung
-   der zehn Checkboxen (INT-000107). Im Panel „Mindestattribute“ erscheint
+   der zehn Checkboxen (INT-000107) — seit INT-000108 je fünf Checkboxen pro
+   Zeile. Im Panel „Mindestattribute“ erscheint
    je angekreuztem Attribut ein Textfeld für den
    Modifikator (z. B. „+1“). Pro Panel sind **maximal zwei Attribute**
    gleichzeitig aktiv: weitere Checkboxen sind dann gesperrt. Beim Abwählen
@@ -2241,14 +2244,13 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 7. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
    Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein und aus
    (anklicken = wählen, erneut anklicken = abwählen). Bei den mit „*“
-   markierten Merkmalen erscheint beim Ankreuzen direkt **dahinter in
-   derselben Raster-Zelle ein Stufenfeld**, in das Sie die gewünschte Stufe
-   frei eintragen (optional); das Abwählen leert es (INT-000107). Auf
-   breiten Fenstern steht das Feld in derselben Zeile rechts der Checkbox;
-   auf schmaleren Fenstern (z. B. 1280 × 720) umbricht es innerhalb der
-   Zelle unterhalb der Checkbox (offener QA-Befund TC-INT107-04). Einfache
-   Merkmale haben weiterhin kein Textfeld. Das Panel ist als Raster mit
-   etwa fünf Merkmalen pro Zeile angeordnet.
+   markierten Merkmalen erscheint beim Ankreuzen ein **Stufenfeld unterhalb
+   der Checkbox in derselben Raster-Zelle**, in das Sie die gewünschte Stufe
+   frei eintragen (optional); das Abwählen leert es. Der Platz dafür ist von
+   Anfang an reserviert, sodass sich beim Ankreuzen **nichts verschiebt**
+   (INT-000108; der frühere QA-Befund TC-INT107-04 ist damit erledigt).
+   Einfache Merkmale haben weiterhin kein Textfeld. Das Panel ist als Raster
+   mit etwa fünf Merkmalen pro Zeile angeordnet.
 8. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
    Kategoriegruppe; ein Klick auf die Karte zeigt rechts den Detailbereich
    mit allen gespeicherten Angaben.
@@ -2275,8 +2277,8 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
   „Fernkampfwaffen (n)“, „Schilde (n)“, „Rüstungen (n)“, „Gegenstände (n)“);
   Karten zeigen Name und — falls gesetzt — den Preis.
 - Das Merkmale-Panel weist hin: „Merkmale mit * zeigen beim Ankreuzen ein
-  Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach
-  an-/abwählbar.“ Das Attribute-Panel
+  Stufenfeld unterhalb der Checkbox in derselben Zelle; Abwählen leert es.
+  Übrige Merkmale einfach an-/abwählbar.“ Das Attribute-Panel
   weist hin: „Maximal 2 Attribute gleichzeitig.“ Das Mindestattribute-Panel
   weist hin: „Maximal 2 Attribute gleichzeitig; Abwählen leert das Textfeld.“
 - Ohne Namen bzw. ohne Kategorie wird das Speichern mit einer Meldung
@@ -2298,11 +2300,11 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 | Ein Parameter fehlt, den Sie erwarten | Jede Kategorie zeigt genau ihre eigenen Parameter (siehe Tabelle oben); Felder fremder Kategorien gibt es bewusst nicht. Prüfen Sie, ob die gewünschte Kategorie gewählt ist. |
 | Eine weitere Attribut-Checkbox lässt sich nicht aktivieren | Pro Panel sind maximal zwei Attribute gleichzeitig aktiv. Heben Sie eine Auswahl auf oder verteilen Sie die Angaben auf „Attribute“ und „Mindestattribute“. |
 | Nach dem Abwählen eines Mindestattributs ist sein Wert weg | Erwartet: Abwählen leert das zugehörige Textfeld im „Mindestattribute“-Panel. Wählen Sie das Attribut erneut an und tragen Sie den Wert neu ein. Das reine „Attribute“-Panel hat keine Textfelder — dort gibt es auch keinen Wert, der verloren gehen könnte. |
-| Ein *-Merkmal lässt sich nicht mehr „hinzufügen“ | Erwartet: Seit INT-000107 gibt es keine „+“-Buttons und keine Chips mehr. Jedes Merkmal — auch mit „*“ — schalten Sie per Checkbox ein und aus; bei *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld in derselben Zeile. |
+| Ein *-Merkmal lässt sich nicht mehr „hinzufügen“ | Erwartet: Seit INT-000107 gibt es keine „+“-Buttons und keine Chips mehr. Jedes Merkmal — auch mit „*“ — schalten Sie per Checkbox ein und aus; bei *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld unterhalb der Checkbox in derselben Zelle. |
 | Nach dem Abwählen eines *-Merkmals ist seine Stufe weg | Erwartet: Abwählen leert das Stufenfeld. Kreuzen Sie das Merkmal erneut an und tragen Sie die Stufe neu ein. |
 | Der neue Eintrag ist nicht sofort zu sehen | Er steht in seiner Kategoriegruppe weiter unten in der Liste. Suchen Sie nach dem Namen in der passenden Gruppe („Nahkampfwaffen“, „Rüstungen“, „Gegenstände“ …). |
 | Ein alter Eintrag zeigt keine Parameterwerte | Bestandseinträge (Heiltrank, Ration, Seil) wurden als „Gegenstand“ ohne Parameterwerte übernommen. Öffnen Sie sie mit „Bearbeiten“ und füllen Sie die Felder nach. |
-| Ein neu angelegtes Item lässt sich in seiner Gruppe nicht anklicken (kein Detailbereich, „Bearbeiten“/„Löschen“ deaktiviert) | Möglicher offener Fehler (QA-Befund TC-INT107-06): Als alleiniger Eintrag einer Kategorie-Gruppe kann ein Item ohne Preis und ohne Verfügbarkeit als nicht anklickbare Textzeile erscheinen; ein Seiten-Neuladen ändert daran nichts. Behelf: Preis oder Verfügbarkeit setzen (dann bleibt der Eintrag auch allein klickbar) oder ein zweites Item in derselben Gruppe anlegen. |
+| Ein neu angelegtes Item lässt sich in seiner Gruppe nicht anklicken (kein Detailbereich, „Bearbeiten“/„Löschen“ deaktiviert) | Sollte nicht mehr auftreten: Seit INT-000108 ist jeder Kategorie-Eintrag eine echte Schaltfläche und damit immer anklickbar — auch der alleinige Eintrag einer Gruppe und auch ohne Preis/Verfügbarkeit. Falls es trotzdem passiert: Seite neu laden und den Eintrag erneut anklicken; bleibt es dabei, wenden Sie sich an die Betriebsseite mit dem Namen des Items und der Kategorie. |
 
 ### Speicherung
 
@@ -2324,10 +2326,11 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
   beschränkt; eine freie Angabe ist nicht vorgesehen.
 - Nur der Name ist Pflicht; alle Parameter sind freiwillig — leere Felder
   werden nicht gespeichert und erscheinen auch nicht im Detailbereich.
-- **Bekannte Einschränkung (offener QA-Befund TC-INT107-06):** Als
-  alleiniger Eintrag einer Kategorie-Gruppe kann ein neu angelegtes Item
-  ohne Preis/Verfügbarkeit als nicht anklickbare Textzeile erscheinen
-  (siehe Fehlerbehebung).
+- **Alleiniger Eintrag einer Kategorie-Gruppe (früherer QA-Befund
+  TC-INT107-06, mit INT-000108 erledigt):** Jeder Kategorie-Eintrag ist eine
+  echte Schaltfläche und damit immer anklickbar — auch der alleinige Eintrag
+  einer Gruppe und auch ohne Preis/Verfügbarkeit (siehe den
+  INT-000108-Abschnitt unten).
 - Die Pflege betrifft nur die Bibliothek: Items fließen in keine
   Charakterberechnung, und andere Reiter bzw. die Charaktererstellung bleiben
   unverändert.
@@ -2517,7 +2520,9 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf eine weitere
 Auftraggeber-Rückmeldung und zwei QA-Befunde zum Items-Formular hin wurden
 drei Stellen verfeinert; alle anderen Angaben des Reiters „Items“ bleiben
-unverändert. Technische Details:
+unverändert. Das hier beschriebene Verhalten ist implementiert und am
+26.12.2026 in der QA bestätigt (TC-INT108-01 bis TC-INT108-11, alle
+bestanden). Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
 ### Worum es geht
@@ -2567,11 +2572,21 @@ unverändert. Technische Details:
    unterhalb der Checkbox in derselben Zelle, und keine andere Zeile rutscht
    — der Zeilenabstand bleibt exakt gleich. Zusätzlich „Kritisch *“ mit
    z. B. „3“: Beide Felder sind unabhängig.
-4. Legen Sie z. B. eine Nahkampfwaffe „QA-Klinge“ an, die alleinige Eintrag
+4. Legen Sie z. B. eine Nahkampfwaffe „QA-Klinge“ an, die der alleinige Eintrag
    ihrer Gruppe ist: Die Karte „QA-Klinge“ ist anklickbar, der Detailbereich
    öffnet sich, „Bearbeiten“ lädt alle Werte, „Löschen“ zeigt den
    Bestätigungsdialog und entfernt den Eintrag; danach zeigt die Gruppe
    wieder „Keine Einträge vorhanden.“
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Eine weitere Attribut-Checkbox lässt sich nicht ankreuzen | Pro Panel sind höchstens zwei Attribute gleichzeitig aktiv; die übrigen Checkboxen sind gesperrt. Heben Sie eine Auswahl auf oder verteilen Sie die Angaben auf „Attribute“ und „Mindestattribute“. |
+| Das Feld „Modifikator für …“ fehlt nach dem Ankreuzen | Das Feld erscheint erst nach dem Ankreuzen eines Mindestattributs und liegt in der schmaleren Zelle unterhalb der Checkbox. Scrollen Sie im Formular leicht nach unten, falls es außerhalb des sichtbaren Bereichs liegt. |
+| Beim Ankreuzen eines *-Merkmals verschiebt sich etwas | Sollte nicht mehr auftreten: Der Platz für das Stufenfeld ist von Anfang an reserviert, alle Merkmal-Zellen sind gleich hoch. Bitte melden Sie den Fall an die Betriebsseite mit der Kategorie und dem Merkmal. |
+| Der neue Eintrag ist in seiner Gruppe nicht zu sehen | Er steht in der passenden Kategoriegruppe („Nahkampfwaffen“, „Rüstungen“, „Gegenstände“ …) unterhalb der Gruppenüberschrift mit der Anzahl der Einträge. Suchen Sie den Namen. |
+| Die Karte reagiert nicht auf einen Klick | Sollte nicht mehr auftreten: Jeder Eintrag ist eine Schaltfläche und per Maus wie Tastatur bedienbar. Aktualisieren Sie die Seite und klicken Sie den Eintrag erneut; bleibt es dabei, melden Sie Name und Kategorie an die Betriebsseite. |
 
 ### Voraussetzungen und Erwartungen
 

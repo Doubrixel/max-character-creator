@@ -3094,8 +3094,8 @@ Attribute/Mindestattribute, nicht für Merkmale.
 | Panel „Attribute" | Identisches Zellraster wie „Mindestattribute": derselbe Grid-Container (`attributeGrid`, `repeat(auto-fill, minmax(220px, 1fr))`) und dieselbe Zeilenstruktur (`attributeRow`) — die Checkboxen in beiden Panels haben gleiche x-Position, gleiche Breite und gleiche Reihenanordnung (verifizierbar per Bounding-Box-Vergleich ohne aktive Auswahl). Weiterhin kein Textfeld, Max-2-Sperre, Hinweis „Maximal 2 Attribute gleichzeitig.". |
 | Panel „Mindestattribute" | Unverändert (Referenzpanel): Checkbox mit Modifikator-Textfeld, Max 2, Abwählen leert das Feld. |
 | Merkmale-Raster | Raster unverändert (`.items-merkmale-grid`, ca. 5 Zellen pro Zeile auf Desktop, responsiv 3/2 Spalten). Alle Merkmale — auch *-Merkmale — sind Checkboxen (anklicken = wählen, erneut anklicken = abwählen); kein „+ … hinzufügen"-Button, kein Chip mit „×", kein „Vermerk (Instanz n)"-Textfeld im DOM. |
-| Stufenfeld | Nur *-Merkmale: beim Ankreuzen erscheint in derselben Raster-Zelle hinter der Checkbox ein Textfeld „Stufe für <Merkmal>“ (freier, optionaler Text; Speichern ohne Stufe möglich). Die Zellenzeile ist eine Flex-Zeile mit Umbruch (`flexWrap`): auf breiten Viewports (1920×1080) liegt das Feld in derselben Zeile rechts der Checkbox mit gemeinsamer y-Position, am Desktop-Standard-Viewport 1280×720 umbricht es innerhalb derselben Zelle unterhalb der Checkbox — offener QA-Befund TC-INT107-04 (PO-Entscheid über Platzierung oder Kriterium ausstehend; siehe „Prüfungen“). Abwählen entfernt das Feld samt Wert; erneutes Ankreuzen startet leer. Einfache Merkmale haben kein Textfeld. |
-| Hinweistext | Merkmale-Panel: „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.“ (alter Text „… sind mehrfach wählbar (mit optionalem Textfeld) …“ entfällt). Hinweis: Die Formulierung „in derselben Zeile“ ist der umgesetzte Text; die tatsächliche Platzierung hängt von der Fensterbreite ab — am QA-Standard-Viewport 1280×720 umbricht das Stufenfeld innerhalb der Zelle unterhalb der Checkbox (TC-INT107-04, siehe „Prüfungen“). |
+| Stufenfeld | Nur *-Merkmale: beim Ankreuzen erscheint in derselben Raster-Zelle hinter der Checkbox ein Textfeld „Stufe für <Merkmal>“ (freier, optionaler Text; Speichern ohne Stufe möglich). Die Zellenzeile ist eine Flex-Zeile mit Umbruch (`flexWrap`): auf breiten Viewports (1920×1080) liegt das Feld in derselben Zeile rechts der Checkbox mit gemeinsamer y-Position, am Desktop-Standard-Viewport 1280×720 umbricht es innerhalb derselben Zelle unterhalb der Checkbox — offener QA-Befund TC-INT107-04 (PO-Entscheid über Platzierung oder Kriterium ausstehend; mit INT-000108 erledigt, siehe „Prüfungen“ und den INT-000108-Abschnitt am Dateiende). Abwählen entfernt das Feld samt Wert; erneutes Ankreuzen startet leer. Einfache Merkmale haben kein Textfeld. |
+| Hinweistext | Merkmale-Panel: „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.“ (alter Text „… sind mehrfach wählbar (mit optionalem Textfeld) …“ entfällt). Hinweis: Die Formulierung „in derselben Zeile“ war der umgesetzte Text des INT-000107-Stands; die tatsächliche Platzierung hing von der Fensterbreite ab — am QA-Standard-Viewport 1280×720 umbrach das Stufenfeld innerhalb der Zelle unterhalb der Checkbox (TC-INT107-04). Mit INT-000108 ist der Text korrigiert: Der Hinweistext nennt nun die Platzierung „unterhalb der Checkbox in derselben Zelle“ (siehe den INT-000108-Abschnitt am Dateiende). |
 | Detailbereich | Merkmale als Namensliste in Kategorien-Reihenfolge, mit Stufe (z. B. „Defensiv 2, Kritisch 3, Zweihändig"); ohne Stufe nur der Name. Unbekannte Namen (Altbestand) bleiben sichtbar. |
 
 ### Datenspeicherung im config-JSON (bestandsschonend)
@@ -3119,7 +3119,8 @@ Attribute/Mindestattribute, nicht für Merkmale.
 ### Fehlerverhalten und offene QA-Befunde
 
 Beide im Folgenden dokumentierten Befunde sind mit INT-000108 gelöst
-(siehe den INT-000108-Abschnitt am Dateiende); die Originalbeobachtungen
+und am 26.12.2026 durch QA bestätigt (siehe den INT-000108-Abschnitt am
+Dateiende; TC-INT108-04 bzw. TC-INT108-07); die Originalbeobachtungen
 bleiben hier als Beleg stehen.
 
 Die QA vom 26.12.2026 auf Commit `2afc567d717e57e51f6ac42f635605e32bb22091`
@@ -3183,7 +3184,9 @@ bestätigtes Verhalten dargestellt (Bewertung beim PO ausstehend):
   TC-10 Bestand Heiltrank/Ration/Seil fehlerfrei. Das Frontend besitzt
   keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt über die genannten
   Testfälle.
-- FAILED (offene Befunde, siehe „Fehlerverhalten und offene QA-Befunde“):
+- FAILED (damals offene Befunde, mit INT-000108 erledigt und durch QA
+  bestätigt — siehe „Fehlerverhalten und offene QA-Befunde“ und den
+  INT-000108-Abschnitt):
   TC-INT107-04 (Stufenfeld-Platzierung am 1280×720-Viewport) und
   TC-INT107-06 (alleiniger Eintrag einer Kategorie-Gruppe ohne
   Preis/Verfügbarkeit nicht anklickbar). Die funktionalen Anteile beider
@@ -3202,6 +3205,13 @@ Ziel-Ticket INT-000108 (SF-000032, Auftraggeber-Rückmeldung vom 26.12.2026
 plus die beiden offenen QA-Befunde aus INT-000107). Umfang: ausschließlich
 `frontend/src/components/library/ItemsView.tsx` — keine Änderungen an
 Datenformaten, Backend, anderen Reitern oder der Charaktererstellung.
+Stand: 26.12.2026. Dokumentiert ist ausschließlich das implementierte und
+QA-geprüfte Verhalten (PR #63, Review ohne Findings, gemergt 26.12.2026
+03:50 UTC; automatisierte Tests grün seit 26.12.2026 03:47 UTC; QA-Testfälle
+TC-INT108-01 bis TC-INT108-11 am 26.12.2026 auf QA-Commit
+`e04b7ce164e51fee49c0e5af5b8d1d73449ed54c` alle PASSED). Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
 
 ### Verhalten
 
@@ -3226,19 +3236,110 @@ gelesen. Keine Migration, keine Backend-Änderung.
 | `frontend/src/components/library/ItemsView.tsx` | Einzige geänderte Datei: `attributeGrid` auf 5er-Raster (minmax 120 px) + `alignItems`, `attributeRow` mit `flexWrap`, Merkmale-Zellen mit fixer Höhe 62 px und absolut positioniertem Stufenfeld (`merkmalZeile`/`merkmalLabel`/`merkmalLabelAktiv`/`merkmalLabelText`/`merkmalStufenfeld`), aktualisierter Panel-Hinweistext, Karten als echte `<button>`-Elemente, INT-000108-Kommentarblock im Dateikopf. |
 | `frontend/src/theme.css`, `shared/`, `backend/` | Unverändert. |
 
+### Datenfluss
+
+1. Kategorie wählen → die Formularfelder der Kategorie werden gerendert; die
+   Attribut-Panels (nur Nahkampf-/Fernkampfwaffe), das Merkmale-Raster (nicht
+   beim Gegenstand) und das Komplexitäts-Panel erscheinen unverändert nach
+   INT-000105/INT-000106.
+2. Attributauswahl → `attributeGrid`/`attributeRow` rendern die Checkboxen in
+   fünf Spalten; die Auswahl wird in `attribute`/`mindestattribute` (Keys der
+   Attribute) gehalten. Das Modifikatorfeld je gewähltem Mindestattribut
+   schreibt in `mindestattributeModifikator` (unverändertes Format aus
+   INT-000106/INT-000107).
+3. Merkmaleauswahl → beim Ankreuzen eines *-Merkmals wird das absolut
+   positionierte Stufenfeld in der eigenen Zelle sichtbar; der Wert fließt in
+   `merkmalStufen` (Record Name → Stufe). Die Zellenhöhe ist fix, daher
+   entstehen keine Layout-Umbrüche.
+4. Speichern → unverändert über `/api/library/items` (POST/PATCH) mit dem
+   `config`-JSON (`merkmale`-Array + `merkmalStufen`-Record).
+5. Listenansicht → `renderGrid` rendert je Eintrag einen `<button>`; Klick
+   setzt die Auswahl und füllt den Detailbereich; „Bearbeiten" lädt die
+   Werte in das Formular, „Löschen" fragt im Bestätigungsdialog nach.
+
+### Validierung
+
+- Die Änderungen sind rein darstellerisch: Es gibt keine neue Eingabe-,
+  Speicher- oder Geschäftsregel. Die bestehenden Regeln bleiben maßgeblich —
+  Max-2-Sperre je Attribut-Panel, genau eine Komplexitätsstufe plus
+  unabhängiger „Anleitung"-Schalter, Stufe als freier optionaler Text ohne
+  Validierung oder Berechnung.
+- Der Panel-Hinweistext ist selbst ein geprüfter Bestandteil: Er muss die
+  tatsächliche Platzierung beschreiben (TC-INT108-06).
+- Die Kategorie-Karten sind `<button type="button">` — damit ist die
+  Klickbarkeit strukturell und nicht von Gruppengröße oder Preisangabe
+  abhängig (TC-INT108-07).
+
+### Fehlerverhalten
+
+- Kein Fehlerfall durch die Änderung selbst: Das Grid bricht bei schmalen
+  Viewports responsiv um (weiterhin `auto-fill`); das Modifikatorfeld
+  umbricht innerhalb seiner eigenen Zelle und läuft nicht in die Nachbarzelle.
+- Abwählen eines Mindestattributs leert weiterhin das zugehörige
+  Modifikatorfeld; Abwählen eines *-Merkmals entfernt Stufenfeld und Stufe
+  (INT-000107-Verhalten, in INT-000108 unverändert).
+- Die beiden offenen QA-Befunde aus INT-000107 sind erledigt: die
+  Verschiebung im Merkmale-Raster (TC-INT107-04) und der nicht klickbare
+  alleinige Kategorie-Eintrag (TC-INT107-06) — beide am 26.12.2026 durch
+  QA bestätigt (TC-INT108-04 bzw. TC-INT108-07, siehe „Prüfungen").
+- Unverändert bleiben die bestehenden Lade- und Speicherfehlerpfade
+  („Bibliothekseinträge konnten nicht geladen werden.", Pflichtfeld
+  „Bitte einen Namen eingeben.").
+
+### Persistenz
+
+- Keine Änderung an Datenformaten: `merkmale` (Array der Namen) und
+  `merkmalStufen` (Record Name → Stufe) bleiben wie in INT-000107; keine
+  Migration, keine Backend-Änderung, keine neuen Datenbankfelder.
+- Bestandseinträge (Heiltrank, Ration, Seil) bleiben vollständig les- und
+  bearbeitbar; die Kategorie-Zuordnung „Gegenstand" bleibt erhalten.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Items-Pflege
+  läuft unverändert über die bestehenden Bibliotheksrouten.
+- Keine neuen Datenfelder, keine Migration, kein Eingriff in Charaktere,
+  Formeln oder andere Bibliotheksreiter.
+- Die Karten sind Schaltflächen ohne Formular-Submit (explizit
+  `type="button"`) — die Item-Erstellung läuft weiterhin ausschließlich über
+  das Formular mit „Erstellen"/„Speichern".
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
 ### Prüfungen
 
 - Projektprüfungen laut Profil lokal ausgeführt (Stand INT-000108,
   26.12.2026): `npm test` (136 Tests, 0 Fehler),
   `npm run typecheck --workspace=backend` grün und
-  `npm run build --workspace=frontend` grün (tsc -b + vite build).
+  `npm run build --workspace=frontend` grün (tsc -b + vite build);
+  `automatedTestsGreenAt` 26.12.2026 03:47 UTC.
 - Backend-Tests betreffen die unveränderten Datenformate und laufen ohne
   Anpassungen weiter; eine Frontend-Unit-Test-Infrastruktur existiert im
   Projekt nicht — die UI-Abnahme erfolgt über die Ticket-Testfälle
-  TC-INT108-01 bis TC-INT108-11 (5er-Raster mit Bounding-Box-Nachweis,
-  Max-2-Sperre, Modifikatorfeld in der Zelle, Negativfall
-  „keine Positionsverschiebung im Merkmale-Raster", Hinweistext-Konsistenz,
-  alleiniger Eintrag klickbar inkl. Lifecycle, Regressionen 0/2+-Einträge
-  und Gegenstand-Kategorie).
+  TC-INT108-01 bis TC-INT108-11.
+- Manuelle QA am 26.12.2026 auf der QA-Instanz
+  http://100.94.36.2:3000 (QA-Commit
+  `e04b7ce164e51fee49c0e5af5b8d1d73449ed54c`, per `/api/health` verifiziert;
+  Viewport 1280×720; Accessibility Tree inkl. Bounding-Boxen; nur synthetische
+  Daten mit Präfix „QA-", alle Test-Items danach über die UI entfernt) —
+  **11 von 11 PASSED**: TC-INT108-01 5er-Raster in beiden Panels (je 2 Zeilen
+  à 5 Checkboxen, identische x-Positionen und Box-Breiten, Attribut-Panel ohne
+  Textfeld), TC-INT108-02 Max-2-Sperre in beiden Panels (dritte Checkbox
+  disabled, Klick wirkungslos), TC-INT108-03 Modifikatorfeld (Wertübernahme,
+  Verschwinden beim Abwählen, leeres Feld bei erneuter Wahl), TC-INT108-04
+  Negativfall „keine Positionsverschiebung" (alle y-Differenzen konstant,
+  Rastergesamthöhe unverändert, Stufenfeld in der eigenen Zelle),
+  TC-INT108-05 unabhängige Stufenfelder („Defensiv" 2, „Kritisch" 3), einfache
+  Merkmale ohne Feld, Abwählen entfernt Wert, Speichern ohne Stufe möglich,
+  TC-INT108-06 Hinweistext konsistent zur beobachteten Platzierung,
+  TC-INT108-07 alleiniger Kategorie-Eintrag klickbar (früherer Defekt
+  TC-INT107-06 nicht mehr reproduzierbar) inkl. Auswahl-Toggle und aktivierten
+  „Bearbeiten"/„Löschen"-Buttons, TC-INT108-08 Löschdialog (Abbrechen löscht
+  nicht, Bestätigen entfernt), TC-INT108-09 vollständiger Lifecycle ohne
+  Datenverlust, TC-INT108-10 Zwei-Einträge-Gruppe klickbar und Detailwechsel
+  korrekt, TC-INT108-11 Kategorie „Gegenstand" ohne Merkmale-/Attribut-Panels
+  und unverändertem Komplexitäts-Panel. Bestand nach dem Aufräumen wieder
+  exakt Heiltrank, Ration, Seil („3 Items").
+- Review: freigegeben ohne Findings (Commit `b40e89e57c5464db3ab04f93824efb103be9069d`);
+  PR #63 gemergt am 26.12.2026 03:50 UTC.
 - Laufzeit-Smoketest lokal (PORT≠3000): `/api/health` und
   `GET /api/library/items` antworten korrekt mit Baseline-Bestand.
