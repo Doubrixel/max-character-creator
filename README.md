@@ -137,7 +137,18 @@
     category entry is a real button — including the sole entry of a category
     group, with or without price and availability (the former open QA finding
     TC-INT107-06 is resolved). QA on 2026-12-26 passed all 11 cases
-    TC-INT108-01 to TC-INT108-11; PR #63 was merged on 2026-12-26.
+    TC-INT108-01 to TC-INT108-11; PR #63 was merged on 2026-12-26. It also
+    covers the item form refinements (INT-000109): the stage field of a
+    *-feature now sits directly to the right of the feature name in the same
+    grid row (not below it), accepts nothing but a single digit 1–5 (letters,
+    „0“, „6“–„9“ and multi-digit numbers are never entered, neither by
+    keyboard nor by paste — no error message, the input is simply refused),
+    and is converted into a roman numeral (I, II, III, IV, V) when the field
+    is left or Enter is pressed; the numeral is appended to the feature name
+    and the field then disappears, while unchecking resets name and input.
+    The stored `merkmalStufen` record holds the converted roman numeral;
+    legacy digit stages (e.g. „2“) are converted to „II“ when opened, values
+    outside 1–5 are kept unchanged so no existing data is lost.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),

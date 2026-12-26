@@ -11,12 +11,15 @@ import {
   itemKategorieDefinition,
   itemKomplexitaetsStufeLabel,
   itemMerkmale,
+  itemMerkmalStufeEingabeWert,
+  itemMerkmalStufeRoemisch,
   itemParameterFelder,
   itemVerfuegbarkeitLabel,
+  isItemMerkmalStufeZiffer,
   readItemAttributeKeys,
   readItemKomplexitaetsStufe,
   readItemMerkmalAuswahl,
-  readItemMerkmalStufen,
+  readItemMerkmalStufenAngezeigt,
   readItemMindestattribute,
   readItemKategorie,
   type ItemParameterFeld,
@@ -77,6 +80,18 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 //    zuverlässig als klickbare Karte (Rolle button, cursor=pointer)
 //    erkennbar und per Tastatur bedienbar (behebt TC-INT107-06: alleiniger
 //    Eintrag erschien als schlichter Text ohne Klick-Verhalten).
+//
+// INT-000109 (Auftraggeber-Rückmeldung zu SF-000032): Das Stufenfeld eines
+// *-Merkmals steht jetzt rechts neben dem Merkmal in derselben Zeile (nicht
+// darunter) und nimmt ausschließlich die Ziffern 1–5 entgegen — Buchstaben,
+// „0“, „6“–„9“ und mehrstellige Zahlen sind weder per Tastatur noch per
+// Paste eintragbar (Eingabeverhinderung, keine Fehlermeldung). Erst beim
+// Verlassen des Feldes oder mit Enter wird die Ziffer in die römische Ziffer
+// (I, II, III, IV, V) umgewandelt und dem Merkmalsnamen angehängt
+// (z. B. „Defensiv II *“); danach verschwindet das Textfeld. Abwählen setzt
+// Name und Eingabe zurück. Gespeichert wird der umgewandelte Wert in
+// `merkmalStufen`; Altbestände mit Ziffern-Angabe („2“) werden beim Öffnen
+// in die römische Darstellung überführt (readItemMerkmalStufenAngezeigt).
 
 interface ItemEntry {
   id: string
@@ -133,9 +148,14 @@ export default function ItemsView() {
   const [komplexitaetAnleitung, setKomplexitaetAnleitung] = useState(false)
   // INT-000107: Merkmale als reine Checkbox-Auswahl — die gewählten Namen
   // (einfache und *-Merkmale, je Name höchstens einmal); *-Merkmale führen
-  // zusätzlich eine optionale, freie Stufe (Textfeld hinter der Checkbox).
+  // zusätzlich ein optionales Stufenfeld neben der Checkbox.
+  // INT-000109: Die Stufe ist eine Ziffer 1–5; umgewandelt wird sie beim
+  // Verlassen des Feldes oder mit Enter in eine römische Ziffer, die dem
+  // Merkmalsnamen angehängt wird (`merkmalStufen`).
   const [merkmalAktiv, setMerkmalAktiv] = useState<string[]>([])
   const [merkmalStufen, setMerkmalStufen] = useState<Record<string, string>>({})
+  // INT-000109: Laufende Eingabe im offenen Stufenfeld (nur Ziffer 1–5).
+  const [merkmalStufeEingabe, setMerkmalStufeEingabe] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
 
   const load = () => {
@@ -165,6 +185,7 @@ export default function ItemsView() {
     setKomplexitaetAnleitung(false)
     setMerkmalAktiv([])
     setMerkmalStufen({})
+    setMerkmalStufeEingabe({})
     setFormError(null)
     setEditingId(null)
   }
@@ -205,6 +226,11 @@ export default function ItemsView() {
    * INT-000107: An-/Abwählen eines Merkmals — für einfache und *-Merkmale
    * identisch (anklicken = wählen, erneut anklicken = abwählen). Abwählen
    * entfernt auch die zugehörige Stufe (das Stufenfeld wird geleert).
+   *
+   * INT-000109: Abwählen setzt Name und Eingabe vollständig zurück — die
+   * römische Ziffer verschwindet aus dem Merkmalsnamen, der gespeicherte
+   * Wert und die offene Eingabe werden gelöscht. Erneutes Ankreuzen zeigt
+   * wieder den Namen ohne Ziffer und ein leeres Stufenfeld.
    */
   const toggleMerkmal = (merkmalName: string, checked: boolean) => {
     if (checked) {
@@ -218,12 +244,45 @@ export default function ItemsView() {
         delete next[merkmalName]
         return next
       })
+      setMerkmalStufeEingabe(prev => {
+        if (!(merkmalName in prev)) return prev
+        const next = { ...prev }
+        delete next[merkmalName]
+        return next
+      })
     }
   }
 
-  /** Freie, optionale Stufe eines gewählten *-Merkmals (nicht berechnet). */
-  const setMerkmalStufe = (merkmalName: string, value: string) => {
-    setMerkmalStufen(prev => ({ ...prev, [merkmalName]: value }))
+  /**
+   * INT-000109: Eingabe im Stufenfeld — es sind ausschließlich die Ziffern
+   * 1 bis 5 erlaubt. Buchstaben, „0“, „6“–„9“ und sonstige Zeichen werden
+   * gar nicht erst übernommen (Eingabeverhinderung, keine Fehlermeldung);
+   * eine mehrstellige Zahl leert das Feld (im Feld steht nie eine
+   * mehrstellige Zahl); leer ist der Feldinhalt ebenfalls zulässig.
+   */
+  const setMerkmalStufeEingabeWert = (merkmalName: string, value: string) => {
+    const angenommen = itemMerkmalStufeEingabeWert(value)
+    if (angenommen === null) return
+    setMerkmalStufeEingabe(prev => ({ ...prev, [merkmalName]: angenommen }))
+  }
+
+  /**
+   * INT-000109: Umwandlung beim Verlassen des Feldes oder mit Enter — die
+   * eingegebene Ziffer wird in die römische Ziffer umgewandelt und dem
+   * Merkmalsnamen angehängt; danach verschwindet das Textfeld. Ohne
+   * Eingabe wird nichts umgewandelt (das Merkmal wird ohne Stufe
+   * gespeichert, das Feld bleibt offen und leer).
+   */
+  const merkmalStufeUebernehmen = (merkmalName: string) => {
+    const eingabe = merkmalStufeEingabe[merkmalName] ?? ''
+    setMerkmalStufeEingabe(prev => {
+      if (!(merkmalName in prev)) return prev
+      const next = { ...prev }
+      delete next[merkmalName]
+      return next
+    })
+    if (!isItemMerkmalStufeZiffer(eingabe)) return
+    setMerkmalStufen(prev => ({ ...prev, [merkmalName]: itemMerkmalStufeRoemisch(eingabe) }))
   }
 
   const startEdit = (entry: ItemEntry) => {
@@ -256,7 +315,10 @@ export default function ItemsView() {
     // Stufe. Nur Merkmale der gewählten Kategorie werden übernommen; das
     // Formular schlägt beim Laden nie fehl.
     const merkmalAuswahl = readItemMerkmalAuswahl(cfg.merkmale)
-    const merkmalStufenGespeichert = readItemMerkmalStufen(cfg.merkmalStufen, cfg.merkmalTexte)
+    // INT-000109: Altbestand mit Ziffern-Stufe („2“) wird beim Öffnen in die
+    // römische Darstellung überführt („II“); Werte außerhalb von 1–5
+    // (z. B. „abc“) bleiben unverändert erhalten.
+    const merkmalStufenGespeichert = readItemMerkmalStufenAngezeigt(cfg.merkmalStufen, cfg.merkmalTexte)
     const defs = itemMerkmale(kategorieKey)
     setMerkmalAktiv(defs.filter(d => merkmalAuswahl.includes(d.name)).map(d => d.name))
     setMerkmalStufen(
@@ -266,6 +328,9 @@ export default function ItemsView() {
           .map(d => [d.name, merkmalStufenGespeichert[d.name]]),
       ),
     )
+    // INT-000109: Gespeicherte Stufen sind bereits umgewandelt — es wird
+    // kein offenes Stufenfeld angezeigt.
+    setMerkmalStufeEingabe({})
     setName(entry.name)
     setFormError(null)
     setEditingId(entry.id)
@@ -314,8 +379,9 @@ export default function ItemsView() {
     if (kategorie !== DEFAULT_ITEM_KATEGORIE) {
       // INT-000107: Auswahl als Array der Merkmalsnamen (kanonische Reihen-
       // folge der Kategorieliste, je Name höchstens einmal); Stufen als
-      // `merkmalStufen` — freie, optionale Texte, nur nicht-leere Einträge
-      // werden gespeichert (Speichern ohne ausgefüllte Stufe ist möglich).
+      // `merkmalStufen` — INT-000109: die bereits umgewandelte römische
+      // Ziffer, nur nicht-leere Einträge werden gespeichert (Speichern ohne
+      // Stufe ist möglich).
       // Das alte Instanz-Format (Instanz-Zahlen/`merkmalTexte`) wird damit
       // beim nächsten Speichern abgelöst.
       const auswahl = itemMerkmale(kategorie)
@@ -687,12 +753,22 @@ export default function ItemsView() {
                         Merkmale — auch die mit * — sind normale Checkboxen
                         (anklicken = wählen, erneut anklicken = abwählen).
                         INT-000108: Jede Zelle hat von Anfang an eine fixe,
-                        einheitliche Höhe mit reserviertem Platz für das
-                        Stufenfeld eines *-Merkmals — beim Ankreuzen
-                        verschiebt sich nichts. */}
+                        einheitliche Höhe mit reserviertem Platz — beim
+                        Ankreuzen verschiebt sich nichts.
+                        INT-000109: Das Stufenfeld eines *-Merkmals steht
+                        rechts neben dem Merkmal in derselben Zeile (nicht
+                        darunter) und nimmt nur die Ziffern 1–5 entgegen. */}
                     <div className="items-merkmale-grid">
                       {itemMerkmale(kategorie).map(merkmalDef => {
                         const istAktiv = merkmalAktiv.includes(merkmalDef.name)
+                        // INT-000109: Bereits umgewandelte Stufe (römische
+                        // Ziffer) wird dem Merkmalsnamen angehängt; solange
+                        // keine Stufe gesetzt ist, ist das Stufenfeld offen.
+                        const stufe = merkmalStufen[merkmalDef.name]
+                        const stufenfeldOffen = istAktiv && stufe === undefined
+                        const beschriftung = merkmalDef.mehrfach
+                          ? `${merkmalDef.name}${stufe ? ` ${stufe}` : ''} *`
+                          : merkmalDef.name
                         return (
                           <div key={merkmalDef.name} style={styles.merkmalZeile}>
                             <label style={istAktiv ? styles.merkmalLabelAktiv : styles.merkmalLabel}>
@@ -702,24 +778,41 @@ export default function ItemsView() {
                                 onChange={e => toggleMerkmal(merkmalDef.name, e.target.checked)}
                               />
                               <span style={styles.merkmalLabelText}>
-                                {merkmalDef.mehrfach ? `${merkmalDef.name} *` : merkmalDef.name}
+                                {beschriftung}
                               </span>
                             </label>
-                            {/* Nur *-Merkmale: freies, optionales Stufenfeld —
-                                INT-000108: absolut innerhalb der eigenen Zelle
-                                unterhalb der Checkbox im von Anfang an
-                                reservierten Platz positioniert; sein Erscheinen
-                                ändert keine Zellen-/Zeilenhöhe und verschiebt
-                                keine Nachbarzellen. Abwählen entfernt es samt
-                                Wert. */}
-                            {merkmalDef.mehrfach && istAktiv && (
+                            {/* Nur *-Merkmale: Stufenfeld rechts neben dem
+                                Merkmal in derselben Zeile (INT-000109). Es
+                                nimmt ausschließlich eine einzelne Ziffer 1–5
+                                entgegen; beim Verlassen oder mit Enter wird
+                                die Ziffer in eine römische Ziffer umgewandelt
+                                und dem Merkmalsnamen angehängt — danach
+                                verschwindet das Feld. Abwählen entfernt es
+                                samt Wert. */}
+                            {merkmalDef.mehrfach && stufenfeldOffen && (
                               <input
                                 type="text"
+                                inputMode="numeric"
                                 aria-label={`Stufe für ${merkmalDef.name}`}
-                                placeholder="z. B. 2"
+                                placeholder="1–5"
                                 style={styles.merkmalStufenfeld}
-                                value={merkmalStufen[merkmalDef.name] ?? ''}
-                                onChange={e => setMerkmalStufe(merkmalDef.name, e.target.value)}
+                                value={merkmalStufeEingabe[merkmalDef.name] ?? ''}
+                                onChange={e => setMerkmalStufeEingabeWert(merkmalDef.name, e.target.value)}
+                                onBlur={() => merkmalStufeUebernehmen(merkmalDef.name)}
+                                onKeyDown={e => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault()
+                                    merkmalStufeUebernehmen(merkmalDef.name)
+                                  }
+                                }}
+                                onPaste={e => {
+                                  // INT-000109: Unzulässige Werte (Buchstaben,
+                                  // „0“, „6“–„9“, mehrstellige Zahlen) sind
+                                  // auch per Paste nicht eintragbar.
+                                  if (!isItemMerkmalStufeZiffer(e.clipboardData.getData('text'))) {
+                                    e.preventDefault()
+                                  }
+                                }}
                               />
                             )}
                           </div>
@@ -727,7 +820,7 @@ export default function ItemsView() {
                       })}
                     </div>
                     <span style={styles.fieldHint}>
-                      Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld unterhalb der Checkbox in derselben Zelle; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.
+                      Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld rechts neben dem Merkmal in derselben Zeile; eintragbar sind nur die Ziffern 1–5, die beim Verlassen des Feldes oder mit Enter in eine römische Ziffer (I–V) umgewandelt und dem Merkmal angehängt werden. Abwählen setzt Name und Stufe zurück. Übrige Merkmale einfach an-/abwählbar.
                     </span>
                   </fieldset>
                 )}
@@ -801,12 +894,15 @@ function ItemDetail({ entry }: { entry: ItemEntry }) {
   // Altbestand im Instanz-Format (Instanz-Zahlen/`merkmalTexte`) wird
   // defensiv auf die neue Darstellung abgebildet — unbekannte Namen bleiben
   // sichtbar.
+  // INT-000109: Die Stufe wird in der Detailanzeige als römische Ziffer
+  // ausgegeben („Defensiv II“); Altbestand mit Ziffern-Angabe („2“) wird
+  // dabei umgewandelt, Werte außerhalb von 1–5 bleiben unverändert.
   const attribute = readItemAttributeKeys(cfg.attribute)
   const mindestattribute = readItemMindestattribute(cfg.mindestattribute)
   const komplexitaetsStufe = readItemKomplexitaetsStufe(cfg.komplexitaet)
   const komplexitaetAnleitung = cfg.komplexitaetAnleitung === true
   const merkmalAuswahl = readItemMerkmalAuswahl(cfg.merkmale)
-  const merkmalStufen = readItemMerkmalStufen(cfg.merkmalStufen, cfg.merkmalTexte)
+  const merkmalStufen = readItemMerkmalStufenAngezeigt(cfg.merkmalStufen, cfg.merkmalTexte)
   const merkmalDefs = itemMerkmale(kategorieKey)
   const merkmaleAnzeige = [
     ...merkmalDefs
@@ -1020,36 +1116,45 @@ const styles: Record<string, React.CSSProperties> = {
     outline: 'none', width: 110,
   },
   /* INT-000108: Zelle im Merkmale-Raster — von Anfang an fixe, einheitliche
-     Höhe für alle Zellen: 2 Beschriftungszeilen (à 18px, für lange
-     Merkmalsnamen) + 2px Abstand + 24px reservierter Stufenfeld-Bereich
-     = 62px. Erscheint das Stufenfeld eines *-Merkmals, füllt es nur diesen
-     reservierten Bereich (absolute Positionierung innerhalb der Zelle) —
-     keine Zelle, Zeile oder der Panel-Hinweistext verschiebt sich, die
-     Rastergesamthöhe bleibt konstant. */
+     Höhe für alle Zellen (62px): 2 Beschriftungszeilen à 18px (für lange
+     Merkmalsnamen) + Abstand + reservierter Bereich für das Stufenfeld.
+     Das Erscheinen oder Verschwinden des Stufenfelds ändert daher keine
+     Zellen-/Zeilenhöhe, keine y-Position anderer Zellen und nicht die
+     Rastergesamthöhe (löst TC-INT107-04).
+     INT-000109: Das Stufenfeld steht jetzt rechts neben dem Merkmal in
+     derselben Zeile und läuft im Flex-Layout der Zelle mit (kein absolutes
+     Positionieren mehr); die fixe Zellenhöhe bleibt erhalten, damit das
+     Feld ohne Layout-Verschiebung erscheinen und verschwinden kann. */
   merkmalZeile: {
     position: 'relative', height: 62, minWidth: 0,
-    display: 'flex', alignItems: 'flex-start', gap: 8,
+    display: 'flex', alignItems: 'flex-start', gap: 6,
   },
   merkmalLabel: {
     display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 14,
-    color: 'var(--text-primary)', cursor: 'pointer', minWidth: 0, flex: 1,
+    color: 'var(--text-primary)', cursor: 'pointer',
+    // INT-000109: Die Beschriftung darf schrumpfen, damit das Stufenfeld
+    // rechts daneben in derselben Zeile Platz hat; der Text bricht innerhalb
+    // der Beschriftung um (merkmalLabelText).
+    flex: '0 1 auto', minWidth: 0,
   },
   merkmalLabelAktiv: {
     display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 14,
-    color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', minWidth: 0, flex: 1,
+    color: 'var(--accent)', fontWeight: 600, cursor: 'pointer',
+    flex: '0 1 auto', minWidth: 0,
   },
   merkmalLabelText: {
+    flex: '1 1 auto', minWidth: 0,
     lineHeight: '18px', overflowWrap: 'anywhere',
   },
-  /* INT-000108: Stufenfeld eines *-Merkmals — liegt absolut unterhalb der
-     Checkbox im reservierten Bereich der eigenen Zelle (top 38 = 2
-     Beschriftungszeilen + Abstand, height 24 füllt den Bereich bis zur
-     Zellhöhe 62 exakt aus). Absolute Positionierung = null Einfluss auf
-     das Layout anderer Zellen. */
+  /* INT-000109: Stufenfeld eines *-Merkmals — steht rechts neben dem
+     Merkmal in derselben Zeile (DOM-Nachbar der Checkbox, gleiche
+     y-Position). Es ist schmal (nur eine Ziffer 1–5) und die Zelle behält
+     ihre fixe Höhe, daher verschiebt sein Erscheinen oder Verschwinden
+     keine andere Zelle, Zeile oder den Panel-Hinweistext. */
   merkmalStufenfeld: {
-    position: 'absolute', left: 0, right: 0, top: 38, height: 24,
-    boxSizing: 'border-box', padding: '2px 8px', fontSize: 13,
-    color: 'var(--text-primary)', outline: 'none',
+    flex: '0 0 38px', width: 38, height: 24,
+    boxSizing: 'border-box', padding: '2px 4px', fontSize: 12,
+    textAlign: 'center', color: 'var(--text-primary)', outline: 'none',
     background: 'var(--bg-secondary)', border: '1px solid var(--border)',
     borderRadius: 6,
   },
