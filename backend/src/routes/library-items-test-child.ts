@@ -419,6 +419,94 @@ try {
   assert.equal(ohneAnleitungConfig.komplexitaet, 'fachmann');
   assert.equal(ohneAnleitungConfig.komplexitaetAnleitung, undefined);
   assert.equal(shared.readItemKomplexitaetsStufe(ohneAnleitungConfig.komplexitaet), 'fachmann');
+
+  // -----------------------------------------------------------------
+  // INT-000107: *-Merkmale als Checkbox mit Stufenfeld statt Instanz-
+  // Chips. Speicherformat: `merkmale` als Array der Namen (je Name
+  // höchstens einmal), `merkmalStufen` als Record mit nur nicht-leeren
+  // Einträgen; Altbestand im Instanz-Format wird defensiv gelesen.
+  // -----------------------------------------------------------------
+
+  // 1. Neu-Formular-Muster: Nahkampfwaffe mit zwei Attributen (reine
+  //    Ankreuzauswahl), Mindestattribut mit Modifikator, „Defensiv"
+  //    angekreuzt mit Stufe „2", „Zweihändig" ohne Stufe (Speichern ohne
+  //    ausgefüllte Stufe ist möglich).
+  const nk107Antwort = await postItem({
+    name: 'QA-NK-Waffe-107',
+    config: JSON.stringify({
+      kategorie: 'nahkampfwaffe',
+      verfuegbarkeit: 'dorf',
+      preis: '25',
+      attribute: ['MUT', 'KRA'],
+      mindestattribute: { KRA: '1' },
+      merkmale: ['Defensiv', 'Zweihändig'],
+      merkmalStufen: { Defensiv: '2' },
+    }),
+  });
+  assert.equal(nk107Antwort.status, 201, await nk107Antwort.clone().text());
+  const nk107 = await nk107Antwort.json() as LibraryEntry;
+  const nk107Config = configOf(nk107);
+  // Gespeichert wird exakt das neue Format (kein merkmalTexte mehr).
+  assert.deepEqual(nk107Config.merkmale, ['Defensiv', 'Zweihändig']);
+  assert.deepEqual(nk107Config.merkmalStufen, { Defensiv: '2' });
+  assert.equal(nk107Config.merkmalTexte, undefined);
+  // Rücklesen über die neuen Helfer.
+  const nk107Einzel = await (await app.request(`/api/library/items/${nk107.id}`)).json() as LibraryEntry;
+  const nk107EinzelConfig = configOf(nk107Einzel);
+  assert.deepEqual(
+    shared.readItemMerkmalAuswahl(nk107EinzelConfig.merkmale),
+    ['Defensiv', 'Zweihändig'],
+  );
+  assert.deepEqual(
+    shared.readItemMerkmalStufen(nk107EinzelConfig.merkmalStufen, nk107EinzelConfig.merkmalTexte),
+    { Defensiv: '2' },
+  );
+
+  // 2. Bearbeiten: Stufe ändern und ein *-Merkmal abwählen — das
+  //    Stufenfeld-Inhalt-Verhalten (Abwählen leert) schlägt sich im
+  //    gespeicherten Format nieder.
+  const patch107 = await app.request(`/api/library/items/${nk107.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'QA-NK-Waffe-107 Bearbeitet',
+      config: JSON.stringify({
+        kategorie: 'nahkampfwaffe',
+        attribute: ['MUT', 'KRA'],
+        merkmale: ['Kritisch'],
+        merkmalStufen: { Kritisch: '3' },
+      }),
+    }),
+  });
+  assert.equal(patch107.status, 200, await patch107.clone().text());
+  const gepatcht107Config = configOf(await patch107.json() as LibraryEntry);
+  assert.deepEqual(gepatcht107Config.merkmale, ['Kritisch']);
+  assert.deepEqual(gepatcht107Config.merkmalStufen, { Kritisch: '3' });
+
+  // 3. Altbestand im INT-000106-Instanz-Format (mehrere Instanzen eines
+  //    *-Merkmals inkl. Texte) bleibt fehlerfrei lesbar: erstes Vorkommen
+  //    als angekreuzt mit dessen Stufe — kein Datenverlust, keine Migration.
+  const legacyAntwort = await postItem({
+    name: 'QA-Alt-Instanz-Format',
+    config: JSON.stringify({
+      kategorie: 'nahkampfwaffe',
+      merkmale: { Defensiv: 2, Zweihändig: 1 },
+      merkmalTexte: { Defensiv: ['Wert A', 'Wert B'] },
+    }),
+  });
+  assert.equal(legacyAntwort.status, 201, await legacyAntwort.clone().text());
+  const legacy = await legacyAntwort.json() as LibraryEntry;
+  const legacyEinzel = await (await app.request(`/api/library/items/${legacy.id}`)).json() as LibraryEntry;
+  const legacyConfig = configOf(legacyEinzel);
+  const legacyAuswahl = shared.readItemMerkmalAuswahl(legacyConfig.merkmale);
+  const legacyStufen = shared.readItemMerkmalStufen(legacyConfig.merkmalStufen, legacyConfig.merkmalTexte);
+  assert.deepEqual(legacyAuswahl, ['Defensiv', 'Zweihändig']);
+  assert.equal(legacyAuswahl.filter(n => n === 'Defensiv').length, 1);
+  assert.deepEqual(legacyStufen, { Defensiv: 'Wert A' });
+
+  // 4. Aufräumen der synthetischen Testdaten.
+  assert.equal((await app.request(`/api/library/items/${nk107.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await app.request(`/api/library/items/${legacy.id}`, { method: 'DELETE' })).status, 200);
 } finally {
   db.$client.close();
 }

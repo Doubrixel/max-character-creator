@@ -15,7 +15,8 @@ import {
   itemVerfuegbarkeitLabel,
   readItemAttributeKeys,
   readItemKomplexitaetsStufe,
-  readItemMerkmalTexte,
+  readItemMerkmalAuswahl,
+  readItemMerkmalStufen,
   readItemMindestattribute,
   readItemKategorie,
   type ItemParameterFeld,
@@ -42,6 +43,20 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 // 3. Merkmale als kompaktes Raster (etwa 5 pro Zeile, siehe
 //    .items-merkmale-grid in der theme.css); *-Merkmale als Instanzen mit je
 //    eigenem, optionalem Textfeld (freier Vermerk/Wert).
+//
+// INT-000107 (Auftraggeber-Rückmeldung): zwei weitere Verfeinerungen —
+// 1. „Attribute" übernimmt das Layout des Mindestattribute-Panels (gleiche
+//    Zellgrößen, gleiche Anordnung der 10 Checkboxen, identische Struktur
+//    attributeGrid + attributeRow); es bleibt eine reine Ankreuzauswahl ohne
+//    Textfelder, Max-2-Sperre und Hinweistext bleiben.
+// 2. *-Merkmale sind normale Checkboxen wie alle übrigen (anklicken = wählen,
+//    erneut anklicken = abwählen) — keine „+ hinzufügen"-Buttons, keine
+//    Chips mit „×", keine „Vermerk (Instanz n)"-Textfelder mehr. Beim
+//    Ankreuzen erscheint dahinter, in derselben Zeile rechts der Checkbox,
+//    ein Textfeld für die gewünschte Stufe (frei, optional; Abwählen leert
+//    es). Speicherformat: `merkmale` als Array der Namen, `merkmalStufen`
+//    als Record Name → Stufe; Altbestand im Instanz-Format wird defensiv
+//    gelesen (readItemMerkmalAuswahl/readItemMerkmalStufen).
 
 interface ItemEntry {
   id: string
@@ -73,38 +88,6 @@ function readStringRecord(value: unknown): Record<string, string> {
   return result
 }
 
-function readMerkmalAnzahlen(value: unknown): Record<string, number> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  const result: Record<string, number> = {}
-  for (const [name, entry] of Object.entries(value)) {
-    if (typeof entry === 'number' && Number.isFinite(entry) && entry >= 1) {
-      result[name] = Math.floor(entry)
-    } else if (entry === true) {
-      result[name] = 1
-    }
-  }
-  return result
-}
-
-/**
- * Merkmale-Zustand (INT-000106): Record aus Merkmalname → Array der
- * Instanz-Texte. Die Array-Länge ist die Instanzzahl; einfache Merkmale
- * führen höchstens den einen Eintrag ohne Textfeld. Die optionalen
- * Instanz-Texte werden beim Speichern als `merkmalTexte` abgelegt.
- */
-type MerkmaleZustand = Record<string, string[]>
-
-/** Baut den Merkmale-Zustand aus dem config-JSON (Instanz-Zahlen + Texte). */
-function readMerkmaleZustand(cfg: Record<string, unknown>): MerkmaleZustand {
-  const anzahlen = readMerkmalAnzahlen(cfg.merkmale)
-  const texte = readItemMerkmalTexte(cfg.merkmalTexte, anzahlen)
-  const zustand: MerkmaleZustand = {}
-  for (const [merkmalName, anzahl] of Object.entries(anzahlen)) {
-    zustand[merkmalName] = texte[merkmalName] ?? Array.from({ length: anzahl }, () => '')
-  }
-  return zustand
-}
-
 export default function ItemsView() {
   const { reportApiError } = useAppContext()
   const [entries, setEntries] = useState<ItemEntry[]>([])
@@ -128,9 +111,11 @@ export default function ItemsView() {
   // Stufe (null = keine gewählt) plus unabhängiger Zusatzschalter „Anleitung".
   const [komplexitaetsStufe, setKomplexitaetsStufe] = useState<string | null>(null)
   const [komplexitaetAnleitung, setKomplexitaetAnleitung] = useState(false)
-  // INT-000106: Merkmale als Raster; *-Merkmale als Instanz-Arrays mit je
-  // eigenem, optionalem Textfeld.
-  const [merkmale, setMerkmale] = useState<MerkmaleZustand>({})
+  // INT-000107: Merkmale als reine Checkbox-Auswahl — die gewählten Namen
+  // (einfache und *-Merkmale, je Name höchstens einmal); *-Merkmale führen
+  // zusätzlich eine optionale, freie Stufe (Textfeld hinter der Checkbox).
+  const [merkmalAktiv, setMerkmalAktiv] = useState<string[]>([])
+  const [merkmalStufen, setMerkmalStufen] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
 
   const load = () => {
@@ -158,7 +143,8 @@ export default function ItemsView() {
     setMindestAttributWerte({})
     setKomplexitaetsStufe(null)
     setKomplexitaetAnleitung(false)
-    setMerkmale({})
+    setMerkmalAktiv([])
+    setMerkmalStufen({})
     setFormError(null)
     setEditingId(null)
   }
@@ -195,38 +181,29 @@ export default function ItemsView() {
     setMindestAttributWerte(prev => ({ ...prev, [key]: value }))
   }
 
-  const addMerkmalInstanz = (merkmalName: string) => {
-    setMerkmale(prev => ({ ...prev, [merkmalName]: [...(prev[merkmalName] ?? []), ''] }))
+  /**
+   * INT-000107: An-/Abwählen eines Merkmals — für einfache und *-Merkmale
+   * identisch (anklicken = wählen, erneut anklicken = abwählen). Abwählen
+   * entfernt auch die zugehörige Stufe (das Stufenfeld wird geleert).
+   */
+  const toggleMerkmal = (merkmalName: string, checked: boolean) => {
+    if (checked) {
+      if (merkmalAktiv.includes(merkmalName)) return
+      setMerkmalAktiv([...merkmalAktiv, merkmalName])
+    } else {
+      setMerkmalAktiv(merkmalAktiv.filter(n => n !== merkmalName))
+      setMerkmalStufen(prev => {
+        if (!(merkmalName in prev)) return prev
+        const next = { ...prev }
+        delete next[merkmalName]
+        return next
+      })
+    }
   }
 
-  /** Entfernt genau die eine Instanz (inkl. ihres Textfeld-Werts). */
-  const removeMerkmalInstanz = (merkmalName: string, index: number) => {
-    setMerkmale(prev => {
-      const texte = prev[merkmalName]
-      if (!texte || index < 0 || index >= texte.length) return prev
-      const next = { ...prev }
-      const rest = texte.filter((_, i) => i !== index)
-      if (rest.length > 0) next[merkmalName] = rest
-      else delete next[merkmalName]
-      return next
-    })
-  }
-
-  const setMerkmalText = (merkmalName: string, index: number, value: string) => {
-    setMerkmale(prev => {
-      const texte = prev[merkmalName]
-      if (!texte || index < 0 || index >= texte.length) return prev
-      return { ...prev, [merkmalName]: texte.map((t, i) => (i === index ? value : t)) }
-    })
-  }
-
-  const toggleEinfachesMerkmal = (merkmalName: string, checked: boolean) => {
-    setMerkmale(prev => {
-      const next = { ...prev }
-      if (checked) next[merkmalName] = ['']
-      else delete next[merkmalName]
-      return next
-    })
+  /** Freie, optionale Stufe eines gewählten *-Merkmals (nicht berechnet). */
+  const setMerkmalStufe = (merkmalName: string, value: string) => {
+    setMerkmalStufen(prev => ({ ...prev, [merkmalName]: value }))
   }
 
   const startEdit = (entry: ItemEntry) => {
@@ -245,7 +222,24 @@ export default function ItemsView() {
     // Vorauswahl) und unabhängiger „Anleitung"-Schalter.
     setKomplexitaetsStufe(readItemKomplexitaetsStufe(cfg.komplexitaet))
     setKomplexitaetAnleitung(cfg.komplexitaetAnleitung === true)
-    setMerkmale(readMerkmaleZustand(cfg))
+    // INT-000107: Merkmale defensiv lesen — das neue Format (Array der Namen
+    // plus `merkmalStufen`) und der Altbestand im Instanz-Format (Instanz-
+    // Zahlen in `merkmale`, Instanz-Texte in `merkmalTexte`) landen
+    // gleichermaßen als angekreuzte Checkbox; mehrere Instanzen eines
+    // *-Merkmals kollabieren zu einer Auswahl mit der ersten nicht-leeren
+    // Stufe. Nur Merkmale der gewählten Kategorie werden übernommen; das
+    // Formular schlägt beim Laden nie fehl.
+    const merkmalAuswahl = readItemMerkmalAuswahl(cfg.merkmale)
+    const merkmalStufenGespeichert = readItemMerkmalStufen(cfg.merkmalStufen, cfg.merkmalTexte)
+    const defs = itemMerkmale(kategorie)
+    setMerkmalAktiv(defs.filter(d => merkmalAuswahl.includes(d.name)).map(d => d.name))
+    setMerkmalStufen(
+      Object.fromEntries(
+        defs
+          .filter(d => merkmalAuswahl.includes(d.name) && merkmalStufenGespeichert[d.name] !== undefined)
+          .map(d => [d.name, merkmalStufenGespeichert[d.name]]),
+      ),
+    )
     setName(entry.name)
     setFormError(null)
     setEditingId(entry.id)
@@ -292,20 +286,23 @@ export default function ItemsView() {
       if (Object.keys(mindestattribute).length > 0) config.mindestattribute = mindestattribute
     }
     if (kategorie !== DEFAULT_ITEM_KATEGORIE) {
-      // INT-000106: Instanz-Zahlen (Format wie in INT-000105) plus optionale
-      // Instanz-Texte — index-glatt, nur wenn mindestens ein Text gesetzt ist.
-      const merkmaleSpeicher: Record<string, number> = {}
-      const merkmalTexteSpeicher: Record<string, string[]> = {}
-      for (const [merkmalName, texte] of Object.entries(merkmale)) {
-        if (texte.length === 0) continue
-        merkmaleSpeicher[merkmalName] = texte.length
-        if (texte.some(t => t !== '')) merkmalTexteSpeicher[merkmalName] = texte
-      }
-      if (Object.keys(merkmaleSpeicher).length > 0) {
-        config.merkmale = merkmaleSpeicher
-        if (Object.keys(merkmalTexteSpeicher).length > 0) {
-          config.merkmalTexte = merkmalTexteSpeicher
+      // INT-000107: Auswahl als Array der Merkmalsnamen (kanonische Reihen-
+      // folge der Kategorieliste, je Name höchstens einmal); Stufen als
+      // `merkmalStufen` — freie, optionale Texte, nur nicht-leere Einträge
+      // werden gespeichert (Speichern ohne ausgefüllte Stufe ist möglich).
+      // Das alte Instanz-Format (Instanz-Zahlen/`merkmalTexte`) wird damit
+      // beim nächsten Speichern abgelöst.
+      const auswahl = itemMerkmale(kategorie)
+        .filter(d => merkmalAktiv.includes(d.name))
+        .map(d => d.name)
+      if (auswahl.length > 0) {
+        config.merkmale = auswahl
+        const stufen: Record<string, string> = {}
+        for (const merkmalName of auswahl) {
+          const stufe = (merkmalStufen[merkmalName] ?? '').trim()
+          if (stufe) stufen[merkmalName] = stufe
         }
+        if (Object.keys(stufen).length > 0) config.merkmalStufen = stufen
       }
     }
     const body = {
@@ -391,26 +388,33 @@ export default function ItemsView() {
    * die 10 Checkboxen, kein Modifikator-Textfeld (weder sichtbar noch im DOM),
    * keine Platzhalter; das dritte Ankreuzfeld bleibt bei zwei aktiven
    * Attributen gesperrt (Max 2).
+   *
+   * INT-000107: Identisches Layout wie „Mindestattribute" — gleiche Zellen
+   * (attributeGrid) und gleiche Zeilenstruktur (attributeRow), sodass die
+   * Checkboxen in beiden Panels gleich groß und gleich angeordnet sind;
+   * referenziert ist das unveränderte Mindestattribute-Panel.
    */
   const renderAttributPanel = (aktive: string[]) => {
     const amLimit = aktive.length >= ITEM_MAX_ATTRIBUTE_AKTIV
     return (
       <fieldset style={styles.panel} key="attribute">
         <legend style={styles.panelLegend}>Attribute</legend>
-        <div style={styles.attributeCheckboxGrid}>
+        <div style={styles.attributeGrid}>
           {ATTRIBUTE_KEYS.map(key => {
             const istAktiv = aktive.includes(key)
             const gesperrt = !istAktiv && amLimit
             return (
-              <label key={key} style={istAktiv ? styles.attributeLabelAktiv : styles.attributeLabel}>
-                <input
-                  type="checkbox"
-                  checked={istAktiv}
-                  disabled={gesperrt}
-                  onChange={e => toggleAttribut(key, e.target.checked)}
-                />
-                <span>{key}</span>
-              </label>
+              <div key={key} style={styles.attributeRow}>
+                <label style={istAktiv ? styles.attributeLabelAktiv : styles.attributeLabel}>
+                  <input
+                    type="checkbox"
+                    checked={istAktiv}
+                    disabled={gesperrt}
+                    onChange={e => toggleAttribut(key, e.target.checked)}
+                  />
+                  <span>{key}</span>
+                </label>
+              </div>
             )
           })}
         </div>
@@ -635,7 +639,8 @@ export default function ItemsView() {
                   ),
                 )}
 
-                {/* INT-000106: „Attribute" ohne Textfelder;
+                {/* INT-000107: „Attribute" mit demselben Zellraster wie
+                    „Mindestattribute" (ohne Textfelder);
                     „Mindestattribute" unverändert mit Modifikator-Textfeld. */}
                 {itemHatAttributePanel(kategorie) && renderAttributPanel(attributAktiv)}
                 {itemHatMindestattributePanel(kategorie) && renderMindestattributePanel()}
@@ -643,71 +648,44 @@ export default function ItemsView() {
                 {kategorie !== DEFAULT_ITEM_KATEGORIE && (
                   <fieldset style={styles.panel}>
                     <legend style={styles.panelLegend}>Merkmale</legend>
-                    {/* INT-000106: kompaktes Raster mit etwa 5 Elementen pro
+                    {/* INT-000107: kompaktes Raster mit etwa 5 Elementen pro
                         Zeile (responsiv umbrochen auf schmalen Viewports,
-                        siehe .items-merkmale-grid in der theme.css). */}
+                        siehe .items-merkmale-grid in der theme.css); alle
+                        Merkmale — auch die mit * — sind normale Checkboxen
+                        (anklicken = wählen, erneut anklicken = abwählen). */}
                     <div className="items-merkmale-grid">
                       {itemMerkmale(kategorie).map(merkmalDef => {
-                        const texte = merkmale[merkmalDef.name] ?? []
-                        if (!merkmalDef.mehrfach) {
-                          return (
-                            <label
-                              key={merkmalDef.name}
-                              style={texte.length > 0 ? styles.attributeLabelAktiv : styles.attributeLabel}
-                            >
+                        const istAktiv = merkmalAktiv.includes(merkmalDef.name)
+                        return (
+                          <div key={merkmalDef.name} style={styles.merkmalZeile}>
+                            <label style={istAktiv ? styles.attributeLabelAktiv : styles.attributeLabel}>
                               <input
                                 type="checkbox"
-                                checked={texte.length > 0}
-                                onChange={e => toggleEinfachesMerkmal(merkmalDef.name, e.target.checked)}
+                                checked={istAktiv}
+                                onChange={e => toggleMerkmal(merkmalDef.name, e.target.checked)}
                               />
-                              <span>{merkmalDef.name}</span>
+                              <span>{merkmalDef.mehrfach ? `${merkmalDef.name} *` : merkmalDef.name}</span>
                             </label>
-                          )
-                        }
-                        return (
-                          <div key={merkmalDef.name} style={styles.merkmalZelle}>
-                            <div style={styles.merkmalKopf}>
-                              <span style={styles.merkmalName}>{merkmalDef.name} *</span>
-                              <button
-                                type="button"
-                                style={styles.merkmalAddBtn}
-                                aria-label={`${merkmalDef.name} hinzufügen`}
-                                onClick={() => addMerkmalInstanz(merkmalDef.name)}
-                              >
-                                +
-                              </button>
-                            </div>
-                            {/* Jede Instanz mit Entfernen-Knopf und eigenem,
-                                optionalem Textfeld (freier Vermerk/Wert). */}
-                            {texte.map((text, index) => (
-                              <div key={index} style={styles.merkmalInstanz}>
-                                <span style={styles.merkmalChip}>
-                                  {merkmalDef.name}
-                                  <button
-                                    type="button"
-                                    style={styles.merkmalRemoveBtn}
-                                    aria-label={`${merkmalDef.name}-Instanz entfernen`}
-                                    onClick={() => removeMerkmalInstanz(merkmalDef.name, index)}
-                                  >
-                                    ×
-                                  </button>
-                                </span>
-                                <input
-                                  type="text"
-                                  aria-label={`Vermerk für ${merkmalDef.name} (Instanz ${index + 1})`}
-                                  placeholder="Vermerk"
-                                  style={styles.merkmalTextfeld}
-                                  value={text}
-                                  onChange={e => setMerkmalText(merkmalDef.name, index, e.target.value)}
-                                />
-                              </div>
-                            ))}
+                            {/* Nur *-Merkmale: freies, optionales Stufenfeld —
+                                inline in derselben Zeile rechts der Checkbox
+                                (nicht als Block darunter); Abwählen entfernt
+                                es samt Wert. */}
+                            {merkmalDef.mehrfach && istAktiv && (
+                              <input
+                                type="text"
+                                aria-label={`Stufe für ${merkmalDef.name}`}
+                                placeholder="z. B. 2"
+                                style={styles.merkmalStufenfeld}
+                                value={merkmalStufen[merkmalDef.name] ?? ''}
+                                onChange={e => setMerkmalStufe(merkmalDef.name, e.target.value)}
+                              />
+                            )}
                           </div>
                         )
                       })}
                     </div>
                     <span style={styles.fieldHint}>
-                      Merkmale mit * sind mehrfach wählbar (mit optionalem Textfeld); übrige einfach an-/abwählbar.
+                      Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.
                     </span>
                   </fieldset>
                 )}
@@ -776,14 +754,24 @@ function ItemDetail({ entry }: { entry: ItemEntry }) {
   const cfg = parseConfig(entry.config)
   const kategorieKey = readItemKategorie(entry.config)
   const kategorie = itemKategorieDefinition(kategorieKey)
-  // INT-000106: „Attribute" als Kürzel-Liste, Komplexität als Stufe + Schalter,
-  // Merkmale mit optionalen Instanz-Texten.
+  // INT-000106: „Attribute" als Kürzel-Liste, Komplexität als Stufe + Schalter.
+  // INT-000107: Merkmale als Auswahl mit optionaler Stufe („Defensiv 2");
+  // Altbestand im Instanz-Format (Instanz-Zahlen/`merkmalTexte`) wird
+  // defensiv auf die neue Darstellung abgebildet — unbekannte Namen bleiben
+  // sichtbar.
   const attribute = readItemAttributeKeys(cfg.attribute)
   const mindestattribute = readItemMindestattribute(cfg.mindestattribute)
-  const merkmale = readMerkmalAnzahlen(cfg.merkmale)
-  const merkmalTexte = readItemMerkmalTexte(cfg.merkmalTexte, merkmale)
   const komplexitaetsStufe = readItemKomplexitaetsStufe(cfg.komplexitaet)
   const komplexitaetAnleitung = cfg.komplexitaetAnleitung === true
+  const merkmalAuswahl = readItemMerkmalAuswahl(cfg.merkmale)
+  const merkmalStufen = readItemMerkmalStufen(cfg.merkmalStufen, cfg.merkmalTexte)
+  const merkmalDefs = itemMerkmale(kategorieKey)
+  const merkmaleAnzeige = [
+    ...merkmalDefs
+      .filter(d => merkmalAuswahl.includes(d.name))
+      .map(d => (merkmalStufen[d.name] ? `${d.name} ${merkmalStufen[d.name]}` : d.name)),
+    ...merkmalAuswahl.filter(n => !merkmalDefs.some(d => d.name === n)),
+  ]
   const komplexitaetAnzeige = [
     komplexitaetsStufe ? itemKomplexitaetsStufeLabel(komplexitaetsStufe) : null,
     komplexitaetAnleitung ? 'Anleitung' : null,
@@ -828,16 +816,10 @@ function ItemDetail({ entry }: { entry: ItemEntry }) {
             .join(', ')}
         </div>
       )}
-      {Object.keys(merkmale).length > 0 && (
+      {merkmaleAnzeige.length > 0 && (
         <div style={styles.detailZeile}>
           <span style={styles.detailZeileLabel}>Merkmale:</span>{' '}
-          {Object.entries(merkmale)
-            .map(([merkmalName, anzahl]) => {
-              const basis = anzahl > 1 ? `${merkmalName} ×${anzahl}` : merkmalName
-              const texte = (merkmalTexte[merkmalName] ?? []).filter(t => t !== '')
-              return texte.length > 0 ? `${basis} (${texte.join('; ')})` : basis
-            })
-            .join(', ')}
+          {merkmaleAnzeige.join(', ')}
         </div>
       )}
       <div style={styles.detailDesc}>
@@ -962,12 +944,11 @@ const styles: Record<string, React.CSSProperties> = {
   kategorieOptionSelected: {
     background: 'rgba(234,179,8,0.12)',
   },
+  /* INT-000107: Beide Attribut-Panels nutzen dasselbe Raster (attributeGrid
+     + attributeRow) — gleiche Zellgrößen und gleiche Anordnung der 10
+     Checkboxen; „Attribute" bleibt ohne Textfelder. */
   attributeGrid: {
     display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 6,
-  },
-  /* INT-000106: kompaktes Raster für die reine Ankreuzauswahl ohne Textfelder. */
-  attributeCheckboxGrid: {
-    display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 6,
   },
   attributeRow: {
     display: 'flex', alignItems: 'center', gap: 8,
@@ -985,39 +966,17 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 6, padding: '6px 10px', fontSize: 13, color: 'var(--text-primary)',
     outline: 'none', width: 110,
   },
-  /* INT-000106: Zellen des Merkmale-Rasters (Grid-Layout über die CSS-Klasse
-     .items-merkmale-grid in der theme.css — dort auch die responsiven
-     Umbrechungen). */
-  merkmalZelle: {
-    display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0,
+  /* INT-000107: Zeile im Merkmale-Raster — Checkbox mit optional inline
+     dahinter liegendem Stufenfeld (rechts, gleiche Zeile); auf sehr schmalen
+     Viewports darf die Zeile innerhalb der Zelle umbrechen, das Raster selbst
+     bleibt mit ca. 5 Zellen pro Zeile (theme.css) bestehen. */
+  merkmalZeile: {
+    display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0,
   },
-  merkmalKopf: {
-    display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
-  },
-  merkmalInstanz: {
-    display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start',
-  },
-  merkmalName: {
-    fontSize: 14, color: 'var(--text-primary)', fontWeight: 500,
-  },
-  merkmalAddBtn: {
+  merkmalStufenfeld: {
     background: 'var(--bg-secondary)', border: '1px solid var(--border)',
-    color: 'var(--text-primary)', borderRadius: 6, padding: '4px 10px',
-    cursor: 'pointer', fontSize: 13, fontWeight: 600,
-  },
-  merkmalChip: {
-    display: 'inline-flex', alignItems: 'center', gap: 4,
-    background: 'rgba(234,179,8,0.12)', border: '1px solid var(--accent)',
-    color: 'var(--text-primary)', borderRadius: 999, padding: '2px 6px 2px 10px', fontSize: 13,
-  },
-  merkmalRemoveBtn: {
-    background: 'transparent', border: 'none', color: 'var(--danger)',
-    cursor: 'pointer', fontSize: 14, padding: '0 2px', lineHeight: 1,
-  },
-  merkmalTextfeld: {
-    background: 'var(--bg-secondary)', border: '1px solid var(--border)',
-    borderRadius: 6, padding: '6px 10px', fontSize: 13, color: 'var(--text-primary)',
-    outline: 'none', width: '100%', maxWidth: 220,
+    borderRadius: 6, padding: '4px 8px', fontSize: 13, color: 'var(--text-primary)',
+    outline: 'none', flex: '1 1 90px', minWidth: 60, maxWidth: 110,
   },
   gridSection: { marginBottom: 24 },
   gridTitle: {

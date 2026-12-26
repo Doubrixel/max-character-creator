@@ -302,11 +302,11 @@ a {
 }
 
 /* ---------------------------------------------------------------
-   Bibliothek → Items: Merkmale-Raster (INT-000106). Etwa 5 Elemente
-   pro Zeile auf Desktop-Viewports (Auftraggeber: „versuch mal 5 in
-   eine zeile zu machen damit es nicht wieder so lang wird"); auf
-   schmalen Viewports wird responsiv umbrochen, damit die Zellen mit
-   Checkbox, Chip und Textfeld bedienbar bleiben.
+   Bibliothek → Items: Merkmale-Raster (INT-000106, INT-000107). Etwa
+   5 Elemente pro Zeile auf Desktop-Viewports (Auftraggeber: „versuch
+   mal 5 in eine zeile zu machen damit es nicht wieder so lang wird");
+   auf schmalen Viewports wird responsiv umbrochen, damit die Zellen
+   mit Checkbox und Stufenfeld (INT-000107) bedienbar bleiben.
    --------------------------------------------------------------- */
 .items-merkmale-grid {
   display: grid;
