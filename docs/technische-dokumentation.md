@@ -34,6 +34,7 @@ Inhalt:
 - Bibliothek → Items: „Attribute“ als reine Ankreuzfelder (ohne Textfelder), „Komplexität“ als Stufen-Panel mit unabhängigem „Anleitung“-Zusatz und Merkmale-Raster (etwa 5 pro Zeile) mit Instanz-Textfeldern bei *-Merkmalen (INT-000106 / SF-000032)
 - Bibliothek → Items: „Attribute“ mit demselben Panel-Raster wie „Mindestattribute“, *-Merkmale als normale Checkbox mit Stufenfeld hinter der Checkbox statt Instanz-Chips, Speicherformat `merkmale`-Array + `merkmalStufen` (INT-000107 / SF-000032)
 - Bibliothek → Items: 5er-Raster für die Attribut-Panels, fixer Zeilenabstand im Merkmale-Raster (reservierter Stufenfeld-Platz, keine Layout-Verschiebung), Kategorie-Karten als echte Buttons — alleinige Kategorie-Einträge sind klickbar (INT-000108 / SF-000032)
+- Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, Eingabe auf die Ziffern 1–5 beschränkt, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
 
 ---
 
@@ -2795,6 +2796,12 @@ ein Stufen-Panel (INT-000106), und die *-Merkmale sind normale Checkboxen
 mit Stufenfeld statt Instanzen mit „+“/„×“ (INT-000107). Die Folgeabschnitte
 dokumentieren den jeweils aktuellen Stand.
 
+**Stand INT-000109 (26.12.2026):** Das Stufenfeld der *-Merkmale steht jetzt
+rechts neben dem Merkmal in derselben Zeile, nimmt ausschließlich die
+Ziffern 1–5 entgegen und wird beim Verlassen des Feldes oder mit Enter in
+eine römische Ziffer (I–V) umgewandelt, die dem Merkmalsnamen angehängt wird
+(INT-000109). Die Folgeabschnitte dokumentieren den jeweils aktuellen Stand.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
@@ -3062,6 +3069,13 @@ nur Altbestands-Fallback.
 
 ## Bibliothek → Items: einheitliches Attribut-Panel-Raster, *-Merkmale als Checkbox mit Stufenfeld (INT-000107 / SF-000032)
 
+> **Hinweis (Stand INT-000109):** Der in diesem Abschnitt beschriebene
+> Platz des Stufenfeldes (unterhalb der Checkbox in derselben Zelle) und der
+> freie Stufentext sind durch INT-000109 überholt: Das Feld steht jetzt rechts
+> neben dem Merkmal in derselben Zeile, nimmt nur die Ziffern 1–5 entgegen
+> und wird in eine römische Ziffer umgewandelt. Siehe den Abschnitt
+> „Stufenfeld rechts neben dem Merkmal mit römischer Ziffer (INT-000109)“.
+
 Ziel-Ticket INT-000107 (SF-000032, Verfeinerung des Items-Formulars nach
 Auftraggeber-Rückmeldung vom 26.12.2026): Bibliothek → Items wird an genau
 drei Stellen angepasst — 1. das Panel „Attribute" übernimmt das Layout des
@@ -3200,6 +3214,15 @@ bestätigtes Verhalten dargestellt (Bewertung beim PO ausstehend):
   00:28 UTC nach freigegebenem Review gemergt.
 
 ## Bibliothek → Items: 5er-Raster für die Attribut-Panels, fixer Zeilenabstand im Merkmale-Raster, klickbare Kategorie-Karten (INT-000108 / SF-000032)
+
+> **Hinweis (Stand INT-000109):** Der hier beschriebene Platz des
+> Stufenfeldes (unterhalb der Checkbox in der Zelle, absolut positioniert)
+> und der freie Stufentext sind durch INT-000109 überholt: Das Feld steht
+> jetzt rechts neben dem Merkmal in derselben Zeile, nimmt nur die Ziffern
+> 1–5 entgegen und wird in eine römische Ziffer umgewandelt. Die reservierte
+> Zellenhöhe (62 px) und das Raster (5 Merkmale pro Zeile) bleiben erhalten.
+> Siehe den Abschnitt „Stufenfeld rechts neben dem Merkmal mit römischer
+> Ziffer (INT-000109)“.
 
 Ziel-Ticket INT-000108 (SF-000032, Auftraggeber-Rückmeldung vom 26.12.2026
 plus die beiden offenen QA-Befunde aus INT-000107). Umfang: ausschließlich
@@ -3343,3 +3366,141 @@ gelesen. Keine Migration, keine Backend-Änderung.
   PR #63 gemergt am 26.12.2026 03:50 UTC.
 - Laufzeit-Smoketest lokal (PORT≠3000): `/api/health` und
   `GET /api/library/items` antworten korrekt mit Baseline-Bestand.
+
+---
+
+## Bibliothek → Items: Stufenfeld rechts neben dem Merkmal mit römischer Ziffer (INT-000109 / SF-000032)
+
+Ziel-Ticket INT-000109 (SF-000032, Auftraggeber-Rückmeldung vom 26.12.2026
+zum Items-Formular). Umfang: ausschließlich der Reiter „Items“ der
+Bibliothek — `shared/src/itemKategorien.ts` (neue Stufen-Helfer),
+`frontend/src/components/library/ItemsView.tsx` (Merkmale-Panel) und die
+Dokumentation; keine Änderungen an anderen Reitern, an der
+Charaktererstellung, an Datenbank-Schemata oder an fremden Datenmodellen.
+Stand: 26.12.2026. Dokumentiert ist ausschließlich das implementierte
+Verhalten; die QA-Abnahme (TC-INT109-01 bis TC-INT109-13) steht zum
+Zepunkt dieses Abschnitts aus. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Platz des Stufenfeldes | Das Stufenfeld eines *-Merkmals steht **rechts neben dem Merkmal in derselben Zeile** (nicht darunter). Umsetzung in `ItemsView.tsx`: die Zelle `merkmalZeile` ist ein Flex-Container (`display: flex`, `alignItems: 'flex-start'`, feste `height: 62`), die Beschriftung (`merkmalLabel`/`merkmalLabelAktiv`) ist `flex: '0 1 auto'` mit `minWidth: 0` (darf schrumpfen, der Text bricht über `merkmalLabelText` mit `overflowWrap: 'anywhere'` um), das Stufenfeld (`merkmalStufenfeld`, `flex: '0 0 38px'`, `height: 24`) ist der DOM-Nachbar der Checkbox in derselben Zelle. Der absolute Platz (INT-000108) entfällt; die fixe Zellenhöhe und das 5er-Raster (`.items-merkmale-grid`, 5/3/2 Spalten) bleiben unverändert, damit das Erscheinen oder Verschwinden des Feldes keine Zelle, Zeile, den Panel-Hinweistext oder die Formular-Schaltflächen verschiebt. |
+| Eingabebeschränkung | Es ist ausschließlich eine einzelne Ziffer 1–5 eintragbar. `itemMerkmalStufeEingabeWert(value)` in `@mcc/shared` entscheidet die Annahme: eine einzelne Ziffer 1–5 wird übernommen, Buchstaben, „0“, „6“–„9“ und sonstige Zeichen werden **abgewiesen** (Feldinhalt bleibt unverändert, keine Fehlermeldung), eine mehrstellige Zahl (z. B. „12“) **leert das Feld** (im Feld steht nie eine mehrstellige Zahl), ein leeres Feld (Löschen) ist zulässig. Zusätzlich `onPaste` blockiert das Einfügen, sofern nicht genau eine Ziffer 1–5 kopiert wurde, sowie `inputMode="numeric"`. Es entsteht keine Fehlermeldung, weil ungültige Eingaben gar nicht erst entstehen. |
+| Umwandlung | Die Umwandlung erfolgt **beim Verlassen des Feldes (`onBlur`) oder mit Enter (`onKeyDown`)** — nicht schon beim Tippen. `merkmalStufeUebernehmen(name)` wandelt die Ziffer über `itemMerkmalStufeRoemisch` (1→I, 2→II, 3→III, 4→IV, 5→V) um, legt sie in `merkmalStufen` ab und leert die offene Eingabe; danach ist das Stufenfeld nicht mehr im DOM und der Merkmalsname trägt die Ziffer (z. B. „Defensiv II *“). Die Umwandlung ist idempotent (ein zweiter Aufruf ist wirkungslos). Ohne Eingabe wird nichts umgewandelt — das Merkmal wird ohne Stufe gespeichert (Speichern ohne Stufe bleibt möglich). |
+| Abwählen | `toggleMerkmal(name, false)` entfernt den Namen aus `merkmalAktiv` **und** löscht den gespeicherten Wert aus `merkmalStufen` sowie die offene Eingabe aus `merkmalStufeEingabe` — Name und Eingabe sind damit vollständig zurückgesetzt. Erneutes Ankreuzen zeigt wieder den Namen ohne Ziffer und ein leeres Stufenfeld. |
+| Speicherung und Anzeige | Gespeichert wird die umgewandelte römische Ziffer im Record `merkmalStufen` (Name → Wert, nur nicht-leere Einträge) — das Format aus INT-000107 bleibt, der gespeicherte Wert ist jetzt die römische Ziffer. Anzeige und Bearbeiten lesen über `readItemMerkmalStufenAngezeigt(cfg.merkmalStufen, cfg.merkmalTexte)`, das die Werte in die Darstellungsform überführt: eine Ziffer 1–5 wird zur römischen Ziffer („2“ → „II“), alle anderen Werte (z. B. „abc“, „12“ aus INT-000107/108) bleiben unverändert erhalten — es geht kein Bestandswert verloren. Listen- und Detailanzeige bleiben konsistent (Detailzeile „Merkmale: Defensiv II, Zweihändig“). |
+| Panel-Hinweistext | „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld rechts neben dem Merkmal in derselben Zeile; eintragbar sind nur die Ziffern 1–5, die beim Verlassen des Feldes oder mit Enter in eine römische Ziffer (I–V) umgewandelt und dem Merkmal angehängt werden. Abwählen setzt Name und Stufe zurück. Übrige Merkmale einfach an-/abwählbar." — der alte Hinweis „unterhalb der Checkbox“ ist entfernt. |
+
+### Datenformate
+
+- `merkmale` (Array der Merkmalsnamen) unverändert gegenüber INT-000107.
+- `merkmalStufen` bleibt ein Record Name → Wert; der Wert ist jetzt die
+  römische Ziffer (I–V) statt eines freien Textes. Das Format ist ein
+  Implementierungsdetail — maßgeblich sind Anzeige, Erhalt der Altwerte und
+  die Abnahmekriterien.
+- `merkmalTexte` (Altbestand aus INT-000105/106) wird weiterhin defensiv
+  mitgelesen; die Migration bleibt aus (kein Datenverlust, kein Eingriff in
+  Bestandsdaten).
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemKategorien.ts` | Neue Helfer: `ITEM_MERKMAL_STUFEN_ZIFFERN` (1–5), `ITEM_MERKMAL_STUFEN_ROEMISCH` (I–V), `isItemMerkmalStufeZiffer(value)`, `itemMerkmalStufeRoemisch(ziffer)`, `itemMerkmalStufeEingabeWert(value)` (Annahme/Abweisung der Eingabe) und `readItemMerkmalStufeAnzeige(value)` / `readItemMerkmalStufenAngezeigt(...)` (Darstellungsform mit Umwandlung der Ziffern-Stufen). `readItemMerkmalStufen` bleibt unverändert der rohe Lese-Helfer (Rückwärtskompatibilität der bestehenden Backend-Tests). |
+| `frontend/src/components/library/ItemsView.tsx` | Merkmale-Panel: zusätzlicher State `merkmalStufeEingabe` (laufende Eingabe) neben `merkmalStufen` (umgewandelte Stufe); `setMerkmalStufeEingabeWert`, `merkmalStufeUebernehmen`; Rendering des Feldes nur bei angekreuztem *-Merkmal ohne Stufe; Beschriftung mit angehängter Ziffer; Styles `merkmalZeile`/`merkmalLabel`/`merkmalLabelAktiv`/`merkmalLabelText`/`merkmalStufenfeld`; aktualisierter Panel-Hinweistext; Detailanzeige und `startEdit` über `readItemMerkmalStufenAngezeigt`. |
+| `backend/src/items/item-merkmal-stufe.test.ts` | Neue Unit-Tests für die Eingabebeschränkung, die Umwandlung in römische Ziffern und die Umwandlung des Altbestands (negativ und positiv). |
+| `frontend/src/theme.css`, `backend/src/routes/*`, Datenbank | Unverändert. |
+
+### Datenfluss
+
+1. Kategorie wählen → das Merkmale-Panel rendert je Merkmal eine Checkbox;
+   *-Merkmale erhalten zusätzlich ein Stufenfeld, sobald sie angekreuzt sind
+   und noch keine Stufe tragen.
+2. Eingabe ins Stufenfeld → `itemMerkmalStufeEingabeWert` entscheidet über
+   Annahme (einzelne Ziffer 1–5), Abweisung (Buchstaben, „0“, „6“–„9“:
+   Inhalt unverändert) oder Leeren (mehrstellige Zahl); der erlaubte Wert
+   liegt in `merkmalStufeEingabe`.
+3. Verlassen des Feldes oder Enter → `merkmalStufeUebernehmen` wandelt in
+   die römische Ziffer, legt sie in `merkmalStufen` ab und schließt das
+   Feld; der Merkmalsname trägt die Ziffer.
+4. Abwählen → Name, gespeicherter Wert und Eingabe werden zurückgesetzt.
+5. Speichern → `merkmale` (Array der Namen) und `merkmalStufen` (Record mit
+   römischen Ziffern) gehen in das `config`-JSON (POST/PATCH über
+   `/api/library/items`).
+6. Öffnen/Bearbeiten → `readItemMerkmalStufenAngezeigt` liefert die
+   Darstellungsform (Ziffer → römische Ziffer, sonst unverändert); das
+   Bearbeiten lädt die Auswahl mit angehängter Ziffer und ohne offenes
+   Stufenfeld.
+
+### Validierung
+
+- Die Eingabeprüfung liegt in `@mcc/shared`
+  (`itemMerkmalStufeEingabeWert`) und ist damit automatisiert testbar;
+  die View wendet sie auf `onChange` an und blockiert ungültige Pastes
+  zusätzlich (`onPaste`).
+- Umwandelt wird ausschließlich beim Verlassen des Feldes oder mit Enter —
+  nicht beim Tippen.
+- Erlaubt sind ausschließlich die Ziffern 1 bis 5; die Stufe ist damit
+  eine Größe von 1 bis 5 (kein freier Text mehr).
+- Der Panel-Hinweistext ist selbst ein geprüfter Bestandteil: Er muss die
+  tatsächliche Platzierung und die erlaubten Ziffern beschreiben.
+
+### Fehlerbehalten
+
+- Unzulässige Eingaben erzeugen keinen Fehlerfall: Sie werden abgewiesen,
+  der Feldinhalt bleibt unverändert, und es erscheint **keine** Fehlermeldung
+  (kein Element mit Rolle „alert“).
+- Eine mehrstellige Zahl leert das Feld (im Feld steht nie eine mehrstellige
+  Zahl).
+- Fehlende Stufe ist weiterhin kein Fehler: Ein angekreuztes *-Merkmal ohne
+  Eingabe wird ohne Stufe gespeichert (Merkmalsname ohne Ziffer).
+- Altwerte außerhalb von 1–5 (z. B. „abc“, „12“) gehen nicht verloren: Sie
+  werden unverändert angezeigt und beim erneuten Bearbeiten nicht
+  stillschweigend überschrieben.
+- Unverändert bleiben die bestehenden Lade- und Speicherfehlerpfade
+  („Bibliotheksdaten konnten nicht geladen werden“, „Bitte einen Namen
+  eingeben.“).
+
+### Persistenz
+
+- Keine Änderung an Datenbank-Schemata, keine Migration, keine neuen
+  Endpunkte. `merkmale` bleibt ein Array der Namen, `merkmalStufen` ein
+  Record Name → Wert; der gespeicherte Wert ist nun die römische Ziffer.
+- Bestandseinträge (Heiltrank, Ration, Seil) bleiben vollständig les- und
+  bearbeitbar; die Kategorie-Zuordnung „Gegenstand“ bleibt erhalten.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Items-Pflege
+  läuft unverändert über die bestehenden Bibliotheksrouten.
+- Keine Geheimnisse oder sensiblen Daten betroffen; die Eingabe-
+  Einschränkung ist reine Eingabevalidierung der Oberfläche.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil lokal ausgeführt (Stand INT-000109,
+  26.12.2026): `npm test` (142 Tests, 0 Fehler — davon 6 neue Tests in
+  `backend/src/items/item-merkmal-stufe.test.ts`),
+  `npm run typecheck --workspace=backend` grün und
+  `npm run build --workspace=frontend` grün (tsc -b + vite build).
+- Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
+  UI-Abnahme erfolgt über die Ticket-Testfälle TC-INT109-01 bis
+  TC-INT109-13.
+- Lokale Browserprüfung (Chromium, Viewport 1280×720, gegen eine lokale
+  Instanz mit eigenem Test-Datenbank): 5 Merkmale pro Zeile unverändert;
+  Stufenfeld rechts neben dem Merkmal in gleicher y-Position (Feld x=484,8 /
+  Beschriftung x=394,4 mit Breite 84,4 → Feld rechts davon, y identisch);
+  keine Verschiebung anderer Merkmale, des Hinweistextes oder der
+  Formular-Schaltflächen vor und nach dem Ankreuzen; Eingabe „a“, „a9“,
+  „0“, „12“, „7“ lässt das Feld unverändert (leer), „5“ wird übernommen;
+  Enter blendet das Feld aus und der Name lautet „Defensiv V *“; Abwählen
+  setzt zurück („Defensiv *“, kein Feld), erneutes Ankreuzen zeigt ein
+  leeres Feld; zwei *-Merkmale („Defensiv II“, „Kritisch III“) unabhängig,
+  einfache Merkmale ohne Feld; Detail „Merkmale: Defensiv II, Zweihändig“;
+  „Bearbeiten“ lädt die Ziffer ohne offenes Feld; „Speichern“ erhält sie;
+  Altbestand „Defensiv 2“ wird als „Defensiv II“ angezeigt. Nur synthetische
+  Daten mit Präfix „QA-“; die Testitems wurden anschließend vollständig
+  entfernt.

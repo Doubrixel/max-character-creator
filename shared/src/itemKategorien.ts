@@ -31,6 +31,16 @@
  *    `merkmalTexte` (readItemMerkmalTexte), index-glatt mit der Instanzzahl
  *    in `merkmale`.
  *
+ * INT-000109 (Auftraggeber-Rückmeldung zu SF-000032): Das Stufenfeld eines
+ * *-Merkmals steht jetzt rechts neben dem Merkmal in derselben Zeile und
+ * nimmt ausschließlich die Ziffern 1–5 entgegen; beim Verlassen des Feldes
+ * oder mit Enter wird die Ziffer in die römische Ziffer (I, II, III, IV, V)
+ * umgewandelt und dem Merkmalsnamen angehängt (z. B. „Defensiv II"). Abwählen
+ * setzt Name und Eingabe zurück. Gespeichert wird der umgewandelte Wert in
+ * `merkmalStufen`; Altbestände mit Ziffern-Angabe werden beim Lesen in die
+ * römische Darstellung überführt (readItemMerkmalStufenAngezeigt), Werte
+ * außerhalb von 1–5 bleiben unverändert erhalten.
+ *
  * INT-000107 (Auftraggeber-Rückmeldung zu SF-000032): zwei weitere
  * Verfeinerungen des Items-Formulars —
  * 1. Das Panel „Attribute" übernimmt das Layout des Mindestattribute-Panels
@@ -434,6 +444,79 @@ export function readItemMerkmalStufen(
   }
   leseStufen(stufenValue)
   leseLegacyTexte(legacyTexteValue)
+  return result
+}
+
+/**
+ * INT-000109: Stufen der *-Merkmale — erlaubt sind ausschließlich die
+ * Ziffern 1 bis 5. Beim Verlassen des Stufenfeldes oder mit Enter wird die
+ * eingegebene Ziffer in die römische Ziffer (I, II, III, IV, V) umgewandelt
+ * und dem Merkmalsnamen angehängt (z. B. „Defensiv II").
+ *
+ * Gespeichert wird der umgewandelte Wert (römische Ziffer) im Record
+ * `merkmalStufen` (Name → Wert). Altbestände mit Ziffern-Angabe (z. B. „2")
+ * werden beim Lesen in die römische Darstellung überführt; Werte außerhalb
+ * von 1–5 (z. B. freie Texte aus INT-000107/108) bleiben unverändert
+ * erhalten und gehen nicht verloren.
+ */
+export const ITEM_MERKMAL_STUFEN_ZIFFERN: readonly string[] = ['1', '2', '3', '4', '5']
+
+/** Römische Ziffern zu den Stufen 1–5 (Index = Stufenziffer). */
+export const ITEM_MERKMAL_STUFEN_ROEMISCH: readonly string[] = ['', 'I', 'II', 'III', 'IV', 'V']
+
+/** Prüft, ob ein Wert eine einzelne erlaubte Stufenziffer (1–5) ist. */
+export function isItemMerkmalStufeZiffer(value: unknown): value is string {
+  return typeof value === 'string' && ITEM_MERKMAL_STUFEN_ZIFFERN.includes(value)
+}
+
+/**
+ * Wandelt eine erlaubte Stufenziffer (1–5) in die römische Ziffer um
+ * (1→I, 2→II, 3→III, 4→IV, 5→V). Unerlaubte Werte ergeben einen leeren
+ * String (es wird nichts umgewandelt und nichts gespeichert).
+ */
+export function itemMerkmalStufeRoemisch(ziffer: string): string {
+  const index = ITEM_MERKMAL_STUFEN_ZIFFERN.indexOf(ziffer)
+  return index >= 0 ? ITEM_MERKMAL_STUFEN_ROEMISCH[index + 1] : ''
+}
+
+/**
+ * Nimmt eine Eingabe in das Stufenfeld an: ausschließlich eine einzelne
+ * Ziffer 1–5. Buchstaben, „0“, „6“–„9“ und sonstige Zeichen werden
+ * abgewiesen (Rückgabe `null` — der Feldinhalt bleibt unverändert); eine
+ * mehrstellige Zahl (z. B. „12“) setzt das Feld auf leer zurück (Rückgabe
+ * `''` — im Feld steht nie eine mehrstellige Zahl); ein leeres Feld
+ * (Löschen des Inhalts) ist zulässig (Rückgabe `''`).
+ */
+export function itemMerkmalStufeEingabeWert(value: string): string | null {
+  if (value === '') return ''
+  if (isItemMerkmalStufeZiffer(value)) return value
+  if (/^[0-9]{2,}$/.test(value)) return ''
+  return null
+}
+
+/**
+ * Normalisiert einen gespeicherten Stufenwert für die Anzeige: Ziffern 1–5
+ * werden in die römische Ziffer umgewandelt, alle anderen Werte (z. B. „abc"
+ * oder „12" aus INT-000107/108) bleiben unverändert — es geht kein
+ * Bestandswert verloren.
+ */
+export function readItemMerkmalStufeAnzeige(value: string): string {
+  return isItemMerkmalStufeZiffer(value) ? itemMerkmalStufeRoemisch(value) : value
+}
+
+/**
+ * INT-000109: Liest die Stufen der gewählten *-Merkmale in der Darstellung
+ * der Oberfläche — wie `readItemMerkmalStufen`, aber mit umgewandelten
+ * Ziffern-Stufen (Altbestand „2" → „II"). Werte außerhalb von 1–5 bleiben
+ * unverändert.
+ */
+export function readItemMerkmalStufenAngezeigt(
+  stufenValue: unknown,
+  legacyTexteValue?: unknown,
+): Record<string, string> {
+  const roh = readItemMerkmalStufen(stufenValue, legacyTexteValue)
+  const result: Record<string, string> = {}
+  for (const [name, wert] of Object.entries(roh)) result[name] = readItemMerkmalStufeAnzeige(wert)
   return result
 }
 

@@ -32,6 +32,7 @@ Inhalt:
 - Bibliothek → Items: Attribute als Ankreuzfelder, Komplexität als Stufen-Panel mit „Anleitung“-Zusatz und Merkmale-Raster mit Instanz-Textfeld (INT-000106 / SF-000032)
 - Bibliothek → Items: einheitliches Panel-Layout für „Attribute“/„Mindestattribute“, *-Merkmale als Checkbox mit Stufenfeld statt Instanz-Chips (INT-000107 / SF-000032)
 - Bibliothek → Items: 5er-Raster für „Attribute“/„Mindestattribute“, fixer Zeilenabstand im Merkmale-Raster, alleinige Kategorie-Einträge als klickbare Karten (INT-000108 / SF-000032)
+- Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, nur die Ziffern 1–5, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2188,9 +2189,11 @@ Eintrags. Beim Anlegen entscheidet zuerst das Kategorie-Panel, welche Felder
 das Formular zeigt — jede Kategorie bietet genau ihre eigenen Parameter an,
 keine Felder fremder Kategorien. Merkmale gibt es je Kategorie als eigene
 Auswahl: Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein
-und aus; bei den *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld
-(INT-000107; Platzierung unterhalb der Checkbox in derselben Zelle mit
-   festem Zeilenabstand seit INT-000108). Die Verfügbarkeit ist auf vier
+und aus; bei den *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld rechts
+neben dem Merkmal in derselben Zeile (INT-000109; es nimmt nur die Ziffern
+1–5 entgegen und wandelt sie beim Verlassen des Feldes oder mit Enter in
+eine römische Ziffer um, die dem Merkmalsnamen angehängt wird — z. B.
+„Defensiv II“). Die Verfügbarkeit ist auf vier
    feste Stufen begrenzt.
 
 ### Voraussetzungen
@@ -2244,9 +2247,14 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 7. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
    Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein und aus
    (anklicken = wählen, erneut anklicken = abwählen). Bei den mit „*“
-   markierten Merkmalen erscheint beim Ankreuzen ein **Stufenfeld unterhalb
-   der Checkbox in derselben Raster-Zelle**, in das Sie die gewünschte Stufe
-   frei eintragen (optional); das Abwählen leert es. Der Platz dafür ist von
+   markierten Merkmalen erscheint beim Ankreuzen ein **Stufenfeld rechts
+   neben dem Merkmal in derselben Zeile**; eintragbar sind ausschließlich
+   die **Ziffern 1 bis 5**. Beim Verlassen des Feldes oder mit **Enter** wird
+   die Ziffer in eine **römische Ziffer** (I, II, III, IV, V) umgewandelt und
+   dem Merkmalsnamen angehängt (z. B. „Defensiv II *“) — danach verschwindet
+   das Textfeld. Abwählen setzt Name und Stufe zurück: der Merkmalsname zeigt
+   wieder nur das Merkmal und das Stufenfeld ist beim erneuten Ankreuzen
+   wieder leer. Der Platz neben dem Merkmal ist von
    Anfang an reserviert, sodass sich beim Ankreuzen **nichts verschiebt**
    (INT-000108; der frühere QA-Befund TC-INT107-04 ist damit erledigt).
    Einfache Merkmale haben weiterhin kein Textfeld. Das Panel ist als Raster
@@ -2277,8 +2285,11 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
   „Fernkampfwaffen (n)“, „Schilde (n)“, „Rüstungen (n)“, „Gegenstände (n)“);
   Karten zeigen Name und — falls gesetzt — den Preis.
 - Das Merkmale-Panel weist hin: „Merkmale mit * zeigen beim Ankreuzen ein
-  Stufenfeld unterhalb der Checkbox in derselben Zelle; Abwählen leert es.
-  Übrige Merkmale einfach an-/abwählbar.“ Das Attribute-Panel
+  Stufenfeld rechts neben dem Merkmal in derselben Zeile; eintragbar sind
+  nur die Ziffern 1–5, die beim Verlassen des Feldes oder mit Enter in eine
+  römische Ziffer (I–V) umgewandelt und dem Merkmal angehängt werden.
+  Abwählen setzt Name und Stufe zurück. Übrige Merkmale einfach
+  an-/abwählbar.“ Das Attribute-Panel
   weist hin: „Maximal 2 Attribute gleichzeitig.“ Das Mindestattribute-Panel
   weist hin: „Maximal 2 Attribute gleichzeitig; Abwählen leert das Textfeld.“
 - Ohne Namen bzw. ohne Kategorie wird das Speichern mit einer Meldung
@@ -2289,7 +2300,7 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 - Der Detailbereich rechts zeigt Kategorie und Verfügbarkeit, alle gesetzten
   Parameter, die Komplexität als Stufe (z. B. „Geselle + Anleitung“),
   Attribute als Kürzel-Liste (z. B. „MUT, KRA“), Mindestattribute mit Wert
-  (z. B. „KRA 1“) und Merkmale mit Stufe (z. B. „Defensiv 2“; ohne
+  (z. B. „KRA 1“) und Merkmale mit Stufe (z. B. „Defensiv II“; ohne
   eingetragene Stufe nur der Merkmalname).
 
 ### Fehlerbehebung
@@ -2300,8 +2311,9 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 | Ein Parameter fehlt, den Sie erwarten | Jede Kategorie zeigt genau ihre eigenen Parameter (siehe Tabelle oben); Felder fremder Kategorien gibt es bewusst nicht. Prüfen Sie, ob die gewünschte Kategorie gewählt ist. |
 | Eine weitere Attribut-Checkbox lässt sich nicht aktivieren | Pro Panel sind maximal zwei Attribute gleichzeitig aktiv. Heben Sie eine Auswahl auf oder verteilen Sie die Angaben auf „Attribute“ und „Mindestattribute“. |
 | Nach dem Abwählen eines Mindestattributs ist sein Wert weg | Erwartet: Abwählen leert das zugehörige Textfeld im „Mindestattribute“-Panel. Wählen Sie das Attribut erneut an und tragen Sie den Wert neu ein. Das reine „Attribute“-Panel hat keine Textfelder — dort gibt es auch keinen Wert, der verloren gehen könnte. |
-| Ein *-Merkmal lässt sich nicht mehr „hinzufügen“ | Erwartet: Seit INT-000107 gibt es keine „+“-Buttons und keine Chips mehr. Jedes Merkmal — auch mit „*“ — schalten Sie per Checkbox ein und aus; bei *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld unterhalb der Checkbox in derselben Zelle. |
-| Nach dem Abwählen eines *-Merkmals ist seine Stufe weg | Erwartet: Abwählen leert das Stufenfeld. Kreuzen Sie das Merkmal erneut an und tragen Sie die Stufe neu ein. |
+| Ein *-Merkmal lässt sich nicht mehr „hinzufügen“ | Erwartet: Seit INT-000107 gibt es keine „+“-Buttons und keine Chips mehr. Jedes Merkmal — auch mit „*“ — schalten Sie per Checkbox ein und aus; bei *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld rechts neben dem Merkmal in derselben Zeile. |
+| Das Stufenfeld nimmt keine Buchstaben oder Zahlen über 5 an | Erwartet: Seit INT-000109 sind ausschließlich die Ziffern 1–5 erlaubt. Buchstaben, „0“, „6“–„9“ und mehrstellige Zahlen werden gar nicht erst übernommen — es erscheint keine Fehlermeldung, das Feld bleibt unverändert. |
+| Nach dem Abwählen eines *-Merkmals ist seine Stufe weg | Erwartet: Abwählen setzt Name und Stufe zurück — der Merkmalsname zeigt wieder nur das Merkmal und die römische Ziffer verschwindet. Kreuzen Sie das Merkmal erneut an und tragen Sie die Stufe neu ein; das Stufenfeld ist dann wieder leer. |
 | Der neue Eintrag ist nicht sofort zu sehen | Er steht in seiner Kategoriegruppe weiter unten in der Liste. Suchen Sie nach dem Namen in der passenden Gruppe („Nahkampfwaffen“, „Rüstungen“, „Gegenstände“ …). |
 | Ein alter Eintrag zeigt keine Parameterwerte | Bestandseinträge (Heiltrank, Ration, Seil) wurden als „Gegenstand“ ohne Parameterwerte übernommen. Öffnen Sie sie mit „Bearbeiten“ und füllen Sie die Felder nach. |
 | Ein neu angelegtes Item lässt sich in seiner Gruppe nicht anklicken (kein Detailbereich, „Bearbeiten“/„Löschen“ deaktiviert) | Sollte nicht mehr auftreten: Seit INT-000108 ist jeder Kategorie-Eintrag eine echte Schaltfläche und damit immer anklickbar — auch der alleinige Eintrag einer Gruppe und auch ohne Preis/Verfügbarkeit. Falls es trotzdem passiert: Seite neu laden und den Eintrag erneut anklicken; bleibt es dabei, wenden Sie sich an die Betriebsseite mit dem Namen des Items und der Kategorie. |
@@ -2569,8 +2581,9 @@ bestanden). Technische Details:
    z. B. KON das Feld „Modifikator für KON“ unterhalb der Checkbox in
    derselben Zelle; Abwählen leert es.
 3. Kreuzen Sie im Panel „Merkmale“ „Defensiv *“ an: Das Stufenfeld erscheint
-   unterhalb der Checkbox in derselben Zelle, und keine andere Zeile rutscht
-   — der Zeilenabstand bleibt exakt gleich. Zusätzlich „Kritisch *“ mit
+   rechts neben dem Merkmal in derselben Zeile (seit INT-000109), und keine
+   andere Zeile rutscht — der Zeilenabstand bleibt exakt gleich. Zusätzlich
+   „Kritisch *“ mit
    z. B. „3“: Beide Felder sind unabhängig.
 4. Legen Sie z. B. eine Nahkampfwaffe „QA-Klinge“ an, die der alleinige Eintrag
    ihrer Gruppe ist: Die Karte „QA-Klinge“ ist anklickbar, der Detailbereich
@@ -2605,6 +2618,75 @@ bestanden). Technische Details:
 - Der reservierte Stufenfeld-Platz macht jede Merkmal-Zelle etwas höher als
   zuvor — dafür ist der Zeilenabstand überall gleich und es verschiebt sich
   beim Ankreuzen nichts.
+- Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
+  „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
+  Datenmodelle bleiben unverändert.
+
+---
+
+## Bibliothek → Items: Stufenfeld rechts neben dem Merkmal mit römischer Ziffer (INT-000109 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf eine weitere
+Auftraggeber-Rückmeldung zum Items-Formular hin wurde das Stufenfeld der
+*-Merkmale umgebaut; alle anderen Angaben des Reiters „Items“ bleiben
+unverändert. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+1. **Das Stufenfeld steht rechts neben dem Merkmal:** Beim Ankreuzen eines
+   mit „*“ markierten Merkmals (z. B. „Defensiv *“) erscheint das Stufenfeld
+   direkt rechts vom Merkmalsnamen in derselben Zeile — nicht darunter. Das
+   Raster zeigt weiterhin fünf Merkmale pro Zeile, und beim Erscheinen oder
+   Verschwinden des Feldes verschiebt sich weder ein anderes Merkmal noch
+   eine andere Zeile, der Hinweistext oder die Schaltflächen des Formulars.
+2. **Nur die Ziffern 1–5 sind eintragbar:** Buchstaben, „0“, „6“–„9“ und
+   mehrstellige Zahlen werden gar nicht erst in das Feld übernommen — weder
+   per Tastatur noch per Einfügen (Paste). Eine Fehlermeldung erscheint
+   nicht, weil unzulässige Eingaben nicht entstehen.
+3. **Umwandlung in eine römische Ziffer:** Erst beim Verlassen des Feldes
+   (oder mit der Taste Enter) wird die eingegebene Ziffer in eine römische
+   Ziffer umgewandelt (1→I, 2→II, 3→III, 4→IV, 5→V) und dem Merkmalsnamen
+   angehängt (z. B. „Defensiv II *“). Danach verschwindet das Textfeld; beim
+   Tippen wird noch nichts umgewandelt.
+4. **Abwählen setzt zurück:** Wird ein Merkmal abgewählt, verschwindet die
+   Ziffer aus dem Namen und der gespeicherte Wert wird gelöscht. Beim
+   erneuten Ankreuzen zeigt der Merkmalsname wieder nur das Merkmal und das
+   Stufenfeld ist leer.
+
+### Schritt für Schritt prüfen
+
+1. Öffnen Sie **Bibliothek → Items**, dann mit **„+ Neu“** das Formular und
+   wählen Sie die Kategorie „Nahkampfwaffe“.
+2. Kreuzen Sie „Defensiv *“ an: Das Stufenfeld erscheint rechts neben dem
+   Merkmal in derselben Zeile; nichts verschiebt sich.
+3. Tippen Sie „a“, „0“, „7“ oder „12“: Das Feld bleibt unverändert (leer) —
+   es wird nichts übernommen und es erscheint keine Fehlermeldung.
+4. Tippen Sie „3“: Das Feld enthält „3“, der Merkmalsname trägt noch keine
+   Ziffer. Verlassen Sie das Feld (z. B. durch Anklicken von „Zweihändig“)
+   oder drücken Sie Enter: Das Textfeld verschwindet, der Merkmalsname lautet
+   „Kritisch III *“.
+5. Kreuzen Sie „Defensiv *“ ab: Der Name zeigt wieder nur „Defensiv *“, das
+   gespeicherte Ergebnis enthält keine Ziffer. Kreuzen Sie es erneut an: Das
+   Stufenfeld ist wieder leer.
+
+### Erwartete Rückmeldungen
+
+- Der Detailbereich zeigt die Stufe als römische Ziffer (z. B. „Merkmale:
+  Defensiv II, Zweihändig“); beim „Bearbeiten“ ist die Auswahl mit
+  angehängter Ziffer geladen (kein offenes Stufenfeld, die Ziffer geht
+  nicht verloren).
+- Ältere Einträge, deren Stufe noch als Ziffer gespeichert ist (z. B.
+  „Defensiv 2“), werden beim Öffnen als „Defensiv II“ angezeigt — es geht
+  kein Wert verloren.
+- Der Panel-Hinweistext beschreibt Position (rechts neben dem Merkmal),
+  erlaubte Ziffern (1–5), die Umwandlung in eine römische Ziffer und das
+  Zurücksetzen beim Abwählen.
+
+### Grenzen
+
+- Die Stufe ist eine Größe von 1 bis 5; freie Texte sind im Stufenfeld nicht
+  mehr möglich.
 - Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
   „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
   Datenmodelle bleiben unverändert.
