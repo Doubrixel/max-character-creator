@@ -208,7 +208,13 @@ export default function ItemsView() {
 
   const startEdit = (entry: ItemEntry) => {
     const cfg = parseConfig(entry.config)
-    setKategorie(readItemKategorie(entry.config))
+    // Review-Fix INT-000107: Die Kategorie wird lokal aus dem config
+    // abgeleitet — `setKategorie` ändert den State erst beim nächsten Render,
+    // der nachfolgende Lesevorgang der Merkmale darf daher nicht den alten
+    // State-Wert (`kategorie`) nutzen, sonst laden gespeicherte Merkmale und
+    // Stufen beim ersten „Bearbeiten“ leer (und wären beim Speichern weg).
+    const kategorieKey = readItemKategorie(entry.config)
+    setKategorie(kategorieKey)
     setVerfuegbarkeit(typeof cfg.verfuegbarkeit === 'string' ? cfg.verfuegbarkeit : '')
     setFelder(readStringRecord(cfg))
     // INT-000106: „Attribute" als Kürzel-Liste (Altbestand mit Modifikator-
@@ -231,7 +237,7 @@ export default function ItemsView() {
     // Formular schlägt beim Laden nie fehl.
     const merkmalAuswahl = readItemMerkmalAuswahl(cfg.merkmale)
     const merkmalStufenGespeichert = readItemMerkmalStufen(cfg.merkmalStufen, cfg.merkmalTexte)
-    const defs = itemMerkmale(kategorie)
+    const defs = itemMerkmale(kategorieKey)
     setMerkmalAktiv(defs.filter(d => merkmalAuswahl.includes(d.name)).map(d => d.name))
     setMerkmalStufen(
       Object.fromEntries(
