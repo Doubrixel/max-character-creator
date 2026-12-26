@@ -153,7 +153,20 @@
     case for legacy digit stages (TC-INT109-09) could not be exercised in the
     UI, because the QA data set contained no such entry and it cannot be
     created there (the field accepts only the digits 1–5); PR #65 was merged
-    on 2026-12-26.
+    on 2026-12-26. It also covers the mandatory „Waffenart“ panel
+    (INT-000110): for the two weapon categories the item form shows a
+    radio panel „Waffenart“ directly below the category panel and before the
+    „Name *“ field (Nahkampfwaffe: Hiebwaffen, Kettenwaffen, Klingenwaffen,
+    Raufen, Stangenwaffen; Fernkampfwaffe: Schusswaffen, Wurfwaffen); it is
+    a mandatory field there, while shield, armour and item show no such
+    panel at all. The weapon type is a pure addition — it changes neither
+    the parameters nor the attribute, mindestattribute and feature
+    selection and takes part in no character calculation. It is stored as
+    `waffenart` with a stable key per option, shown as an extra line
+    („Waffenart: …“) on the list card and as its own line in the detail
+    panel, and an invalid selection is reset when the category changes.
+    QA on 2026-12-26 passed all 13 cases TC-INT110-01 to TC-INT110-13;
+    PR #67 was merged on 2026-12-26.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -270,7 +283,18 @@
     no error message, the input is simply refused), and is converted into a
     roman numeral (I, II, III, IV, V) when the field is left or Enter is
     pressed; the numeral is appended to the feature name and the field then
-    disappears, while unchecking resets name and input.
+    disappears, while unchecking resets name and input. It also explains the
+    mandatory „Waffenart“ panel (INT-000110): when you pick Nahkampfwaffe or
+    Fernkampfwaffe, the form shows a radio panel „Waffenart“ directly below
+    the category panel and before the „Name *“ field (Nahkampfwaffe:
+    Hiebwaffen, Kettenwaffen, Klingenwaffen, Raufen, Stangenwaffen;
+    Fernkampfwaffe: Schusswaffen, Wurfwaffen); a weapon cannot be saved
+    without a weapon type, while shield, armour and item show no such panel
+    and keep working unchanged. The weapon type is a pure addition — it does
+    not restrict the parameters, attributes, mindestattributes or features.
+    The list card shows the extra line „Waffenart: …“ and the detail panel
+    shows it as its own line; changing the category resets an invalid
+    selection.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

@@ -2216,7 +2216,10 @@ eine römische Ziffer um, die dem Merkmalsnamen angehängt wird — z. B.
 
 An der listenen Position von „Komplexität“ (jeweils direkt nach „Härte“)
 steht seit INT-000106 das Komplexitäts-Stufen-Panel statt eines freien
-Textfelds (siehe den Abschnitt zu INT-000106 unten).
+Textfelds (siehe den Abschnitt zu INT-000106 unten). Für die beiden
+Waffenkategorien kommt seit INT-000110 das Pflicht-Panel „Waffenart“ direkt
+unter der Kategorie hinzu (siehe den Abschnitt „Pflicht-Panel ‚Waffenart‘ bei
+Waffen“ unten).
 
 ### So legen Sie ein Item an
 
@@ -2224,16 +2227,20 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 2. Wählen Sie im Panel **„Kategorie“** eine der fünf Kategorien an — als
    anklickbare Kacheln, nicht als Auswahlliste. Vor dieser Wahl sind nur das
    Kategorie-Panel und das Feld **„Name *“** sichtbar.
-3. Tragen Sie den **Namen** ein (Pflichtfeld).
-4. Stellen Sie im Panel **„Verfügbarkeit“** genau eine der vier Stufen ein:
+3. Bei **„Nahkampfwaffe“** oder **„Fernkampfwaffe“** wählen Sie jetzt im
+   direkt darunterliegenden Panel **„Waffenart“** eine Option — die
+   Waffenart ist dort Pflicht (INT-000110, siehe unten). Bei „Schild“,
+   „Rüstung“ und „Gegenstand“ entfällt dieses Panel.
+4. Tragen Sie den **Namen** ein (Pflichtfeld).
+5. Stellen Sie im Panel **„Verfügbarkeit“** genau eine der vier Stufen ein:
    **Dorf, Kleinstadt, Großstadt, Metropole**. Jede neue Wahl ersetzt die
    vorherige; eine freie Texteingabe gibt es nicht.
-5. Füllen Sie die Parameter Ihrer Kategorie aus (siehe Tabelle oben). Alle
+6. Füllen Sie die Parameter Ihrer Kategorie aus (siehe Tabelle oben). Alle
    Parameter sind freiwillig — leere Felder werden nicht gespeichert. An der
    Listenposition von „Komplexität“ erscheint das Stufen-Panel mit genau den
    fünf Optionen Ungelernt, Geselle, Fachmann, Meister und Anleitung (siehe
    Abschnitt INT-000106 unten).
-6. Optional: Aktivieren Sie im Panel **„Attribute“** (nur Nahkampf- und
+7. Optional: Aktivieren Sie im Panel **„Attribute“** (nur Nahkampf- und
    Fernkampfwaffen) und/oder **„Mindestattribute“** (nicht beim Gegenstand)
    Attribute per Checkbox. Das Panel „Attribute“ ist eine reine
    Ankreuzauswahl — es gibt dort kein Textfeld (INT-000106). Beide Panels
@@ -2245,7 +2252,7 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
    gleichzeitig aktiv: weitere Checkboxen sind dann gesperrt. Beim Abwählen
    im „Mindestattribute“-Panel wird das zugehörige Textfeld geleert; Werte
    bereits gewählter Attribute bleiben beim Umschalten anderer erhalten.
-7. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
+8. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
    Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein und aus
    (anklicken = wählen, erneut anklicken = abwählen). Bei den mit „*“
    markierten Merkmalen erscheint beim Ankreuzen ein **Stufenfeld rechts
@@ -2260,7 +2267,7 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
    (INT-000108; der frühere QA-Befund TC-INT107-04 ist damit erledigt).
    Einfache Merkmale haben weiterhin kein Textfeld. Das Panel ist als Raster
    mit etwa fünf Merkmalen pro Zeile angeordnet.
-8. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
+9. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
    Kategoriegruppe; ein Klick auf die Karte zeigt rechts den Detailbereich
    mit allen gespeicherten Angaben.
 
@@ -2268,7 +2275,8 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 
 1. Klicken Sie die Karte des Items an und wählen Sie **„Bearbeiten“**: Das
    Formular öffnet sich mit gespeicherter Kategorie, Verfügbarkeit und allen
-   Parameter-, Merkmals- und Attributwerten.
+   Parameter-, Merkmals- und Attributwerten. Bei Waffen ist die
+   gespeicherte Waffenart im Panel als gewählt dargestellt (INT-000110).
 2. Ändern Sie die Felder und klicken Sie auf **„Speichern“**; **„Abbrechen“**
    verwirft die Eingaben.
 3. **„Löschen“** öffnet den Bestätigungsdialog („Eintrag löschen?“ /
@@ -2284,7 +2292,9 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
   weder beim Anlegen noch beim Bearbeiten.
 - Die Liste ist nach Kategorien gruppiert („Nahkampfwaffen (n)“,
   „Fernkampfwaffen (n)“, „Schilde (n)“, „Rüstungen (n)“, „Gegenstände (n)“);
-  Karten zeigen Name und — falls gesetzt — den Preis.
+  Karten zeigen Name und — falls gesetzt — den Preis. Bei Waffen kommt
+  seit INT-000110 die Zeile „Waffenart: …“ hinzu (siehe den Abschnitt
+  „Pflicht-Panel ‚Waffenart‘ bei Waffen“ unten).
 - Das Merkmale-Panel weist hin: „Merkmale mit * zeigen beim Ankreuzen ein
   Stufenfeld rechts neben dem Merkmal in derselben Zeile; eintragbar sind
   nur die Ziffern 1–5, die beim Verlassen des Feldes oder mit Enter in eine
@@ -2339,6 +2349,9 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
   beschränkt; eine freie Angabe ist nicht vorgesehen.
 - Nur der Name ist Pflicht; alle Parameter sind freiwillig — leere Felder
   werden nicht gespeichert und erscheinen auch nicht im Detailbereich.
+  Ausnahme seit INT-000110: Bei Nahkampf- und Fernkampfwaffen ist zusätzlich
+  die Waffenart Pflicht (siehe den Abschnitt „Pflicht-Panel ‚Waffenart‘ bei
+  Waffen“ unten).
 - **Alleiniger Eintrag einer Kategorie-Gruppe (früherer QA-Befund
   TC-INT107-06, mit INT-000108 erledigt):** Jeder Kategorie-Eintrag ist eine
   echte Schaltfläche und damit immer anklickbar — auch der alleinige Eintrag
@@ -2421,7 +2434,8 @@ INT-000107 unten).
 - Keine automatische Vorauswahl: Ohne Ihre Wahl ist keine Komplexitätsstufe
   markiert (auch bei den Bestandseinträgen Heiltrank, Ration und Seil).
 - Nur der Name ist Pflicht; die Stufenwahl und die Merkmals-Textfelder sind
-  optionale Angaben. Leere Textfelder werden nicht gespeichert.
+  optionale Angaben. Leere Textfelder werden nicht gespeichert. Bei Waffen
+  ist zusätzlich die Waffenart Pflicht (INT-000110).
 - Bestand: Die Seed-Items haben keine Komplexitätsangabe; beim Wechsel des
   Feldtyps zu Stufenwahl geht kein Bestandswert verloren.
 
@@ -2760,10 +2774,10 @@ Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf eine weitere
 Auftraggeber-Rückmeldung zum Items-Formular hin wurde für die beiden
 Waffenkategorien das Pflichtfeld „Waffenart“ ergänzt; alle anderen Angaben
 des Reiters „Items“ bleiben unverändert. Das hier beschriebene Verhalten ist
-implementiert und automatisiert geprüft (Backend-Tests
-`backend/src/items/item-waffenart.test.ts`); die Sichtprüfung in der
-Oberfläche erfolgt im QA-Schritt (TC-INT110-01 bis TC-INT110-13).
-Technische Details:
+implementiert und am 26.12.2026 in der QA bestätigt (TC-INT110-01 bis
+TC-INT110-13, alle 13 Fälle bestanden); ergänzend sichern automatisierte
+Backend-Tests (`backend/src/items/item-waffenart.test.ts`) die Waffenart-
+Logik ab. Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
 ### Voraussetzungen
@@ -2778,7 +2792,7 @@ Technische Details:
 
 1. **Das Panel steht unter der Kategorie:** Direkt unter dem Panel „Kategorie“
    und vor dem Feld „Name *“ erscheint das Panel „Waffenart“ — im selben
-   Stil wie „Kategorie“ und „Verfügbarkeit“ (Ankreuzfelder in Kacheln), also
+   Stil wie „Kategorie“ und „Verfügbarkeit“ (Optionsfelder in Kacheln), also
    kein Ausklappmenü und kein freies Textfeld.
 2. **Die Optionen je Kategorie:**
    - **Nahkampfwaffe:** Hiebwaffen, Kettenwaffen, Klingenwaffen, Raufen,
@@ -2820,11 +2834,24 @@ Technische Details:
    vollständig; wechseln Sie zurück auf „Nahkampfwaffe“, ist keine Option
    mehr vorbelegt.
 
+### Erwartete Rückmeldungen
+
+- Das Panel „Waffenart“ erscheint erst nach der Wahl einer Waffenkategorie
+  und steht dann unmittelbar unter „Kategorie“ und vor „Name *“.
+- Es enthält genau die Optionen der gewählten Kategorie; anfangs ist keine
+  Option gewählt. Nach einer Wahl ist genau eine Option markiert.
+- Bei Schild, Rüstung und Gegenstand ist das Panel weder sichtbar noch im
+  Dokument vorhanden; das Formular zeigt unverändert die bisherigen Felder.
+- Waffen-Karten zeigen die Zusatzzeile „Waffenart: …“; der Detailbereich
+  zeigt „Waffenart: …“ als eigene Zeile. Gruppenüberschriften bleiben
+  unverändert.
+
 ### Fehlerbehebung
 
 | Situation | Bedeutung / Lösung |
 |---|---|
 | Beim Speichern einer Waffe erscheint „Bitte eine Waffenart wählen.“ | Erwartet: Bei Nahkampf- und Fernkampfwaffen ist die Waffenart Pflicht. Wählen Sie im Panel „Waffenart“ eine Option und speichern Sie erneut. |
+| Beim Speichern ohne Namen und ohne Kategorie erscheint „Bitte einen Namen eingeben.“ | Erwartet (unverändertes Verhalten): Die Prüfung meldet zuerst den fehlenden Namen. Der Hinweis „Bitte zuerst eine Kategorie wählen.“ erscheint erst, wenn ein Name eingetragen ist. |
 | Das Panel „Waffenart“ fehlt bei „Schild“, „Rüstung“ oder „Gegenstand“ | Erwartet: Diese Kategorien führen keine Waffenart — für sie gilt auch keine Pflicht. |
 | Nach einem Kategoriewechsel ist keine Waffenart mehr vorbelegt | Erwartet: Eine für die neue Kategorie ungültige Auswahl wird zurückgesetzt. Wählen Sie die Waffenart neu. |
 | Ein Item zeigt keine Zeile „Waffenart: …“ | Erwartet: Die Zeile erscheint nur bei Waffen mit einer gültig gespeicherten Waffenart. Ältere Einträge ohne Waffenart bleiben so, wie sie sind. |
@@ -2841,6 +2868,9 @@ Technische Details:
 
 - Die Waffenart ist eine reine Zusatzangabe; sie wird weder berechnet noch
   in Attribut-, Merkmals- oder Parameterwerte umgerechnet.
+- Ein Waffen-Eintrag, der noch ohne gespeicherte Waffenart existiert, öffnet
+  das Formular ohne Vorauswahl und ohne Fehlermeldung; die Pflicht greift
+  erst beim Speichern.
 - Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
   „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
   Datenmodelle bleiben unverändert.
