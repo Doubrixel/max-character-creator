@@ -34,6 +34,7 @@ Inhalt:
 - Bibliothek → Items: 5er-Raster für „Attribute“/„Mindestattribute“, fixer Zeilenabstand im Merkmale-Raster, alleinige Kategorie-Einträge als klickbare Karten (INT-000108 / SF-000032)
 - Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, nur die Ziffern 1–5, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
 - Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen, Anzeige in Listenkarte und Detailbereich (INT-000110 / SF-000032)
+- Bibliothek → Items: optionales Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2267,7 +2268,12 @@ Waffen“ unten).
    (INT-000108; der frühere QA-Befund TC-INT107-04 ist damit erledigt).
    Einfache Merkmale haben weiterhin kein Textfeld. Das Panel ist als Raster
    mit etwa fünf Merkmalen pro Zeile angeordnet.
-9. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
+9. Optional: Tragen Sie ganz unten im Feld **„Beschreibung“** einen Text ein.
+   Das Feld ist mehrzeilig und immer das letzte Formularfeld direkt vor
+   „Abbrechen“/„Erstellen“; es ist freiwillig. Der Text erscheint später nur
+   im Detailbereich rechts (siehe den Abschnitt „Beschreibungsfeld als letztes
+   Formularfeld“ unten).
+10. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
    Kategoriegruppe; ein Klick auf die Karte zeigt rechts den Detailbereich
    mit allen gespeicherten Angaben.
 
@@ -2276,7 +2282,9 @@ Waffen“ unten).
 1. Klicken Sie die Karte des Items an und wählen Sie **„Bearbeiten“**: Das
    Formular öffnet sich mit gespeicherter Kategorie, Verfügbarkeit und allen
    Parameter-, Merkmals- und Attributwerten. Bei Waffen ist die
-   gespeicherte Waffenart im Panel als gewählt dargestellt (INT-000110).
+   gespeicherte Waffenart im Panel als gewählt dargestellt (INT-000110). Im
+   Feld **„Beschreibung“** steht der gespeicherte Beschreibungstext
+   (INT-000111).
 2. Ändern Sie die Felder und klicken Sie auf **„Speichern“**; **„Abbrechen“**
    verwirft die Eingaben.
 3. **„Löschen“** öffnet den Bestätigungsdialog („Eintrag löschen?“ /
@@ -2312,7 +2320,9 @@ Waffen“ unten).
   Parameter, die Komplexität als Stufe (z. B. „Geselle + Anleitung“),
   Attribute als Kürzel-Liste (z. B. „MUT, KRA“), Mindestattribute mit Wert
   (z. B. „KRA 1“) und Merkmale mit Stufe (z. B. „Defensiv II“; ohne
-  eingetragene Stufe nur der Merkmalname).
+  eingetragene Stufe nur der Merkmalname). Zusätzlich wird eine erfasste
+  Beschreibung angezeigt; ohne Beschreibung steht dort „Keine Beschreibung
+  vorhanden.“ (INT-000111).
 
 ### Fehlerbehebung
 
@@ -2351,7 +2361,7 @@ Waffen“ unten).
   werden nicht gespeichert und erscheinen auch nicht im Detailbereich.
   Ausnahme seit INT-000110: Bei Nahkampf- und Fernkampfwaffen ist zusätzlich
   die Waffenart Pflicht (siehe den Abschnitt „Pflicht-Panel ‚Waffenart‘ bei
-  Waffen“ unten).
+  Waffen“ unten). Auch die Beschreibung (INT-000111) ist freiwillig.
 - **Alleiniger Eintrag einer Kategorie-Gruppe (früherer QA-Befund
   TC-INT107-06, mit INT-000108 erledigt):** Jeder Kategorie-Eintrag ist eine
   echte Schaltfläche und damit immer anklickbar — auch der alleinige Eintrag
@@ -2874,3 +2884,102 @@ Logik ab. Technische Details:
 - Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
   „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
   Datenmodelle bleiben unverändert.
+
+---
+
+## Bibliothek → Items: Beschreibungsfeld als letztes Formularfeld (INT-000111 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf eine weitere
+Auftraggeber-Rückmeldung zum Items-Formular hin wurde das Feld **„Beschreibung“**
+ergänzt; alle anderen Angaben des Reiters „Items“ bleiben unverändert. Das hier
+beschriebene Verhalten ist implementiert und am 26.12.2026 in der QA bestätigt
+(TC-INT111-01 bis TC-INT111-11, alle 11 Fälle bestanden); ergänzend sichern
+automatisierte Backend-Tests das Speichern und Leeren der Beschreibung.
+Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Voraussetzungen
+
+- Sie erreichen **Bibliothek → Items**; das Formular öffnen Sie mit
+  **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
+
+### Worum es geht
+
+1. **Das Feld steht ganz unten:** Unterhalb des Beschriftungsfelds **„Beschreibung“**
+   finden Sie ein **mehrzeiliges** Textfeld (drei Zeilen Höhe, Platzhalter
+   „Beschreibung...“). Es ist immer das **letzte** Formularfeld, direkt vor den
+   Schaltflächen **„Abbrechen“** und **„Erstellen“** — bei Waffen, Schild und
+   Rüstung unter dem Panel „Merkmale“, beim „Gegenstand“ unter dem Panel
+   „Komplexität“. Auch vor der Wahl einer Kategorie ist es schon sichtbar
+   (dann direkt hinter „Name *“).
+2. **Freiwillig:** Sie können das Feld leer lassen. Es ist nicht mit „*“
+   gekennzeichnet; das Speichern funktioniert ohne Beschreibung ohne Hinweis
+   und ohne Fehlermeldung.
+3. **Nur rechts sichtbar:** Der Text erscheint ausschließlich im Detailbereich
+   rechts, wenn Sie den Eintrag anklicken. In der Liste steht er **nicht** —
+   die Karte zeigt weiterhin nur Name, Preis und gegebenenfalls die
+   Waffenart; die Gruppenüberschriften bleiben unverändert.
+4. **Beim Bearbeiten mitgeladen:** Öffnen Sie einen Eintrag über „Bearbeiten“,
+   steht sein Beschreibungstext im Feld — auch über mehrere Zeilen. Ein
+   „Speichern“ ohne Änderung behält den Text.
+5. **Bewusst leeren:** Markieren Sie den Text im Feld und löschen Sie ihn, dann
+   speichern: Im Detailbereich steht danach wieder „Keine Beschreibung
+   vorhanden.“
+
+### Schritt für Schritt prüfen
+
+1. Öffnen Sie **Bibliothek → Items** und mit **„+ Neu“** das Formular.
+2. Wählen Sie eine Kategorie, etwa „Gegenstand“: Unter „Komplexität“ steht
+   ganz unten das Feld „Beschreibung“.
+3. Tragen Sie einen mehrzeiligen Text ein (z. B. zwei Zeilen mit Enter) und
+   klicken Sie **„Erstellen“**.
+4. Klicken Sie den neuen Eintrag in der Liste an: Rechts im Detailbereich
+   steht Ihr Beschreibungstext vollständig, mit Zeilenumbruch. Die Listenkarte
+   selbst enthält keine Beschreibungszeile.
+5. Klicken Sie auf **„Bearbeiten“**: Das Feld ist mit dem gespeicherten Text
+   gefüllt. Klicken Sie ohne Änderung auf **„Speichern“** — der Text bleibt
+   erhalten.
+6. Leeren Sie das Feld, speichern und öffnen Sie den Detailbereich: Es steht
+   dort „Keine Beschreibung vorhanden.“
+7. Klicken Sie auf **„Abbrechen“** und danach erneut auf **„+ Neu“**: Das
+   Beschreibungsfeld ist leer — ein zuvor getippter Text wird nicht in den
+   nächsten Eintrag übernommen.
+
+### Erwartete Rückmeldungen
+
+- In allen fünf Kategorien gibt es genau ein Feld „Beschreibung“; es steht als
+  letztes Feld direkt vor „Abbrechen“/„Erstellen“.
+- Speichern ohne Beschreibung ist ohne Hinweis und ohne Fehlermeldung möglich.
+- Der Detailbereich zeigt den Text vollständig (auch mit Zeilenumbrüchen);
+  ohne Beschreibung steht dort „Keine Beschreibung vorhanden.“
+- Die Listenkarten und die Gruppenüberschriften bleiben unverändert — es
+  kommt keine zusätzliche Zeile und keine zusätzliche Gruppierung hinzu.
+- Das Feld ist mit der Tastatur erreichbar und ausfüllbar.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Beim Speichern erscheint ein Hinweis zur Beschreibung | Sollte nicht vorkommen: Die Beschreibung ist freiwillig. Es gibt nur die bekannten Hinweise zu Name, Kategorie und Waffenart. |
+| Der Beschreibungstext fehlt im Detailbereich | Erwartet, wenn das Feld leer war (auch bei reinen Leerzeichen): Dann steht dort „Keine Beschreibung vorhanden.“. |
+| Der Text steht in der Liste statt nur rechts | Sollte nicht vorkommen: Die Listenkarte zeigt nie einen Beschreibungstext. Klicken Sie den Eintrag an, um den Detailbereich zu öffnen. |
+| Nach „Abbrechen“ steht der Text noch im nächsten Formular | Sollte nicht vorkommen: „Abbrechen“ und „+ Neu“ leeren das Feld. Aktualisieren Sie die Seite und prüfen Sie es erneut. |
+| Ein alter Eintrag hat keine Beschreibung | Erwartet: Bestandseinträge wie Heiltrank, Ration, Seil und Katchingi haben keine Beschreibung. Tragen Sie über „Bearbeiten“ eine ein, wenn Sie möchten. |
+
+### Speicherung
+
+- Die Beschreibung wird mit dem Item gespeichert und beim „Bearbeiten“
+  vollständig zurückgeladen; ein „Speichern“ ohne Änderung behält sie.
+- Ein leeres Feld (auch nur Leerzeichen) wird nicht gespeichert; im
+  Detailbereich steht dann „Keine Beschreibung vorhanden.“
+- Bestehende Einträge (Heiltrank, Ration, Seil, Katchingi) bleiben unverändert
+  sichtbar und bearbeitbar.
+
+### Grenzen
+
+- Die Beschreibung ist ein reiner Text: Sie wird nicht berechnet und fließt in
+  keine Charakterberechnung ein.
+- Es gibt keine Zeichenbegrenzung; der Text wird beim Speichern getrimmt
+  (führende und nachgestellte Leerzeichen entfallen).
+- Das Feld erscheint nur im Items-Formular; andere Bibliotheksreiter (auch
+  „Bestiarium“ und „Regeln“) sowie die Charaktererstellung bleiben unverändert.

@@ -36,6 +36,7 @@ Inhalt:
 - Bibliothek → Items: 5er-Raster für die Attribut-Panels, fixer Zeilenabstand im Merkmale-Raster (reservierter Stufenfeld-Platz, keine Layout-Verschiebung), Kategorie-Karten als echte Buttons — alleinige Kategorie-Einträge sind klickbar (INT-000108 / SF-000032)
 - Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, Eingabe auf die Ziffern 1–5 beschränkt, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
 - Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen (reine Zusatzangabe), Anzeige in Listenkarte und Detailbereich, Speicherformat `waffenart` (INT-000110 / SF-000032)
+- Bibliothek → Items: optionales, mehrzeiliges Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
 
 ---
 
@@ -3728,4 +3729,155 @@ Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
   Attribut-/Mindestattribute-Panels (5er-Raster, Max 2), Merkmale-Raster mit
   Stufenfeld (römische Ziffer I–V) sowie die alleinige Karten-Klickbarkeit
   bleiben unverändert.
+
+---
+
+## Bibliothek → Items: optionales, mehrzeiliges Beschreibungsfeld als letztes Formularfeld (INT-000111 / SF-000032)
+
+Ziel-Ticket INT-000111 (SF-000032, Auftraggeber-Rückmeldung vom 26.12.2026 zum
+Items-Formular): Das Anlege-/Bearbeiten-Formular von Bibliothek → Items erhält
+ein optionales, mehrzeiliges Textfeld „Beschreibung“. Es ist immer das letzte
+Formularfeld direkt vor den Schaltflächen „Abbrechen“/„Erstellen“ und wird
+ausschließlich im Detailbereich angezeigt — die Listenkarte und die
+Gruppenüberschriften bleiben unverändert. Umfang: `frontend/src/components/library/ItemsView.tsx`,
+der Backend-Test `backend/src/routes/library-items-test-child.ts` und die
+Dokumentation; keine neue Route, keine Migration, keine Änderung am
+Datenmodell. Stand: 26.12.2026. Dokumentiert ist ausschließlich das
+implementierte und QA-geprüfte Verhalten (PR #69, Review APPROVED ohne
+Findings, gemergt 26.12.2026 15:49 UTC; automatisierte Tests grün seit
+26.12.2026 15:47 UTC (`automatedTestsGreenAt` des Tickets); QA-Testfälle
+TC-INT111-01 bis TC-INT111-11 am 26.12.2026 auf QA-Commit
+`3354b5fff9a415a066fa85f3fd17ed1220421700` **11 von 11 PASSED**).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
+
+Nicht im Umfang: Kategorie, Waffenart (Pflicht bei den beiden Waffenkategorien),
+Verfügbarkeit, Parameter, Attribute, Mindestattribute, Merkmale inkl. römischer
+Stufen sowie alle anderen Bibliotheksreiter — sie bleiben unverändert. Die
+Beschreibung nimmt an keiner Charakterberechnung teil.
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Feld und Position | Ein `<textarea>` mit `rows={3}`, Platzhalter „Beschreibung...“ und dem Label „Beschreibung“ (`<label htmlFor="item-description">`, `id="item-description"`). Es wird außerhalb des `kategorie &&`-Blocks gerendert und steht damit hinter allen kategoriespezifischen Panels — bei Nahkampfwaffe, Fernkampfwaffe, Schild und Rüstung unterhalb des Panels „Merkmale“, bei „Gegenstand“ unterhalb des Panels „Komplexität“ — und unmittelbar vor dem Fehlerbanner und den Schaltflächen „Abbrechen“/„Erstellen“. Zwischen Textfeld und Schaltflächen liegt kein weiteres Eingabefeld; bestehende Felder werden nicht verschoben. |
+| Optionalität | Kein „*“ am Label, keine Pflichtkennzeichnung und keine Validierung: `handleSubmit` prüft unverändert nur Name, Kategorie und Waffenart. Ein leeres Feld erzeugt weder einen Formularfehler noch einen Validierungshinweis. |
+| Anzeige | Die Beschreibung erscheint ausschließlich im Detailbereich rechts (`entry.description || 'Keine Beschreibung vorhanden.'`, Stil `styles.detailDesc` mit `whiteSpace: 'pre-wrap'` — Zeilenumbrüche bleiben sichtbar). Listenkarten und Gruppenüberschriften sind unverändert: keine zusätzliche Kurztext-Zeile, keine zusätzliche Gruppierung. |
+| Speichern | Der Request-Body von POST und PATCH `/api/library/items` enthält zusätzlich `description: description.trim() || null` — getrimmt, eine leere Eingabe als `null` (auch eine reine Leerzeichen-Eingabe, da getrimmt). Das Backend über nimmt `description` bei POST (`body.description ?? null`) und aktualisiert sie bei PATCH über den Body-Spread; die Spalte `description` existiert bereits in `backend/src/db/schema.ts`. |
+| Laden / Bearbeiten | `startEdit` belegt das Feld mit `entry.description ?? ''` vor — mehrzeilige Texte werden vollständig angezeigt. Ein unverändertes „Speichern“ erhält die Beschreibung; ein bewusst geleertes Feld führt nach dem Speichern zum Platzhalter „Keine Beschreibung vorhanden.“. |
+| Zurücksetzen | `resetForm` leert das Feld. „Abbrechen“ und „+ Neu“ rufen `resetForm` auf — ein Text aus einem bearbeiteten Eintrag wird nicht in einen neuen Eintrag übernommen. |
+| Barrierefreiheit | Label mit `htmlFor`/`id`; das Feld ist im Accessibility-Tree als mehrzeiliges Textfeld mit zugänglichem Namen „Beschreibung“ erkennbar und per Tastatur erreichbar und füllbar (TC-INT111-10). |
+
+### Datenformate
+
+- Kein neuer config-Schlüssel und keine neue Spalte: Die Beschreibung liegt in
+  der bereits vorhandenen Spalte `description` der Tabelle `items`.
+- Keine Migration: Bestandseinträge ohne Beschreibung bleiben unverändert; die
+  Detailanzeige zeigt für sie „Keine Beschreibung vorhanden.“.
+- Der Anzeigewert ist der Rohtext; eine leere oder nur aus Leerzeichen
+  bestehende Eingabe wird vor dem Speichern zu `null` (kein Speichern eines
+  Leerstrings).
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/library/ItemsView.tsx` | State `description`; `resetForm` (leeren), `startEdit` (Vorbelegen mit `entry.description ?? ''`), `handleSubmit` (`description: description.trim() || null` im Body von POST und PATCH); Rendering des `<textarea>` als letztes Formularfeld; neuer Stil `textarea` (identisch zum Referenzmuster im Reiter „Stärken“). |
+| `backend/src/routes/library.ts` | Unverändert: die generische Bibliotheksroute übernimmt `description` bereits bei POST (`body.description ?? null`) und bei PATCH über den Body-Spread. |
+| `backend/src/db/schema.ts` | Unverändert: die Spalte `description` existiert bereits. |
+| `backend/src/routes/library-items-test-child.ts` | Erweitert um die INT-000111-Blöcke: POST mit mehrzeiliger Beschreibung, POST ohne Beschreibung (`null`), PATCH mit Aktualisierung (config bleibt erhalten), PATCH mit bewusst geleerter Beschreibung (`null`) sowie das Aufräumen der synthetischen Testdaten. |
+
+### Datenfluss
+
+1. Formular öffnen (`+ Neu` oder „Bearbeiten“) → `startEdit` setzt `description`
+   auf den gespeicherten Text bzw. auf `''`.
+2. Eingabe → der State `description` wird kontrolliert aktualisiert; der
+   `<textarea>` ist an diesen State gebunden.
+3. Speichern („Erstellen“/„Speichern“) → der Body enthält
+   `{ name, config, description: description.trim() || null }`; POST bzw. PATCH
+   über `/api/library/items`.
+4. Detailbereich → `entry.description` wird angezeigt, sonst der Platzhalter
+   „Keine Beschreibung vorhanden.“.
+5. „Abbrechen“ oder „+ Neu“ → `resetForm` leert das Feld und schließt das
+   Formular; es wird nichts gespeichert.
+
+### Validierung
+
+- Die Beschreibung ist optional und wird nicht validiert; es gibt keine
+  Zeichenbegrenzung. Leerer oder nur aus Leerzeichen bestehender Inhalt wird
+  getrimmt und als `null` gespeichert.
+- Die bestehenden Pflichtprüfungen bleiben unverändert und greifen weiterhin
+  in der Reihenfolge Name → Kategorie → Waffenart; sie beziehen sich nie auf
+  die Beschreibung (TC-INT111-07).
+- Eine serverseitige Pflichtprüfung gibt es nicht und ist auch nicht vorgesehen.
+
+### Fehlerverhalten
+
+- Speichern ohne Beschreibung: kein Fehler, kein Hinweis; der Eintrag wird
+  angelegt bzw. gespeichert, der Detailbereich zeigt „Keine Beschreibung
+  vorhanden.“ (TC-INT111-03, TC-INT111-11).
+- Bewusst geleertes Feld beim Bearbeiten: Speichern ohne Fehlermeldung; danach
+  zeigt der Detailbereich den Platzhalter (TC-INT111-05).
+- „Abbrechen“ bzw. „+ Neu“: es wird nichts gespeichert und kein Text in den
+  nächsten Eintrag übernommen (TC-INT111-06).
+- Unverändert bleiben die bestehenden Fehlerpfade („Bitte einen Namen
+  eingeben.“, „Bitte zuerst eine Kategorie wählen.“, „Bitte eine Waffenart
+  wählen.“, „Bibliotheksdaten konnten nicht geladen werden“).
+
+### Persistenz
+
+- Keine Migration, keine neue Route, keine Änderung am Datenmodell: Die
+  Beschreibung nutzt die bestehende Spalte `description` der Tabelle `items`.
+- Der Bestand (Heiltrank, Ration, Seil, Katchingi) bleibt unverändert
+  sichtbar und bearbeitbar; Einträge ohne Beschreibung zeigen im Detailbereich
+  den Platzhalter (TC-INT111-09).
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Items-Pflege
+  läuft unverändert über die bestehenden generischen Bibliotheksrouten
+  (inklusive Referenzschutz beim Löschen).
+- Der Text wird als reiner Anzeigetext gespeichert; er wird nicht interpretiert
+  und fließt in keine Berechnung ein.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil: `npm test`,
+  `npm run typecheck --workspace=backend` und `npm run build --workspace=frontend`
+  — grün (automatisierte Tests grün seit 26.12.2026 15:47 UTC,
+  `automatedTestsGreenAt` des Tickets).
+- `backend/src/routes/library-items-test-child.ts`: neue INT-000111-Blöcke —
+  POST mit mehrzeiliger Beschreibung (inkl. Zeilenumbruch, auch beim
+  Nachladen), POST ohne Beschreibung (`null`), PATCH mit Aktualisierung
+  (config bleibt erhalten), PATCH mit bewusst geleerter Beschreibung (`null`,
+  config erhalten); die synthetischen Testeinträge werden im Cleanup entfernt.
+- Review INT-000111 (PR #69): APPROVED ohne Findings — geprüft wurden
+  Mehrzeiligkeit und Position als letztes Formularfeld, die Optionalität, das
+  Senden und Leeren der Beschreibung bei POST und PATCH, das Vorbelegen beim
+  Bearbeiten, das Zurücksetzen, die unveränderte Listenkarten-/Detailanzeige,
+  die Barrierefreiheit sowie die Unverändertheit von Kategorie, Waffenart,
+  Parametern, Attributen, Mindestattributen und Merkmalen.
+- Manuelle QA am 26.12.2026 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `3354b5fff9a415a066fa85f3fd17ed1220421700`; nur synthetische Daten
+  mit Präfix „QA-“; alle Testitems danach vollständig entfernt, der Bestand ist
+  unverändert) — **11 von 11 PASSED**: TC-INT111-01 Feld in allen fünf
+  Kategorien an letzter Position vor den Schaltflächen (bei den Waffen-, Schild-
+  und Rüstungs-Kategorien unter „Merkmale“, bei „Gegenstand“ unter „Komplexität“),
+  mehrzeilig und ohne Pflichtkennzeichnung; TC-INT111-02 Anlegen mit
+  Beschreibung (Anzeige vollständig mit Zeilenumbruch, Listenkarte unverändert);
+  TC-INT111-03 Anlegen ohne Beschreibung ohne Fehlermeldung;
+  TC-INT111-04 Bearbeiten mit Vorbelegung, Änderung und Erhalt beim
+  unveränderten Speichern; TC-INT111-05 bewusst geleertes Feld ohne
+  Fehlermeldung und mit Platzhalter; TC-INT111-06 „Abbrechen“ und „+ Neu“ leeren
+  das Feld und speichern nichts; TC-INT111-07 keine beschreibungsbezogene
+  Pflichtmeldung; TC-INT111-08 Anlegen einer Fernkampfwaffe mit Beschreibung
+  (Karte unverändert, Detail mit „Waffenart: …“ und Beschreibung);
+  TC-INT111-09 Bestandseinträge unverändert (Katchingi, Heiltrank;
+  Gruppenzähler wieder 4 Items); TC-INT111-10 Bedienung per Tastatur
+  (Eingabe, Tab zu „Abbrechen“/„Erstellen“, Enter aktiviert „Erstellen“);
+  TC-INT111-11 reine Leerzeichen-Eingabe wird nicht gespeichert (Platzhalter
+  im Detailbereich).
+- Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
+  UI-Abnahme erfolgte über die Ticket-Testfälle TC-INT111-01 bis
+  TC-INT111-11.
 
