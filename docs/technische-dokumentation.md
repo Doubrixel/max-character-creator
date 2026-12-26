@@ -32,7 +32,7 @@ Inhalt:
 - Bibliotheksreiter „Regeln“: Nachschlagewerk mit Panelansicht, Suchfeld und Einträgen aus Titel + Regeltext (INT-000104 / SF-000032)
 - Bibliotheksreiter „Items“: Anlegen nach 5 Kategorien mit kategoriespezifischen Parametern, Merkmale-/Attribut-Panels und Bestandsmigration auf „Gegenstand“ (INT-000105 / SF-000032)
 - Bibliothek → Items: „Attribute“ als reine Ankreuzfelder (ohne Textfelder), „Komplexität“ als Stufen-Panel mit unabhängigem „Anleitung“-Zusatz und Merkmale-Raster (etwa 5 pro Zeile) mit Instanz-Textfeldern bei *-Merkmalen (INT-000106 / SF-000032)
-- Bibliothek → Items: „Attribute“ mit demselben Panel-Raster wie „Mindestattribute“, *-Merkmale als normale Checkbox mit inline Stufenfeld statt Instanz-Chips, Speicherformat `merkmale`-Array + `merkmalStufen` (INT-000107 / SF-000032)
+- Bibliothek → Items: „Attribute“ mit demselben Panel-Raster wie „Mindestattribute“, *-Merkmale als normale Checkbox mit Stufenfeld hinter der Checkbox statt Instanz-Chips, Speicherformat `merkmale`-Array + `merkmalStufen` (INT-000107 / SF-000032)
 
 ---
 
@@ -2787,6 +2787,13 @@ nicht verpflichtend) und eine Charakter-Datenmigration. Ob ein Parameter als
 Zahlen- oder Textfeld umgesetzt wird, ist ein reversibles Implementierungsdetail
 (umgesetzt als Textfelder mit Beispiel-Platzhaltern).
 
+**Stand INT-000106/INT-000107 (26.12.2026):** Das Merkmale-Verhalten und die
+Attribut-Panels dieses Abschnitts sind in zwei Verfeinerungen überholt —
+„Attribute“ ist eine reine Ankreuzauswahl ohne Textfelder und „Komplexität“
+ein Stufen-Panel (INT-000106), und die *-Merkmale sind normale Checkboxen
+mit Stufenfeld statt Instanzen mit „+“/„×“ (INT-000107). Die Folgeabschnitte
+dokumentieren den jeweils aktuellen Stand.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
@@ -2968,6 +2975,8 @@ Listen entsprechen sonst wörtlich dem Auftrag (automatisiert geprüft).
 - Das Frontend besitzt keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt
   über die genannten QA-Testfälle.
 
+---
+
 ## Bibliothek → Items: Ankreuz-Attribute, Komplexitäts-Stufen-Panel und Merkmale-Raster mit Instanz-Textfeldern (INT-000106 / SF-000032)
 
 Ziel-Ticket INT-000106 (SF-000032, Verfeinerung des Items-Formulars nach
@@ -2988,6 +2997,13 @@ Merkmalslisten je Kategorie sowie die Verfügbarkeit bleiben exakt wie in
 INT-000105. Keine neue Pflichtfeld-Validierung (nur der Name bleibt Pflicht;
 Stufenwahl und Merkmals-Textfelder sind optional, keine automatische
 Vorauswahl). Max-2-Grenze bleibt für beide Attribut-Panels bestehen.
+
+**Stand INT-000107 (26.12.2026):** Punkt 3 und das Speicherformat sind
+überholt: Der Instanz-Mechanismus („+“-Buttons, Chips mit „×“,
+Instanz-Texte) entfällt; *-Merkmale sind jetzt normale Checkboxen mit
+Stufenfeld hinter der Checkbox, gespeichert wird ein `merkmale`-Array plus
+`merkmalStufen` (siehe Abschnitt INT-000107 unten). `merkmalTexte` bleibt
+nur Altbestands-Fallback.
 
 ### Verhalten im Detail
 
@@ -3052,11 +3068,14 @@ Mindestattribute-Panels (gleiche Zellgrößen und gleiche Anordnung der 10
 Checkboxen; es bleibt reine Ankreuzauswahl ohne Textfelder), 2. *-Merkmale
 sind im Merkmale-Raster normale Checkboxen wie alle übrigen (der
 Instanz-Mechanismus mit „+ hinzufügen"-Buttons, Chips mit „×" und
-„Vermerk (Instanz n)"-Textfeldern entfällt vollständig) und 3. beim
-Ankreuzen eines *-Merkmals erscheint dahinter — in derselben Zeile rechts
-der Checkbox, nicht als Block darunter — ein Textfeld für die gewünschte
-Stufe (freier, optionaler Text ohne Validierung/Berechnung; Abwählen leert
-es). Stand: 26.12.2026. Anwendersicht:
+„Vermerk (Instanz n)“-Textfeldern entfällt vollständig) und 3. beim
+Ankreuzen eines *-Merkmals erscheint dahinter in derselben Raster-Zelle ein
+Textfeld für die gewünschte Stufe (freier, optionaler Text ohne
+Validierung/Berechnung; Abwählen leert es). Auf breiten Viewports (z. B.
+1920×1080) liegt das Feld in derselben Zeile rechts der Checkbox; am
+QA-Standard-Viewport 1280×720 umbricht es innerhalb der Zelle unterhalb der
+Checkbox (offener QA-Befund TC-INT107-04, PO-Entscheid ausstehend; siehe
+„Prüfungen“). Stand: 26.12.2026. Anwendersicht:
 [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
 [`../README.md`](../README.md).
 
@@ -3074,8 +3093,8 @@ Attribute/Mindestattribute, nicht für Merkmale.
 | Panel „Attribute" | Identisches Zellraster wie „Mindestattribute": derselbe Grid-Container (`attributeGrid`, `repeat(auto-fill, minmax(220px, 1fr))`) und dieselbe Zeilenstruktur (`attributeRow`) — die Checkboxen in beiden Panels haben gleiche x-Position, gleiche Breite und gleiche Reihenanordnung (verifizierbar per Bounding-Box-Vergleich ohne aktive Auswahl). Weiterhin kein Textfeld, Max-2-Sperre, Hinweis „Maximal 2 Attribute gleichzeitig.". |
 | Panel „Mindestattribute" | Unverändert (Referenzpanel): Checkbox mit Modifikator-Textfeld, Max 2, Abwählen leert das Feld. |
 | Merkmale-Raster | Raster unverändert (`.items-merkmale-grid`, ca. 5 Zellen pro Zeile auf Desktop, responsiv 3/2 Spalten). Alle Merkmale — auch *-Merkmale — sind Checkboxen (anklicken = wählen, erneut anklicken = abwählen); kein „+ … hinzufügen"-Button, kein Chip mit „×", kein „Vermerk (Instanz n)"-Textfeld im DOM. |
-| Stufenfeld | Nur *-Merkmale: beim Ankreuzen erscheint inline in derselben Checkbox-Zeile (flex-Zeile, gleiche y-Position wie die Checkbox; auf sehr schmalen Viewports darf die Zeile umbrechen) ein Textfeld „Stufe für <Merkmal>" (freier, optionaler Text; Speichern ohne Stufe möglich). Abwählen entfernt das Feld samt Wert; erneutes Ankreuzen startet leer. Einfache Merkmale haben kein Textfeld. |
-| Hinweistext | Merkmale-Panel: „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar." (alter Text „… sind mehrfach wählbar (mit optionalem Textfeld) …" entfällt). |
+| Stufenfeld | Nur *-Merkmale: beim Ankreuzen erscheint in derselben Raster-Zelle hinter der Checkbox ein Textfeld „Stufe für <Merkmal>“ (freier, optionaler Text; Speichern ohne Stufe möglich). Die Zellenzeile ist eine Flex-Zeile mit Umbruch (`flexWrap`): auf breiten Viewports (1920×1080) liegt das Feld in derselben Zeile rechts der Checkbox mit gemeinsamer y-Position, am Desktop-Standard-Viewport 1280×720 umbricht es innerhalb derselben Zelle unterhalb der Checkbox — offener QA-Befund TC-INT107-04 (PO-Entscheid über Platzierung oder Kriterium ausstehend; siehe „Prüfungen“). Abwählen entfernt das Feld samt Wert; erneutes Ankreuzen startet leer. Einfache Merkmale haben kein Textfeld. |
+| Hinweistext | Merkmale-Panel: „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar.“ (alter Text „… sind mehrfach wählbar (mit optionalem Textfeld) …“ entfällt). Hinweis: Die Formulierung „in derselben Zeile“ ist der umgesetzte Text; die tatsächliche Platzierung hängt von der Fensterbreite ab — am QA-Standard-Viewport 1280×720 umbricht das Stufenfeld innerhalb der Zelle unterhalb der Checkbox (TC-INT107-04, siehe „Prüfungen“). |
 | Detailbereich | Merkmale als Namensliste in Kategorien-Reihenfolge, mit Stufe (z. B. „Defensiv 2, Kritisch 3, Zweihändig"); ohne Stufe nur der Name. Unbekannte Namen (Altbestand) bleiben sichtbar. |
 
 ### Datenspeicherung im config-JSON (bestandsschonend)
@@ -3092,9 +3111,37 @@ Attribute/Mindestattribute, nicht für Merkmale.
 | Komponente | Aufgabe |
 |---|---|
 | `shared/src/itemKategorien.ts` | Neu: `readItemMerkmalAuswahl` (Array-/Altbestand-Lese) und `readItemMerkmalStufen` (neues Format + `merkmalTexte`-Fallback); `readItemMerkmalTexte` bleibt für Altbestand. Kategorien-, Parameter- und Merkmalsdefinitionen inkl. `mehrfach`-Flags unverändert. |
-| `frontend/src/components/library/ItemsView.tsx` | Attribut-Panel auf das Mindestattribute-Raster umgestellt (`attributeGrid` + `attributeRow`, ohne Textfelder); Merkmale-Panel ohne Instanz-Mechanismus: je Merkmal eine Checkbox in einer flex-Zeile (`.merkmalZeile`), *-Merkmale zusätzlich mit inline Stufenfeld („Stufe für <Merkmal>") rechts der Checkbox; Abwählen entfernt Name und Stufe; Speichern schreibt `merkmale`-Array + `merkmalStufen` (nur nicht-leere Stufen); Laden filtert defensiv auf die Kategorie-Merkmale; Detailbereich mit Stufen-Anzeige. |
+| `frontend/src/components/library/ItemsView.tsx` | Attribut-Panel auf das Mindestattribute-Raster umgestellt (`attributeGrid` + `attributeRow`, ohne Textfelder); Merkmale-Panel ohne Instanz-Mechanismus: je Merkmal eine Checkbox in einer flex-Zeile (`.merkmalZeile`, `flexWrap`), *-Merkmale zusätzlich mit Stufenfeld („Stufe für <Merkmal>“) in derselben Zelle (auf breiten Viewports rechts der Checkbox, bei schmaler Zelle umgebrochen unterhalb — TC-INT107-04); Abwählen entfernt Name und Stufe; Speichern schreibt `merkmale`-Array + `merkmalStufen` (nur nicht-leere Stufen); Laden filtert defensiv auf die Kategorie-Merkmale; Detailbereich mit Stufen-Anzeige. |
 | `frontend/src/theme.css` | Nur Kommentar-Pflege an `.items-merkmale-grid`; Spaltenlayout unverändert (5/3/2). Neue Inline-Styles `merkmalZeile`/`merkmalStufenfeld` in der View; Instanz-Styles (Chip, „+", „×") entfernt. |
 | `backend/src/routes/library.ts` | Unverändert: generischer CRUD-Loop ohne config-Validierung; das neue Format läuft unverändert über `/api/library/items`. |
+
+### Fehlerverhalten und offene QA-Befunde
+
+Die QA vom 26.12.2026 auf Commit `2afc567d717e57e51f6ac42f635605e32bb22091`
+meldete zwei FAILED-Befunde; sie sind hier dokumentiert und nicht als
+bestätigtes Verhalten dargestellt (Bewertung beim PO ausstehend):
+
+- **TC-INT107-04 — Stufenfeld-Platzierung:** Am QA-Standard-Viewport
+  1280×720 liegt das Stufenfeld nicht in derselben Zeile neben der Checkbox,
+  sondern umbricht innerhalb derselben Zelle unterhalb der Checkbox
+  (gemessen: Checkbox „Defensiv *“ y=354–367, Textfeld y=377–405;
+  Zellenbreite 132 px, Checkbox-Zeile 84 px + Feld 110 px passen dort nicht
+  nebeneinander). Bei 1920×1080 liegt das Feld korrekt rechts der Checkbox
+  mit gemeinsamer y-Position. Die Abgrenzung zum Ticket-Hinweis „bei
+  schmalen Viewports darf responsiv umbrochen werden“ ist eine
+  PO-Entscheidung: Codeanpassung der Platzierung oder Anpassung von
+  Kriterium/Viewport-Definition.
+- **TC-INT107-06 — alleiniger Eintrag einer Kategorie-Gruppe:** Ein neu
+  angelegtes Item ohne gefüllten Preis und ohne Verfügbarkeit erscheint als
+  alleiniger Eintrag seiner Gruppe als nicht-interaktive Textzeile (ohne
+  `cursor=pointer`, Klick ohne Reaktion, reload-stabil, mit einem zweiten
+  unabhängigen Item reproduziert); Detailbereich, Bearbeiten und Löschen
+  sind dann über die UI nicht erreichbar. Erst nach Anlegen eines zweiten
+  Items in derselben Gruppe wurden beide Einträge als klickbare Karten
+  gerendert; Items mit gefülltem Preis/Verfügbarkeit blieben auch als
+  alleiniger Eintrag klickbar. Der Befund betrifft den Lifecycle des
+  Abnahmekriteriums 8 für diesen Zustand; die Ursache ist noch nicht
+  lokalisiert.
 
 ### Prüfungen
 
@@ -3113,11 +3160,33 @@ Attribute/Mindestattribute, nicht für Merkmale.
   Formate exakt geprüft (kein `merkmalTexte` mehr) sowie Altbestand im
   Instanz-Format fehlerfrei lesbar (erste Stufe, einmalige Anwahl) und
   Aufräumen der synthetischen Testdaten.
-- Die UI-Verhaltensweisen (identische Checkbox-Bounding-Boxes in beiden
-  Attribut-Panels, kein Instanz-Control im DOM, Stufenfeld in derselben
-  Zeile, Max-2-Sperre, Lifecycle inkl. Laden der Stufe „2") werden über die
-  QA-Testfälle TC-INT107-01 bis TC-INT107-10 am QA-System abgenommen; das
-  Frontend besitzt keine Unit-Test-Infrastruktur.
+- Manuelle QA am 26.12.2026 auf der QA-Instanz (QA-Commit
+  `2afc567d717e57e51f6ac42f635605e32bb22091`, per `/api/health` verifiziert;
+  Accessibility Tree inkl. Bounding-Boxen; nur synthetische Daten, alle
+  Test-Items danach entfernt) — 8 von 10 PASSED: TC-INT107-01 identisches
+  Checkbox-Raster beider Attribut-Panels (1280×720: identische
+  x-Positionen, Zellen 64×18 px, Reihenfolge MUT…KRA; „Attribute“
+  ausschließlich Checkbox-Rollen mit Hinweistext), TC-02 Max-2-Sperre im
+  Attribut-Panel (übrige Checkboxen disabled, keine textbox-Rolle, keine
+  Fehlermeldung), TC-03 Mindestattribute-Panel unverändert mit inline
+  „Modifikator für X“ und Feld-Reset beim Abwählen, TC-05 kein
+  Instanz-Control im DOM (1920×1080; neuer Panel-Hinweistext), TC-07
+  vollständiger Lifecycle inkl. vollständigem Laden (Stufe „2“,
+  „Modifikator für KRA“ = „1“) und Löschdialog mit Abbruch-Pfad, TC-08
+  Schild mit Checkbox+Stufenfeld und ohne Attribut-Panel, TC-09 Rüstung
+  (nur einfache Merkmale) und Gegenstand (ohne Merkmale-/Attribut-Panels),
+  TC-10 Bestand Heiltrank/Ration/Seil fehlerfrei. Das Frontend besitzt
+  keine Unit-Test-Infrastruktur; die UI-Abnahme erfolgt über die genannten
+  Testfälle.
+- FAILED (offene Befunde, siehe „Fehlerverhalten und offene QA-Befunde“):
+  TC-INT107-04 (Stufenfeld-Platzierung am 1280×720-Viewport) und
+  TC-INT107-06 (alleiniger Eintrag einer Kategorie-Gruppe ohne
+  Preis/Verfügbarkeit nicht anklickbar). Die funktionalen Anteile beider
+  Fälle sind bestätigt: Stufenfeld übernehmen/leeren funktioniert, und das
+  gespeicherte Format ist korrekt (z. B. `merkmale` = [„Defensiv“,
+  „Kritisch“], `merkmalStufen` = {„Defensiv“: „2“}).
 - Projektprüfungen laut Profil: `npm test` und
-  `npm run typecheck --workspace=backend` grün; Frontend-Build
-  (`npm run build --workspace=frontend`) grün.
+  `npm run typecheck --workspace=backend` grün (automatisierte Tests seit
+  26.12.2026 00:26 UTC, `automatedTestsGreenAt` des Tickets); Frontend-Build
+  (`npm run build --workspace=frontend`) grün. PR #61 wurde am 26.12.2026
+  00:28 UTC nach freigegebenem Review gemergt.
