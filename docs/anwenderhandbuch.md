@@ -2448,6 +2448,15 @@ verfeinert; alle anderen Angaben des Reiters „Items“ (Kategorien, Parameter
 je Kategorie, Verfügbarkeit, Komplexität, Lebenszyklus) bleiben unverändert.
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000109 (26.12.2026):** Punkt 3 ist überholt: Das Stufenfeld steht
+jetzt rechts neben dem Merkmal in derselben Zeile, nimmt ausschließlich die
+Ziffern 1–5 entgegen und wird beim Verlassen des Feldes oder mit Enter in
+eine römische Ziffer umgewandelt, die dem Merkmalsnamen angehängt wird
+(z. B. „Defensiv II *“). Die Anzeige „Defensiv 2, Kritisch 3“ in diesem
+Abschnitt beschreibt damit den Stand vor INT-000109; aktuell ist „Defensiv II,
+Kritisch III“. Siehe den Abschnitt „Stufenfeld rechts neben dem Merkmal mit
+römischer Ziffer“ unten.
+
 ### Worum es geht
 
 1. **„Attribute“ übernimmt das Layout von „Mindestattribute“:** Beide Panels
@@ -2536,6 +2545,15 @@ unverändert. Das hier beschriebene Verhalten ist implementiert und am
 26.12.2026 in der QA bestätigt (TC-INT108-01 bis TC-INT108-11, alle
 bestanden). Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
+
+**Stand INT-000109 (26.12.2026):** Punkt 2 ist überholt: Das Stufenfeld steht
+jetzt rechts neben dem Merkmal in derselben Zeile (nicht unterhalb der
+Checkbox in der Zelle) und nimmt ausschließlich die Ziffern 1–5 entgegen; beim
+Verlassen des Feldes oder mit Enter wird die Ziffer in eine römische Ziffer
+umgewandelt und dem Merkmalsnamen angehängt. Der Zeilenabstand ist weiterhin
+von Anfang an so bemessen, dass das Erscheinen und Verschwinden des Feldes
+nichts verschiebt. Siehe den Abschnitt „Stufenfeld rechts neben dem Merkmal
+mit römischer Ziffer“ unten.
 
 ### Worum es geht
 
@@ -2629,8 +2647,20 @@ bestanden). Technische Details:
 Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf eine weitere
 Auftraggeber-Rückmeldung zum Items-Formular hin wurde das Stufenfeld der
 *-Merkmale umgebaut; alle anderen Angaben des Reiters „Items“ bleiben
-unverändert. Technische Details:
+unverändert. Das hier beschriebene Verhalten ist implementiert und am
+26.12.2026 in der QA geprüft (TC-INT109-01 bis TC-INT109-13: 12 Fälle
+bestanden; ein Fall — die Umwandlung eines Altbestands mit Ziffern-Stufe —
+konnte in der Oberfläche nicht beobachtet werden, siehe „Grenzen“).
+Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Voraussetzungen
+
+- Sie erreichen **Bibliothek → Items**; das Formular öffnen Sie mit
+  **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
+- Das Stufenfeld gibt es nur bei den mit „*“ markierten Merkmalen der
+  Kategorien Nahkampfwaffe, Fernkampfwaffe, Schild und Rüstung — beim
+  „Gegenstand“ gibt es kein Merkmale-Panel.
 
 ### Worum es geht
 
@@ -2665,7 +2695,7 @@ unverändert. Technische Details:
 4. Tippen Sie „3“: Das Feld enthält „3“, der Merkmalsname trägt noch keine
    Ziffer. Verlassen Sie das Feld (z. B. durch Anklicken von „Zweihändig“)
    oder drücken Sie Enter: Das Textfeld verschwindet, der Merkmalsname lautet
-   „Kritisch III *“.
+   „Defensiv III *“.
 5. Kreuzen Sie „Defensiv *“ ab: Der Name zeigt wieder nur „Defensiv *“, das
    gespeicherte Ergebnis enthält keine Ziffer. Kreuzen Sie es erneut an: Das
    Stufenfeld ist wieder leer.
@@ -2676,17 +2706,47 @@ unverändert. Technische Details:
   Defensiv II, Zweihändig“); beim „Bearbeiten“ ist die Auswahl mit
   angehängter Ziffer geladen (kein offenes Stufenfeld, die Ziffer geht
   nicht verloren).
-- Ältere Einträge, deren Stufe noch als Ziffer gespeichert ist (z. B.
-  „Defensiv 2“), werden beim Öffnen als „Defensiv II“ angezeigt — es geht
-  kein Wert verloren.
 - Der Panel-Hinweistext beschreibt Position (rechts neben dem Merkmal),
   erlaubte Ziffern (1–5), die Umwandlung in eine römische Ziffer und das
   Zurücksetzen beim Abwählen.
+- Ein angekreuztes *-Merkmal **ohne** Ziffer lässt sich ohne Stufe speichern;
+  im Detailbereich steht dann nur der Merkmalsname (z. B. „Merkmale:
+  Defensiv, Zweihändig“).
+- Zwei *-Merkmale mit verschiedenen Stufen (z. B. „Defensiv II“ und
+  „Kritisch III“) sind gleichzeitig und unabhängig möglich; einfache
+  Merkmale (ohne „*“) zeigen nie ein Stufenfeld, und kein Merkmal ist
+  mehrfach wählbar.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Das Stufenfeld nimmt einen Buchstaben oder eine Zahl über 5 nicht an | Erwartet: Es sind ausschließlich die Ziffern 1–5 eintragbar. Buchstaben, „0“, „6“–„9“ und mehrstellige Zahlen werden gar nicht erst übernommen — es erscheint keine Fehlermeldung, das Feld bleibt unverändert. |
+| Sie möchten die Stufe ändern, das Feld ist aber schon verschwunden | Abwählen und erneut ankreuzen: Der Merkmalsname zeigt wieder nur das Merkmal und das Stufenfeld ist leer. Dann die neue Ziffer eintragen und das Feld verlassen. |
+| Der Merkmalsname trägt die Ziffer, das Stufenfeld ist weg | Erwartet: Nach dem Verlassen des Feldes oder mit Enter wird die Ziffer in eine römische Ziffer umgewandelt und angehängt; das Textfeld verschwindet danach. |
+| Nach dem Abwählen ist die Ziffer verschwunden | Erwartet: Abwählen setzt Name und Stufe zurück — der gespeicherte Wert wird gelöscht. Kreuzen Sie das Merkmal erneut an und tragen Sie die Stufe neu ein. |
+| Eine ältere Ziffern-Stufe (z. B. „Defensiv 2“) wird nicht angezeigt | Dieser Fall ließ sich in der QA nicht beobachten: In der QA-Datenbank gab es keinen Eintrag mit einer Stufe in Ziffernform, und über die Oberfläche ist er nicht anlegbar (das Feld nimmt nur 1–5 entgegen). Die Umwandlung bestehender Ziffern-Stufen in die römische Schreibweise ist implementiert und automatisiert geprüft, in der Oberfläche aber nicht bestätigt — siehe [`technische-dokumentation.md`](technische-dokumentation.md). |
+
+### Speicherung
+
+- Die umgewandelte Stufe (die römische Ziffer) wird mit dem Item gespeichert
+  und beim „Bearbeiten“ vollständig zurückgeladen; ein „Speichern“ ohne
+  Änderung behält sie.
+- Ein angekreuztes *-Merkmal ohne eingegebene Ziffer wird ohne Stufe
+  gespeichert; leere Stufen werden nicht abgelegt.
+- Beim Abwählen eines Merkmals wird auch der gespeicherte Stufenwert
+  gelöscht — es bleiben keine Reste zurück.
+- Bestehende Einträge (Heiltrank, Ration, Seil) bleiben unverändert
+  sichtbar und bearbeitbar.
 
 ### Grenzen
 
 - Die Stufe ist eine Größe von 1 bis 5; freie Texte sind im Stufenfeld nicht
   mehr möglich.
+- Die Umwandlung einer bestehenden Ziffern-Stufe in die römische Schreibweise
+  ist implementiert, in der QA aber nicht bestätigt (kein Altbestands-Eintrag
+  vorhanden und über die Oberfläche nicht anlegbar); Werte außerhalb von 1–5
+  bleiben unverändert erhalten.
 - Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
   „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
   Datenmodelle bleiben unverändert.
