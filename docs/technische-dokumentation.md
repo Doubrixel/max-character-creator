@@ -2803,6 +2803,13 @@ Ziffern 1–5 entgegen und wird beim Verlassen des Feldes oder mit Enter in
 eine römische Ziffer (I–V) umgewandelt, die dem Merkmalsnamen angehängt wird
 (INT-000109). Die Folgeabschnitte dokumentieren den jeweils aktuellen Stand.
 
+**Stand INT-000110 (26.12.2026):** Für die beiden Waffenkategorien gibt es
+zusätzlich das Pflicht-Panel „Waffenart“ (Position, Optionen, Pflicht und
+Anzeige); alle übrigen Angaben dieses Abschnitts bleiben unverändert. Die
+Aussage „Pflichtfelder über Name und Kategorie hinaus“ oben gilt damit nur
+noch für Schild, Rüstung und Gegenstand. Siehe den Abschnitt „Pflicht-Panel
+‚Waffenart‘ bei Waffen (INT-000110)“ am Dateiende.
+
 ### Zweck und Geltungsbereich
 
 | Bereich | Verhalten |
@@ -3572,9 +3579,12 @@ zum Items-Formular). Umfang: ausschließlich der Reiter „Items“ der Biblioth
 `frontend/src/components/library/ItemsView.tsx` (Panel, Validierung,
 Listenkarte, Detailbereich) und die Dokumentation; keine Änderungen an anderen
 Reitern, an der Charaktererstellung, an Datenbank-Schemata oder an fremden
-Datenmodellen. Stand: 26.12.2026. Dokumentiert ist das implementierte und
-automatisiert geprüfte Verhalten; die Sichtprüfung in der Oberfläche erfolgt
-über die Ticket-Testfälle TC-INT110-01 bis TC-INT110-13 im QA-Schritt.
+Datenmodellen. Stand: 26.12.2026. Dokumentiert ist ausschließlich das
+implementierte und QA-geprüfte Verhalten (PR #67, Review APPROVED ohne
+Findings, gemergt 26.12.2026 14:04 UTC; automatisierte Tests grün seit
+26.12.2026 14:03 UTC (`automatedTestsGreenAt` des Tickets); QA-Testfälle
+TC-INT110-01 bis TC-INT110-13 am 26.12.2026 auf QA-Commit
+`ad4987ed52dfb2f2dce212724f5f0134819458e9` **13 von 13 PASSED**).
 Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
 
 ### Verhalten
@@ -3648,6 +3658,12 @@ Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
 - Unverändert bleiben die bestehenden Fehlerpfade („Bitte einen Namen
   eingeben.“, „Bitte zuerst eine Kategorie wählen.“,
   „Bibliotheksdaten konnten nicht geladen werden“).
+- Hinweis zur unveränderten Prüfreihenfolge: Wird ohne Kategorie **und**
+  ohne Name gespeichert, meldet die View zuerst „Bitte einen Namen
+  eingeben.“; der Kategorie-Hinweis erscheint erst, wenn ein Name gesetzt
+  ist. Das ist vorbestehendes Verhalten (in `handleSubmit` unverändert
+  Name → Kategorie → Waffenart) und wurde durch QA in TC-INT110-13
+  bestätigt; es ist keine Änderung dieses Tickets.
 
 ### Persistenz
 
@@ -3671,9 +3687,42 @@ Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
   `backend/src/items/item-waffenart.test.ts`), `npm run typecheck
   --workspace=backend` grün und `npm run build --workspace=frontend` grün
   (tsc -b + vite build).
+- Review INT-000110 (PR #67): APPROVED ohne Findings — geprüft wurden
+  Position/Stil und Optionslisten des Panels, die Pflichtprüfung im
+  bestehenden `role="alert"`-Muster, die reine Zusatzangabe (kein
+  waffenartabhängiger Filter, keine Berechnung), Speichern/Laden
+  (`config.waffenart`, defensives Lesen), der Reset beim Kategoriewechsel,
+  die Anzeige in Listenkarte und Detailbereich, der Bestandsschutz sowie
+  die Unverändertheit von Routen, Berechtigungswegen und Datenbankschema.
+- Manuelle QA am 26.12.2026 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `ad4987ed52dfb2f2dce212724f5f0134819458e9`; nur synthetische
+  Daten mit Präfix „QA-“; alle Testitems danach vollständig entfernt, der
+  Bestand ist unverändert Heiltrank, Ration, Seil) — **13 von 13 PASSED**:
+  TC-INT110-01 Panel „Waffenart“ unter „Kategorie“ und vor „Name *“ mit genau
+  fünf Radios (Hiebwaffen, Kettenwaffen, Klingenwaffen, Raufen, Stangenwaffen),
+  ohne Vorauswahl, vor der Kategoriewahl nicht vorhanden; TC-INT110-02 genau
+  zwei Radios (Schusswaffen, Wurfwaffen) bei Fernkampfwaffe, ohne Vorauswahl;
+  TC-INT110-03 bei Schild, Rüstung und Gegenstand weder sichtbar noch im DOM,
+  übrige Felder unverändert; TC-INT110-04/05 Speichern ohne Waffenart wird
+  mit `role="alert"` („Bitte eine Waffenart wählen.“) abgelehnt, das Formular
+  bleibt offen, es wird kein Eintrag angelegt (Zähler und Gruppenzähler
+  unverändert); TC-INT110-06 stets genau eine Auswahl, eine neue Wahl ersetzt
+  die vorherige; TC-INT110-07 ungültige Auswahl wird beim Kategoriewechsel
+  (auf Schild, Rüstung, Gegenstand oder auf die andere Waffenkategorie)
+  zurückgesetzt, keine Option ist vorbelegt; TC-INT110-08/09 vollständiger
+  Lifecycle für Nah- und Fernkampfwaffe (Karte mit „Waffenart: …“ im Stil der
+  Preis-Zeile, Detailzeile „Waffenart: …“, vollständiges Laden beim Bearbeiten,
+  Erhalt nach „Speichern“, Löschen mit Bestätigungsdialog, danach wieder
+  „Keine Einträge vorhanden.“); TC-INT110-10/11 die Waffenart verändert die
+  Merkmals-, Attribut- und Mindestattributauswahl nicht (26 Merkmale bzw. 10 +
+  10 Attribute vor und nach der Wahl identisch, keine Option deaktiviert) und
+  die gespeicherten Werte bleiben unverändert; TC-INT110-12 Gegenstand ohne
+  Waffenart fehlerfrei speicherbar, ohne Waffenart-Zeile in Karte und
+  Detailbereich, Bestand bearbeitbar; TC-INT110-13 Regression der Panels
+  (Kategorien, Verfügbarkeit, Komplexität inkl. „Anleitung“) unverändert.
 - Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
-  UI-Abnahme erfolgt über die Ticket-Testfälle TC-INT110-01 bis TC-INT110-13
-  im QA-Schritt.
+  UI-Abnahme erfolgte über die Ticket-Testfälle TC-INT110-01 bis
+  TC-INT110-13.
 - Regression geprüft: Kategorien-Panel, Name-Pflicht, Verfügbarkeits-Panel,
   Komplexitäts-Stufenpanel (Ungelernt/Geselle/Fachmann/Meister + „Anleitung“),
   Attribut-/Mindestattribute-Panels (5er-Raster, Max 2), Merkmale-Raster mit
