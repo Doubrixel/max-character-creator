@@ -178,6 +178,10 @@ export default function ItemsView() {
   // INT-000110: Waffenart — reine Zusatzangabe der beiden Waffenkategorien
   // (null = keine gewählt); Pflicht beim Speichern einer Waffe.
   const [waffenart, setWaffenart] = useState<string | null>(null)
+  // INT-000111: Optionale, mehrzeilige Beschreibung — letztes Formularfeld
+  // vor den Schaltflächen; leeres/whitespace-only Feld wird als null
+  // gespeichert.
+  const [description, setDescription] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 
   const load = () => {
@@ -209,6 +213,9 @@ export default function ItemsView() {
     setMerkmalStufen({})
     setMerkmalStufeEingabe({})
     setWaffenart(null)
+    // INT-000111: Beschreibung leeren — kein Text aus einem bearbeiteten
+    // Eintrag darf in einen neuen Eintrag übernommen werden.
+    setDescription('')
     setFormError(null)
     setEditingId(null)
   }
@@ -369,6 +376,8 @@ export default function ItemsView() {
     // gültiger Key wird übernommen (defensiv; ein Waffen-Eintrag ohne
     // gespeicherte Waffenart öffnet das Formular ohne Vorauswahl).
     setWaffenart(readItemWaffenart(kategorieKey, cfg.waffenart))
+    // INT-000111: Beschreibung mit dem gespeicherten Text vorbelegen.
+    setDescription(entry.description ?? '')
     setName(entry.name)
     setFormError(null)
     setEditingId(entry.id)
@@ -449,6 +458,10 @@ export default function ItemsView() {
     const body = {
       name: name.trim(),
       config: JSON.stringify(config),
+      // INT-000111: Beschreibung ist optional — getrimmt gespeichert, eine
+      // leere Eingabe als null (die vorhandene Beschreibung bleibt beim
+      // Bearbeiten erhalten, solange das Feld gefüllt ist).
+      description: description.trim() || null,
     }
     if (editingId) {
       await fetch(`${API_BASE}/api/library/items/${editingId}`, {
@@ -917,6 +930,23 @@ export default function ItemsView() {
               </>
             )}
 
+            {/* INT-000111: Optionales, mehrzeiliges Beschreibungsfeld — immer
+                das letzte Formularfeld direkt vor „Abbrechen"/„Erstellen"
+                (bei den Waffen-, Schild- und Rüstungs-Kategorien unterhalb
+                des Panels „Merkmale", bei „Gegenstand" unterhalb des Panels
+                „Komplexität"). Kein Pflichtfeld, keine Validierung. */}
+            <div style={styles.formRow}>
+              <label style={styles.label} htmlFor="item-description">Beschreibung</label>
+              <textarea
+                id="item-description"
+                style={styles.textarea}
+                placeholder="Beschreibung..."
+                rows={3}
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+              />
+            </div>
+
             {formError && (
               <div style={styles.errorBanner} role="alert">{formError}</div>
             )}
@@ -1150,6 +1180,12 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--bg-primary)', border: '1px solid var(--border)',
     borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--text-primary)',
     outline: 'none', width: '100%',
+  },
+  // INT-000111: Mehrzeiliges Beschreibungsfeld (Stil wie im Reiter „Stärken").
+  textarea: {
+    background: 'var(--bg-primary)', border: '1px solid var(--border)',
+    borderRadius: 6, padding: '10px 12px', fontSize: 13, color: 'var(--text-primary)',
+    outline: 'none', resize: 'vertical', width: '100%',
   },
   formActions: { display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 },
   cancelBtn: {
