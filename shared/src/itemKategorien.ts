@@ -30,6 +30,26 @@
  *    eigenes, optionales Textfeld (freier Vermerk/Wert) — gespeichert als
  *    `merkmalTexte` (readItemMerkmalTexte), index-glatt mit der Instanzzahl
  *    in `merkmale`.
+ *
+ * INT-000107 (Auftraggeber-Rückmeldung zu SF-000032): zwei weitere
+ * Verfeinerungen des Items-Formulars —
+ * 1. Das Panel „Attribute" übernimmt das Layout des Mindestattribute-Panels
+ *    (gleiche Zellgrößen und gleiche Anordnung der 10 Checkboxen); es bleibt
+ *    eine reine Ankreuzauswahl ohne Textfelder (rein Ansichtssache der View,
+ *    hier keine Datenlogik).
+ * 2. *-Merkmale sind normale Checkboxen wie alle übrigen Merkmale (anklicken
+ *    = wählen, erneut anklicken = abwählen); der Instanz-Mechanismus
+ *    („+ hinzufügen"-Buttons, Chips mit „×", „Vermerk (Instanz n)"-Textfelder)
+ *    entfällt. Beim Ankreuzen erscheint stattdessen hinter der Checkbox — in
+ *    derselben Zeile — ein Textfeld für die gewünschte Stufe (frei, optional,
+ *    nicht berechnet; Abwählen leert es). Die Mehrfach-Wahl eines *-Merkmals
+ *    drückt sich künftig über seine Stufe aus.
+ *    Speicherformat: `merkmale` ist ein Array der gewählten Merkmalsnamen
+ *    (je Name höchstens einmal; readItemMerkmalAuswahl), `merkmalStufen` ein
+ *    Record Name → Stufe mit nur nicht-leeren Einträgen (readItemMerkmal-
+ *    Stufen). Altbestand im Instanz-Format (Instanz-Zahlen in `merkmale`,
+ *    Instanz-Texte in `merkmalTexte`) wird defensiv gelesen: erstes
+ *    Vorkommen als angekreuzt mit dessen Stufe — kein Migrationsauftrag.
  */
 
 import { ATTRIBUTE_KEYS, type AttributeKey } from './attributes'
@@ -351,6 +371,69 @@ export function readItemMerkmalTexte(
     }
     if (texte.some(t => t !== '')) result[name] = texte
   }
+  return result
+}
+
+/**
+ * INT-000107: Merkmale-Auswahl im config-JSON — neues Format ist ein Array
+ * der gewählten Merkmalsnamen (einfache und *-Merkmale, je Name höchstens
+ * einmal; die frühere Mehrfach-Instanz-Wahl drückt sich über die Stufe aus).
+ * Altbestand im INT-000105/INT-000106-Format (Record Name → Instanz-Zahl ≥ 1
+ * bzw. `true`) wird defensiv gelesen: jedes genannte Merkmal gilt als
+ * einmal angekreuzt, mehrere Instanzen kollabieren zu einer Auswahl — das
+ * Formular schlägt beim Laden nie fehl. Nicht-Strings und leere Namen
+ * entfallen; die Rückgabe enthält keine Duplikate (Reihenfolge des ersten
+ * Vorkommens).
+ */
+export function readItemMerkmalAuswahl(value: unknown): string[] {
+  const gefunden = new Set<string>()
+  if (Array.isArray(value)) {
+    for (const eintrag of value) {
+      if (typeof eintrag === 'string' && eintrag !== '') gefunden.add(eintrag)
+    }
+  } else if (value && typeof value === 'object') {
+    for (const [name, eintrag] of Object.entries(value as Record<string, unknown>)) {
+      if (typeof eintrag === 'number' && Number.isFinite(eintrag) && eintrag >= 1) {
+        gefunden.add(name)
+      } else if (eintrag === true) {
+        gefunden.add(name)
+      }
+    }
+  }
+  return [...gefunden]
+}
+
+/**
+ * INT-000107: Stufen der gewählten *-Merkmale — neues Format `merkmalStufen`
+ * (Record Name → freier, optionaler Stufen-Text; beim Speichern werden nur
+ * nicht-leere Einträge abgelegt). Altbestand im INT-000106-Format
+ * (`merkmalTexte`, Record Name → Array der Instanz-Texte) wird defensiv
+ * gelesen: der erste nicht-leere Text gilt als Stufe, mehrere Instanzen
+ * kollabieren („erstes Vorkommen als angekreuzt mit Stufe übernehmen").
+ * Namen ohne nicht-leeren Text entfallen; Einträge des neuen Formats haben
+ * Vorrang vor dem Altbestand.
+ */
+export function readItemMerkmalStufen(
+  stufenValue: unknown,
+  legacyTexteValue?: unknown,
+): Record<string, string> {
+  const result: Record<string, string> = {}
+  const leseStufen = (value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return
+    for (const [name, eintrag] of Object.entries(value as Record<string, unknown>)) {
+      if (typeof eintrag === 'string' && eintrag !== '') result[name] = eintrag
+    }
+  }
+  const leseLegacyTexte = (value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return
+    for (const [name, eintraege] of Object.entries(value as Record<string, unknown>)) {
+      if (result[name] !== undefined || !Array.isArray(eintraege)) continue
+      const erster = eintraege.find(t => typeof t === 'string' && t !== '')
+      if (erster !== undefined) result[name] = erster
+    }
+  }
+  leseStufen(stufenValue)
+  leseLegacyTexte(legacyTexteValue)
   return result
 }
 

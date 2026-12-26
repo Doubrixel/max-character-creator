@@ -118,7 +118,15 @@
     categories, no free text field, no default selection), and the feature
     panel is a compact grid of roughly five features per row whose *-features
     are multi-selectable instances each carrying its own optional text field
-    (stored index-aligned alongside the feature counts).
+    (stored index-aligned alongside the feature counts). It also covers the
+    item form refinements (INT-000107): the „Attribute“ panel adopts the exact
+    cell grid of „Mindestattribute“ (same cell sizes and arrangement, still a
+    pure checkbox selection), *-features are normal checkboxes like all other
+    features (no more „+“-buttons, chips or per-instance text fields), and
+    checking a *-feature opens an optional free-text stage field inline in the
+    same row (unchecking clears it; storage format is now a `merkmale` name
+    array plus a `merkmalStufen` record, with the legacy instance format read
+    defensively).
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -217,7 +225,11 @@
     of Ungelernt/Geselle/Fachmann/Meister plus the independent „Anleitung“
     toggle for all five categories, and the compact feature grid with about
     five features per row where *-feature instances each carry an optional
-    text field that is saved and fully reloaded when editing.
+    text field that is saved and fully reloaded when editing. It also explains
+    the item form refinements (INT-000107): both attribute panels share the
+    same cell layout, *-features are plain checkboxes with an optional inline
+    stage field in the same row (cleared on uncheck), and the detail view
+    lists features with their stage (e. g. „Defensiv 2“).
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

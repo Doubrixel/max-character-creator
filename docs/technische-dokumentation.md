@@ -32,6 +32,7 @@ Inhalt:
 - Bibliotheksreiter „Regeln“: Nachschlagewerk mit Panelansicht, Suchfeld und Einträgen aus Titel + Regeltext (INT-000104 / SF-000032)
 - Bibliotheksreiter „Items“: Anlegen nach 5 Kategorien mit kategoriespezifischen Parametern, Merkmale-/Attribut-Panels und Bestandsmigration auf „Gegenstand“ (INT-000105 / SF-000032)
 - Bibliothek → Items: „Attribute“ als reine Ankreuzfelder (ohne Textfelder), „Komplexität“ als Stufen-Panel mit unabhängigem „Anleitung“-Zusatz und Merkmale-Raster (etwa 5 pro Zeile) mit Instanz-Textfeldern bei *-Merkmalen (INT-000106 / SF-000032)
+- Bibliothek → Items: „Attribute“ mit demselben Panel-Raster wie „Mindestattribute“, *-Merkmale als normale Checkbox mit inline Stufenfeld statt Instanz-Chips, Speicherformat `merkmale`-Array + `merkmalStufen` (INT-000107 / SF-000032)
 
 ---
 
@@ -3036,6 +3037,87 @@ Vorauswahl). Max-2-Grenze bleibt für beide Attribut-Panels bestehen.
   5-Elemente-Raster, Instanz-Textfelder) werden über die QA-Testfälle
   TC-ITEM-01 bis TC-ITEM-12 am QA-System abgenommen; das Frontend besitzt
   keine Unit-Test-Infrastruktur.
+- Projektprüfungen laut Profil: `npm test` und
+  `npm run typecheck --workspace=backend` grün; Frontend-Build
+  (`npm run build --workspace=frontend`) grün.
+
+---
+
+## Bibliothek → Items: einheitliches Attribut-Panel-Raster, *-Merkmale als Checkbox mit Stufenfeld (INT-000107 / SF-000032)
+
+Ziel-Ticket INT-000107 (SF-000032, Verfeinerung des Items-Formulars nach
+Auftraggeber-Rückmeldung vom 26.12.2026): Bibliothek → Items wird an genau
+drei Stellen angepasst — 1. das Panel „Attribute" übernimmt das Layout des
+Mindestattribute-Panels (gleiche Zellgrößen und gleiche Anordnung der 10
+Checkboxen; es bleibt reine Ankreuzauswahl ohne Textfelder), 2. *-Merkmale
+sind im Merkmale-Raster normale Checkboxen wie alle übrigen (der
+Instanz-Mechanismus mit „+ hinzufügen"-Buttons, Chips mit „×" und
+„Vermerk (Instanz n)"-Textfeldern entfällt vollständig) und 3. beim
+Ankreuzen eines *-Merkmals erscheint dahinter — in derselben Zeile rechts
+der Checkbox, nicht als Block darunter — ein Textfeld für die gewünschte
+Stufe (freier, optionaler Text ohne Validierung/Berechnung; Abwählen leert
+es). Stand: 26.12.2026. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: Änderungen an anderen Reitern (auch „Bestiarium" und
+„Regeln"), an der Charaktererstellung oder am Datenmodell anderer Typen.
+Die Kategorien, Parameter- und Merkmalslisten je Kategorie sowie
+Verfügbarkeit, Komplexität und die Mindestattribute-Panels bleiben exakt
+wie in INT-000105/INT-000106. Max-2 gilt weiterhin nur für
+Attribute/Mindestattribute, nicht für Merkmale.
+
+### Verhalten im Detail
+
+| Bereich | Verhalten |
+|---|---|
+| Panel „Attribute" | Identisches Zellraster wie „Mindestattribute": derselbe Grid-Container (`attributeGrid`, `repeat(auto-fill, minmax(220px, 1fr))`) und dieselbe Zeilenstruktur (`attributeRow`) — die Checkboxen in beiden Panels haben gleiche x-Position, gleiche Breite und gleiche Reihenanordnung (verifizierbar per Bounding-Box-Vergleich ohne aktive Auswahl). Weiterhin kein Textfeld, Max-2-Sperre, Hinweis „Maximal 2 Attribute gleichzeitig.". |
+| Panel „Mindestattribute" | Unverändert (Referenzpanel): Checkbox mit Modifikator-Textfeld, Max 2, Abwählen leert das Feld. |
+| Merkmale-Raster | Raster unverändert (`.items-merkmale-grid`, ca. 5 Zellen pro Zeile auf Desktop, responsiv 3/2 Spalten). Alle Merkmale — auch *-Merkmale — sind Checkboxen (anklicken = wählen, erneut anklicken = abwählen); kein „+ … hinzufügen"-Button, kein Chip mit „×", kein „Vermerk (Instanz n)"-Textfeld im DOM. |
+| Stufenfeld | Nur *-Merkmale: beim Ankreuzen erscheint inline in derselben Checkbox-Zeile (flex-Zeile, gleiche y-Position wie die Checkbox; auf sehr schmalen Viewports darf die Zeile umbrechen) ein Textfeld „Stufe für <Merkmal>" (freier, optionaler Text; Speichern ohne Stufe möglich). Abwählen entfernt das Feld samt Wert; erneutes Ankreuzen startet leer. Einfache Merkmale haben kein Textfeld. |
+| Hinweistext | Merkmale-Panel: „Merkmale mit * zeigen beim Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach an-/abwählbar." (alter Text „… sind mehrfach wählbar (mit optionalem Textfeld) …" entfällt). |
+| Detailbereich | Merkmale als Namensliste in Kategorien-Reihenfolge, mit Stufe (z. B. „Defensiv 2, Kritisch 3, Zweihändig"); ohne Stufe nur der Name. Unbekannte Namen (Altbestand) bleiben sichtbar. |
+
+### Datenspeicherung im config-JSON (bestandsschonend)
+
+| Schlüssel | Format |
+|---|---|
+| `merkmale` | Neu (INT-000107): Array der gewählten Merkmalsnamen in Kategorien-Reihenfolge, je Name höchstens einmal (z. B. `["Defensiv", "Zweihändig"]`) — `readItemMerkmalAuswahl`. Altbestand im INT-000105/INT-000106-Format (Record Name → Instanzzahl ≥ 1 bzw. `true`) wird defensiv gelesen: jedes genannte Merkmal gilt als einmal angekreuzt, mehrere Instanzen kollabieren zu einer Auswahl (Negativfall: „Defensiv" nie doppelt), Garbage-Werte ergeben keine Auswahl und keinen Fehler. |
+| `merkmalStufen` | Neu (INT-000107): Record Name → freier Stufen-Text, nur nicht-leere Einträge werden gespeichert (z. B. `{ "Defensiv": "2" }`) — `readItemMerkmalStufen`. Altbestand `merkmalTexte` (Record Name → Array der Instanz-Texte) wird als Fallback gelesen: der erste nicht-leere Text gilt als Stufe („erstes Vorkommen als angekreuzt mit Stufe übernehmen"); das neue Format hat Vorrang. Keine Validierung, keine Berechnung. |
+| `merkmalTexte` | Altbestand (INT-000106): wird beim Lesen nur noch als Fallback für Stufen herangezogen und beim nächsten Speichern des Items durch das neue Format ersetzt; der Helfer `readItemMerkmalTexte` bleibt für den Altbestand erhalten. |
+| `attribute`, `mindestattribute`, `komplexitaet`, `komplexitaetAnleitung` | Unverändert wie INT-000106. |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemKategorien.ts` | Neu: `readItemMerkmalAuswahl` (Array-/Altbestand-Lese) und `readItemMerkmalStufen` (neues Format + `merkmalTexte`-Fallback); `readItemMerkmalTexte` bleibt für Altbestand. Kategorien-, Parameter- und Merkmalsdefinitionen inkl. `mehrfach`-Flags unverändert. |
+| `frontend/src/components/library/ItemsView.tsx` | Attribut-Panel auf das Mindestattribute-Raster umgestellt (`attributeGrid` + `attributeRow`, ohne Textfelder); Merkmale-Panel ohne Instanz-Mechanismus: je Merkmal eine Checkbox in einer flex-Zeile (`.merkmalZeile`), *-Merkmale zusätzlich mit inline Stufenfeld („Stufe für <Merkmal>") rechts der Checkbox; Abwählen entfernt Name und Stufe; Speichern schreibt `merkmale`-Array + `merkmalStufen` (nur nicht-leere Stufen); Laden filtert defensiv auf die Kategorie-Merkmale; Detailbereich mit Stufen-Anzeige. |
+| `frontend/src/theme.css` | Nur Kommentar-Pflege an `.items-merkmale-grid`; Spaltenlayout unverändert (5/3/2). Neue Inline-Styles `merkmalZeile`/`merkmalStufenfeld` in der View; Instanz-Styles (Chip, „+", „×") entfernt. |
+| `backend/src/routes/library.ts` | Unverändert: generischer CRUD-Loop ohne config-Validierung; das neue Format läuft unverändert über `/api/library/items`. |
+
+### Prüfungen
+
+- Neu: `backend/src/items/item-kategorien.test.ts` (Unit-Tests gegen
+  `@mcc/shared`, in die Projekt-Testsuite aufgenommen): neues Array-Format
+  inkl. Deduplizierung, Altbestands-Instanzformat (Kollaps mehrerer Instanzen
+  zu einer Auswahl — Negativfall „Defensiv" nie doppelt), Garbage-Resistenz
+  (kein Lesefehler), `merkmalStufen` inkl. `merkmalTexte`-Fallback und
+  Vorrang, Altbestands-Roundtrip (Anwahl + erste Stufe), Speicherformat-
+  Roundtrip der View, Regression der Merkmalslisten je Kategorie (27/18/5/5
+  inkl. `mehrfach`-Flags, „Gegenstand" leer) und der Attribut-Helfer (Max 2,
+  kanonische Reihenfolge).
+- Erweitert: `backend/src/routes/library-items-test-child.ts` —
+  CRUD-Round-Trips im INT-000107-Format (POST mit `merkmale`-Array +
+  `merkmalStufen`, PATCH mit Stufenwechsel und Abwählen), gespeicherte
+  Formate exakt geprüft (kein `merkmalTexte` mehr) sowie Altbestand im
+  Instanz-Format fehlerfrei lesbar (erste Stufe, einmalige Anwahl) und
+  Aufräumen der synthetischen Testdaten.
+- Die UI-Verhaltensweisen (identische Checkbox-Bounding-Boxes in beiden
+  Attribut-Panels, kein Instanz-Control im DOM, Stufenfeld in derselben
+  Zeile, Max-2-Sperre, Lifecycle inkl. Laden der Stufe „2") werden über die
+  QA-Testfälle TC-INT107-01 bis TC-INT107-10 am QA-System abgenommen; das
+  Frontend besitzt keine Unit-Test-Infrastruktur.
 - Projektprüfungen laut Profil: `npm test` und
   `npm run typecheck --workspace=backend` grün; Frontend-Build
   (`npm run build --workspace=frontend`) grün.

@@ -30,6 +30,7 @@ Inhalt:
 - Bibliotheksreiter „Regeln“: Regeln nachschlagen, suchen und pflegen (INT-000104 / SF-000032)
 - Bibliotheksreiter „Items“: Items nach fünf Kategorien anlegen, bearbeiten und löschen (INT-000105 / SF-000032)
 - Bibliothek → Items: Attribute als Ankreuzfelder, Komplexität als Stufen-Panel mit „Anleitung“-Zusatz und Merkmale-Raster mit Instanz-Textfeld (INT-000106 / SF-000032)
+- Bibliothek → Items: einheitliches Panel-Layout für „Attribute“/„Mindestattribute“, *-Merkmale als Checkbox mit Stufenfeld statt Instanz-Chips (INT-000107 / SF-000032)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2167,8 +2168,9 @@ eingetragen ist; bereits eingetragener Text bleibt dabei im Formular erhalten.
 ## Bibliotheksreiter „Items“: Items nach fünf Kategorien anlegen (INT-000105 / SF-000032)
 
 Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026, mit den
-Verfeinerungen aus INT-000106). Beim Anlegen eines Items bestimmen Sie zuerst
-die **Kategorie** — aus genau fünf Kategorien als Panel-Auswahl:
+Verfeinerungen aus INT-000106 und INT-000107). Beim Anlegen eines Items
+bestimmen Sie zuerst die
+**Kategorie** — aus genau fünf Kategorien als Panel-Auswahl:
 **Nahkampfwaffe**, **Fernkampfwaffe**, **Schild**, **Rüstung** und
 **Gegenstand**. Je nach Kategorie stehen genau die zugehörigen Parameter zur
 Verfügung; Merkmale, Verfügbarkeit, Komplexität und Attribute werden als
@@ -2184,8 +2186,9 @@ Karten (gruppiert nach Kategorie), rechts der Detailbereich des gewählten
 Eintrags. Beim Anlegen entscheidet zuerst das Kategorie-Panel, welche Felder
 das Formular zeigt — jede Kategorie bietet genau ihre eigenen Parameter an,
 keine Felder fremder Kategorien. Merkmale gibt es je Kategorie als eigene
-Auswahl; Merkmale mit „*“ dürfen mehrfach gewählt werden, alle übrigen sind
-einfach an-/abwählbar. Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
+Auswahl: Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein
+und aus; bei den *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld
+(INT-000107). Die Verfügbarkeit ist auf vier feste Stufen begrenzt.
 
 ### Voraussetzungen
 
@@ -2226,18 +2229,22 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 6. Optional: Aktivieren Sie im Panel **„Attribute“** (nur Nahkampf- und
    Fernkampfwaffen) und/oder **„Mindestattribute“** (nicht beim Gegenstand)
    Attribute per Checkbox. Das Panel „Attribute“ ist eine reine
-   Ankreuzauswahl — es gibt dort kein Textfeld (INT-000106). Im Panel
-   „Mindestattribute“ erscheint je angekreuztem Attribut ein Textfeld für den
+   Ankreuzauswahl — es gibt dort kein Textfeld (INT-000106). Beide Panels
+   sind optisch gleich aufgebaut: gleiche Zellgrößen und gleiche Anordnung
+   der zehn Checkboxen (INT-000107). Im Panel „Mindestattribute“ erscheint
+   je angekreuztem Attribut ein Textfeld für den
    Modifikator (z. B. „+1“). Pro Panel sind **maximal zwei Attribute**
    gleichzeitig aktiv: weitere Checkboxen sind dann gesperrt. Beim Abwählen
    im „Mindestattribute“-Panel wird das zugehörige Textfeld geleert; Werte
    bereits gewählter Attribute bleiben beim Umschalten anderer erhalten.
 7. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
-   Merkmale ohne „*“ schalten Sie per Checkbox ein und aus. Merkmale mit
-   „*“ sind mehrfach wählbar — je Klick auf „+“ entsteht eine weitere
-   Instanz mit eigenem, optionalem Textfeld, und mit dem „×“ im Chip
-   entfernen Sie eine einzelne Instanz samt ihres Textfelds (INT-000106).
-   Das Panel ist als Raster mit etwa fünf Merkmalen pro Zeile angeordnet.
+   Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein und aus
+   (anklicken = wählen, erneut anklicken = abwählen). Bei den mit „*“
+   markierten Merkmalen erscheint beim Ankreuzen direkt **dahinter, in
+   derselben Zeile, ein Stufenfeld**, in das Sie die gewünschte Stufe frei
+   eintragen (optional); das Abwählen leert es (INT-000107). Einfache
+   Merkmale haben weiterhin kein Textfeld. Das Panel ist als Raster mit
+   etwa fünf Merkmalen pro Zeile angeordnet.
 8. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
    Kategoriegruppe; ein Klick auf die Karte zeigt rechts den Detailbereich
    mit allen gespeicherten Angaben.
@@ -2263,8 +2270,9 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 - Die Liste ist nach Kategorien gruppiert („Nahkampfwaffen (n)“,
   „Fernkampfwaffen (n)“, „Schilde (n)“, „Rüstungen (n)“, „Gegenstände (n)“);
   Karten zeigen Name und — falls gesetzt — den Preis.
-- Das Merkmale-Panel weist hin: „Merkmale mit * sind mehrfach wählbar (mit
-  optionalem Textfeld); übrige einfach an-/abwählbar.“ Das Attribute-Panel
+- Das Merkmale-Panel weist hin: „Merkmale mit * zeigen beim Ankreuzen ein
+  Stufenfeld in derselben Zeile; Abwählen leert es. Übrige Merkmale einfach
+  an-/abwählbar.“ Das Attribute-Panel
   weist hin: „Maximal 2 Attribute gleichzeitig.“ Das Mindestattribute-Panel
   weist hin: „Maximal 2 Attribute gleichzeitig; Abwählen leert das Textfeld.“
 - Ohne Namen bzw. ohne Kategorie wird das Speichern mit einer Meldung
@@ -2275,8 +2283,8 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 - Der Detailbereich rechts zeigt Kategorie und Verfügbarkeit, alle gesetzten
   Parameter, die Komplexität als Stufe (z. B. „Geselle + Anleitung“),
   Attribute als Kürzel-Liste (z. B. „MUT, KRA“), Mindestattribute mit Wert
-  (z. B. „KRA 1“) und Merkmale (mehrfach als „Defensiv ×2“, mit
-  Instanz-Texten in Klammern, falls gesetzt).
+  (z. B. „KRA 1“) und Merkmale mit Stufe (z. B. „Defensiv 2“; ohne
+  eingetragene Stufe nur der Merkmalname).
 
 ### Fehlerbehebung
 
@@ -2286,7 +2294,8 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 | Ein Parameter fehlt, den Sie erwarten | Jede Kategorie zeigt genau ihre eigenen Parameter (siehe Tabelle oben); Felder fremder Kategorien gibt es bewusst nicht. Prüfen Sie, ob die gewünschte Kategorie gewählt ist. |
 | Eine weitere Attribut-Checkbox lässt sich nicht aktivieren | Pro Panel sind maximal zwei Attribute gleichzeitig aktiv. Heben Sie eine Auswahl auf oder verteilen Sie die Angaben auf „Attribute“ und „Mindestattribute“. |
 | Nach dem Abwählen eines Mindestattributs ist sein Wert weg | Erwartet: Abwählen leert das zugehörige Textfeld im „Mindestattribute“-Panel. Wählen Sie das Attribut erneut an und tragen Sie den Wert neu ein. Das reine „Attribute“-Panel hat keine Textfelder — dort gibt es auch keinen Wert, der verloren gehen könnte. |
-| Ein Merkmal lässt sich nicht ankreuzen, sondern nur „hinzufügen“ | Merkmale mit „*“ sind mehrfach wählbar und werden über „+“ als Instanzen hinzugefügt; eine einzelne Instanz entfernen Sie über das „×“ im Chip. |
+| Ein *-Merkmal lässt sich nicht mehr „hinzufügen“ | Erwartet: Seit INT-000107 gibt es keine „+“-Buttons und keine Chips mehr. Jedes Merkmal — auch mit „*“ — schalten Sie per Checkbox ein und aus; bei *-Merkmalen erscheint beim Ankreuzen ein Stufenfeld in derselben Zeile. |
+| Nach dem Abwählen eines *-Merkmals ist seine Stufe weg | Erwartet: Abwählen leert das Stufenfeld. Kreuzen Sie das Merkmal erneut an und tragen Sie die Stufe neu ein. |
 | Der neue Eintrag ist nicht sofort zu sehen | Er steht in seiner Kategoriegruppe weiter unten in der Liste. Suchen Sie nach dem Namen in der passenden Gruppe („Nahkampfwaffen“, „Rüstungen“, „Gegenstände“ …). |
 | Ein alter Eintrag zeigt keine Parameterwerte | Bestandseinträge (Heiltrank, Ration, Seil) wurden als „Gegenstand“ ohne Parameterwerte übernommen. Öffnen Sie sie mit „Bearbeiten“ und füllen Sie die Felder nach. |
 
@@ -2398,3 +2407,79 @@ Details: [`technische-dokumentation.md`](technische-dokumentation.md).
   je Kategorie (inkl. der *-Mehrfach-Regel) sind unverändert.
 - Die Pflege betrifft nur Bibliothek → Items; andere Reiter, die
   Charaktererstellung und die übrigen Datenmodelle bleiben unverändert.
+
+---
+
+## Bibliothek → Items: einheitliche Attribut-Panels, *-Merkmale als Checkbox mit Stufenfeld (INT-000107 / SF-000032)
+
+Anwenderhandbuch für die Bibliothek (Stand: 26.12.2026). Auf die
+Auftraggeber-Rückmeldung zum Items-Formular hin wurden drei Stellen
+verfeinert; alle anderen Angaben des Reiters „Items“ (Kategorien, Parameter
+je Kategorie, Verfügbarkeit, Komplexität, Lebenszyklus) bleiben unverändert.
+Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+1. **„Attribute“ übernimmt das Layout von „Mindestattribute“:** Beide Panels
+   sind optisch gleich — gleiche Zellgrößen und gleiche Anordnung der zehn
+   Checkboxen MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA. Referenz ist
+   das unveränderte „Mindestattribute“-Panel. „Attribute“ bleibt eine reine
+   Ankreuzauswahl ohne Textfelder; die Max-2-Sperre und der Hinweis
+   „Maximal 2 Attribute gleichzeitig.“ bleiben.
+2. ***-Merkmale sind normale Checkboxen:** Im Merkmale-Raster ist jedes
+   Merkmal — auch die mit „*“ markierten — eine Checkbox wie jede andere:
+   anklicken = wählen, erneut anklicken = abwählen. Der bisherige
+   Instanz-Mechanismus entfällt vollständig: keine „+ … hinzufügen“-Buttons,
+   keine Chips mit „×“-Entfernen-Knopf, keine „Vermerk (Instanz n)“-Textfelder.
+   Die Merkmalslisten je Kategorie sind unverändert.
+3. **Stufenfeld hinter der Checkbox:** Wird die Checkbox eines *-Merkmals
+   angeklickt, erscheint direkt dahinter — in derselben Zeile rechts der
+   Checkbox, nicht als eigener Block darunter — ein Textfeld für die
+   gewünschte Stufe. Die Stufe ist ein freier, optionaler Text (z. B. „2“);
+   es wird weder validiert noch berechnet. Das Abwählen der Checkbox leert
+   das Stufenfeld. Das Raster bleibt mit etwa fünf Merkmalen pro Zeile
+   bestehen; auf sehr schmalen Viewports darf die Zeile innerhalb der Zelle
+   umbrechen.
+
+### Schritt für Schritt: *-Merkmale mit Stufe wählen
+
+1. Öffnen Sie mit **„+ Neu“** das Formular und wählen Sie z. B. die
+   Kategorie „Nahkampfwaffe“.
+2. Kreuzen Sie im Panel **„Merkmale“** „Defensiv *“ an: Die Checkbox zeigt
+   den gewählten Zustand, und dahinter erscheint in derselben Zeile das
+   Stufenfeld („Stufe für Defensiv“). Tragen Sie z. B. „2“ ein.
+3. Kreuzen Sie zusätzlich „Kritisch *“ an und tragen Sie dort z. B. „3“ ein:
+   Beide Stufenfelder sind unabhängig — „Defensiv“ behält „2“.
+4. Kreuzen Sie ein einfaches Merkmal (z. B. „Zweihändig“) an: Es erscheint
+   kein Textfeld. Speichern ist auch ohne ausgefüllte Stufe möglich.
+5. Heben Sie die Auswahl von „Defensiv *“ wieder auf: Das Stufenfeld
+   verschwindet samt Inhalt. Beim erneuten Ankreuzen startet es leer.
+6. Prüfen Sie den Detailbereich nach dem Speichern: Die Merkmale erscheinen
+   z. B. als „Defensiv 2, Kritisch 3, Zweihändig“ (ohne Stufe nur der Name).
+   Beim Bearbeiten sind die Stufen vollständig zurückgeladen.
+
+### Voraussetzungen und Erwartungen
+
+- Sie erreichen **Bibliothek → Items**; das Formular öffnen Sie mit
+  **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
+- Das Panel-Hinweis im „Merkmale“-Raster lautet: „Merkmale mit * zeigen beim
+  Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige
+  Merkmale einfach an-/abwählbar.“
+- Max-2 gilt weiterhin nur für „Attribute“/„Mindestattribute“, nicht für
+  Merkmale — Sie können beliebig viele Merkmale gleichzeitig ankreuzen.
+- Bestand: Einträge, die noch im früheren Instanz-Format gespeichert sind,
+  laden fehlerfrei — mehrere Instanzen eines *-Merkmals erscheinen als eine
+  angekreuzte Checkbox mit der ersten eingetragenen Stufe; beim nächsten
+  Speichern wird das neue Format abgelegt. Heiltrank, Ration und Seil
+  („Gegenstand“) haben keine Merkmale und bleiben unverändert.
+
+### Grenzen
+
+- Die Stufe ist ein freier, optionaler Textwert: Es gibt keine
+  Validierung, keine Berechnung und keine Auswirkung auf Werte.
+- Die frühere Mehrfach-Instanz-Wahl (z. B. „Defensiv“ zweimal) gibt es nicht
+  mehr; die frühere Mehrfach-Wählbarkeit der *-Merkmale drückt sich künftig
+  über die Stufe aus.
+- Die Pflege betrifft nur Bibliothek → Items; andere Reiter (auch
+  „Bestiarium“ und „Regeln“), die Charaktererstellung und die übrigen
+  Datenmodelle bleiben unverändert.
