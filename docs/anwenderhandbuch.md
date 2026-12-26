@@ -2240,9 +2240,12 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 7. Optional: Wählen Sie im Panel **„Merkmale“** (nicht beim Gegenstand):
    Alle Merkmale — auch die mit „*“ — schalten Sie per Checkbox ein und aus
    (anklicken = wählen, erneut anklicken = abwählen). Bei den mit „*“
-   markierten Merkmalen erscheint beim Ankreuzen direkt **dahinter, in
-   derselben Zeile, ein Stufenfeld**, in das Sie die gewünschte Stufe frei
-   eintragen (optional); das Abwählen leert es (INT-000107). Einfache
+   markierten Merkmalen erscheint beim Ankreuzen direkt **dahinter in
+   derselben Raster-Zelle ein Stufenfeld**, in das Sie die gewünschte Stufe
+   frei eintragen (optional); das Abwählen leert es (INT-000107). Auf
+   breiten Fenstern steht das Feld in derselben Zeile rechts der Checkbox;
+   auf schmaleren Fenstern (z. B. 1280 × 720) umbricht es innerhalb der
+   Zelle unterhalb der Checkbox (offener QA-Befund TC-INT107-04). Einfache
    Merkmale haben weiterhin kein Textfeld. Das Panel ist als Raster mit
    etwa fünf Merkmalen pro Zeile angeordnet.
 8. Klicken Sie auf **„Erstellen“**. Das Item erscheint in seiner
@@ -2298,6 +2301,7 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
 | Nach dem Abwählen eines *-Merkmals ist seine Stufe weg | Erwartet: Abwählen leert das Stufenfeld. Kreuzen Sie das Merkmal erneut an und tragen Sie die Stufe neu ein. |
 | Der neue Eintrag ist nicht sofort zu sehen | Er steht in seiner Kategoriegruppe weiter unten in der Liste. Suchen Sie nach dem Namen in der passenden Gruppe („Nahkampfwaffen“, „Rüstungen“, „Gegenstände“ …). |
 | Ein alter Eintrag zeigt keine Parameterwerte | Bestandseinträge (Heiltrank, Ration, Seil) wurden als „Gegenstand“ ohne Parameterwerte übernommen. Öffnen Sie sie mit „Bearbeiten“ und füllen Sie die Felder nach. |
+| Ein neu angelegtes Item lässt sich in seiner Gruppe nicht anklicken (kein Detailbereich, „Bearbeiten“/„Löschen“ deaktiviert) | Möglicher offener Fehler (QA-Befund TC-INT107-06): Als alleiniger Eintrag einer Kategorie-Gruppe kann ein Item ohne Preis und ohne Verfügbarkeit als nicht anklickbare Textzeile erscheinen; ein Seiten-Neuladen ändert daran nichts. Behelf: Preis oder Verfügbarkeit setzen (dann bleibt der Eintrag auch allein klickbar) oder ein zweites Item in derselben Gruppe anlegen. |
 
 ### Speicherung
 
@@ -2319,6 +2323,10 @@ Textfelds (siehe den Abschnitt zu INT-000106 unten).
   beschränkt; eine freie Angabe ist nicht vorgesehen.
 - Nur der Name ist Pflicht; alle Parameter sind freiwillig — leere Felder
   werden nicht gespeichert und erscheinen auch nicht im Detailbereich.
+- **Bekannte Einschränkung (offener QA-Befund TC-INT107-06):** Als
+  alleiniger Eintrag einer Kategorie-Gruppe kann ein neu angelegtes Item
+  ohne Preis/Verfügbarkeit als nicht anklickbare Textzeile erscheinen
+  (siehe Fehlerbehebung).
 - Die Pflege betrifft nur die Bibliothek: Items fließen in keine
   Charakterberechnung, und andere Reiter bzw. die Charaktererstellung bleiben
   unverändert.
@@ -2332,6 +2340,12 @@ Auftraggeber-Rückmeldung zum Items-Formular hin wurden drei Stellen
 verfeinert; alle anderen Angaben des Reiters „Items“ (Kategorien, Parameter
 je Kategorie, Verfügbarkeit, Lebenszyklus) bleiben unverändert. Technische
 Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+**Stand INT-000107 (26.12.2026):** Punkt 3 ist überholt: Es gibt keine
+„+“-Buttons, Chips oder „×“-Entfernen-Kreuze mehr. Alle Merkmale — auch die
+mit „*“ — sind Checkboxen, und bei den *-Merkmalen erscheint statt der
+Instanzen ein Stufenfeld hinter der Checkbox (siehe den Abschnitt zu
+INT-000107 unten).
 
 ### Worum es geht
 
@@ -2433,21 +2447,26 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
    keine Chips mit „×“-Entfernen-Knopf, keine „Vermerk (Instanz n)“-Textfelder.
    Die Merkmalslisten je Kategorie sind unverändert.
 3. **Stufenfeld hinter der Checkbox:** Wird die Checkbox eines *-Merkmals
-   angeklickt, erscheint direkt dahinter — in derselben Zeile rechts der
-   Checkbox, nicht als eigener Block darunter — ein Textfeld für die
-   gewünschte Stufe. Die Stufe ist ein freier, optionaler Text (z. B. „2“);
-   es wird weder validiert noch berechnet. Das Abwählen der Checkbox leert
-   das Stufenfeld. Das Raster bleibt mit etwa fünf Merkmalen pro Zeile
-   bestehen; auf sehr schmalen Viewports darf die Zeile innerhalb der Zelle
-   umbrechen.
+   angeklickt, erscheint direkt dahinter in derselben Raster-Zelle ein
+   Textfeld für die gewünschte Stufe. Die Stufe ist ein freier, optionaler
+   Text (z. B. „2“); es wird weder validiert noch berechnet. Das Abwählen
+   der Checkbox leert das Stufenfeld. Zur Platzierung: Auf breiten Fenstern
+   (z. B. 1920 Pixel Breite) steht das Feld in derselben Zeile rechts der
+   Checkbox; auf schmaleren Fenstern (z. B. 1280 × 720) umbricht es
+   innerhalb derselben Zelle unterhalb der Checkbox. Diese Umbrechung ist
+   ein offener QA-Befund (TC-INT107-04) — ob die Platzierung angepasst wird
+   oder so gelten bleibt, entscheidet der Produktverantwortliche. Das
+   Raster selbst bleibt mit etwa fünf Merkmalen pro Zeile bestehen.
 
 ### Schritt für Schritt: *-Merkmale mit Stufe wählen
 
 1. Öffnen Sie mit **„+ Neu“** das Formular und wählen Sie z. B. die
    Kategorie „Nahkampfwaffe“.
 2. Kreuzen Sie im Panel **„Merkmale“** „Defensiv *“ an: Die Checkbox zeigt
-   den gewählten Zustand, und dahinter erscheint in derselben Zeile das
-   Stufenfeld („Stufe für Defensiv“). Tragen Sie z. B. „2“ ein.
+   den gewählten Zustand, und dahinter erscheint das Stufenfeld
+   („Stufe für Defensiv“) in derselben Zelle — auf breiten Fenstern rechts
+   der Checkbox in derselben Zeile, auf schmaleren Fenstern umgebrochen
+   unterhalb der Checkbox. Tragen Sie z. B. „2“ ein.
 3. Kreuzen Sie zusätzlich „Kritisch *“ an und tragen Sie dort z. B. „3“ ein:
    Beide Stufenfelder sind unabhängig — „Defensiv“ behält „2“.
 4. Kreuzen Sie ein einfaches Merkmal (z. B. „Zweihändig“) an: Es erscheint
@@ -2464,7 +2483,9 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
   **„+ Neu“** oder über **„Bearbeiten“** bei einer gewählten Karte.
 - Das Panel-Hinweis im „Merkmale“-Raster lautet: „Merkmale mit * zeigen beim
   Ankreuzen ein Stufenfeld in derselben Zeile; Abwählen leert es. Übrige
-  Merkmale einfach an-/abwählbar.“
+  Merkmale einfach an-/abwählbar.“ (Der Hinweistext bleibt wie umgesetzt;
+  die tatsächliche Platzierung des Stufenfelds hängt von der Fensterbreite
+  ab, siehe Punkt 3 oben und „Grenzen“.)
 - Max-2 gilt weiterhin nur für „Attribute“/„Mindestattribute“, nicht für
   Merkmale — Sie können beliebig viele Merkmale gleichzeitig ankreuzen.
 - Bestand: Einträge, die noch im früheren Instanz-Format gespeichert sind,
@@ -2477,6 +2498,18 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 
 - Die Stufe ist ein freier, optionaler Textwert: Es gibt keine
   Validierung, keine Berechnung und keine Auswirkung auf Werte.
+- **Stufenfeld-Platzierung (offener QA-Befund TC-INT107-04):** Auf breiten
+  Fenstern (z. B. 1920 px) liegt das Stufenfeld in derselben Zeile rechts
+  der Checkbox; auf schmaleren Fenstern (z. B. 1280 × 720) umbricht es
+  innerhalb derselben Zelle unterhalb der Checkbox. Ob die Platzierung
+  angepasst wird oder so gelten bleibt, ist beim Produktverantwortlichen
+  zu klären.
+- **Alleiniger Eintrag einer Gruppe (offener QA-Befund TC-INT107-06):** Ein
+  neu angelegtes Item ohne Preis und Verfügbarkeit kann als alleiniger
+  Eintrag seiner Kategorie-Gruppe als nicht anklickbare Textzeile
+  erscheinen; Details, Bearbeiten und Löschen sind dann erst möglich, wenn
+  Preis oder Verfügbarkeit gesetzt sind oder ein zweites Item in derselben
+  Gruppe existiert (siehe auch die Fehlerbehebung im Items-Abschnitt oben).
 - Die frühere Mehrfach-Instanz-Wahl (z. B. „Defensiv“ zweimal) gibt es nicht
   mehr; die frühere Mehrfach-Wählbarkeit der *-Merkmale drückt sich künftig
   über die Stufe aus.
