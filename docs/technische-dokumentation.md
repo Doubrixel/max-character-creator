@@ -3784,6 +3784,7 @@ Beschreibung nimmt an keiner Charakterberechnung teil.
 | Komponente | Aufgabe |
 |---|---|
 | `frontend/src/components/library/ItemsView.tsx` | State `description`; `resetForm` (leeren), `startEdit` (Vorbelegen mit `entry.description ?? ''`), `handleSubmit` (`description: description.trim() || null` im Body von POST und PATCH); Rendering des `<textarea>` als letztes Formularfeld; neuer Stil `textarea` (identisch zum Referenzmuster im Reiter „Stärken“). |
+| `backend/src/items/item-nachbearbeitet-ablauf.test.ts` (neu) | Tests der Reihenfolge der Schreibvorgänge: die Schreibkette führt die Vorgänge in der Reihenfolge aus und läuft nach einem Fehler weiter; ein Speichern während eines laufenden Haken-Vorgangs übernimmt das Flag (die Markierung kehrt nicht wieder); ein Haken nach dem Speichern überschreibt die gespeicherte Formularänderung nicht; das Flag beim Speichern berücksichtigt alle drei Quellen; ein fehlgeschlagener Haken-Vorgang meldet den Zustand und überschreibt nichts. In `backend/package.json` in der Testliste ergänzt. |
 | `backend/src/routes/library.ts` | Unverändert: die generische Bibliotheksroute übernimmt `description` bereits bei POST (`body.description ?? null`) und bei PATCH über den Body-Spread. |
 | `backend/src/db/schema.ts` | Unverändert: die Spalte `description` existiert bereits. |
 | `backend/src/routes/library-items-test-child.ts` | Erweitert um die INT-000111-Blöcke: POST mit mehrzeiliger Beschreibung, POST ohne Beschreibung (`null`), PATCH mit Aktualisierung (config bleibt erhalten), PATCH mit bewusst geleerter Beschreibung (`null`) sowie das Aufräumen der synthetischen Testdaten. |
@@ -4099,11 +4100,14 @@ nachbearbeitet: Markierung und Haken verschwinden sofort und dauerhaft, die
 Markierung kehrt nicht wieder (auch nicht, wenn später ein Feld geleert
 wird). Umfang: `shared/src/itemVollstaendigkeit.ts` (neu — Unvollständigkeits-
 regel und Flag „Nachbearbeitet“), `shared/src/itemFormular.ts` (neu — der
-config-Aufbau aus dem Formularzustand als reine Funktion), `shared/src/index.ts`
+config-Aufbau aus dem Formularzustand als reine Funktion),
+`shared/src/itemNachbearbeitetAblauf.ts` (neu — Reihenfolge der Schreibvorgänge
+und das Setzen des Hakens als reine Funktion), `shared/src/index.ts`
 (Exporte), `frontend/src/components/library/ItemsView.tsx` (Kartenstruktur,
 Markierung, Haken, Flag-Übernahme beim Speichern), `frontend/src/theme.ts`
-(Theme-Variablen für die Hervorhebung) und der Backend-Test
-`backend/src/items/item-vollstaendigkeit.test.ts` (neu) sowie die Dokumentation;
+(Theme-Variablen für die Hervorhebung) und die Backend-Tests
+`backend/src/items/item-vollstaendigkeit.test.ts` sowie
+`backend/src/items/item-nachbearbeitet-ablauf.test.ts` (neu) sowie die Dokumentation;
 keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
 28.12.2026. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
 
@@ -4115,9 +4119,9 @@ keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
 | Markierung | `itemZeigeUnvollstaendigHinweis()` liefert true nur für unvollständige Einträge ohne gesetztes Flag „Nachbearbeitet“. Die Listenkarte ist dann farblich hervorgehoben (Rand und Hintergrund über `--warning`/`--bg-warning`) und trägt zusätzlich den Text „unvollständig“ (`--text-warning`) — die Information steht damit nicht nur in der Farbe (Barrierefreiheit). Der Detailbereich rechts bleibt unverändert. |
 | Haken „Nachbearbeitet“ | Auf derselben Karte sitzt ein eigenes `<input type="checkbox">` mit zugänglichem Namen „Nachbearbeitet“ (sichtbare Beschriftung im Label). Es liegt außerhalb der Auswahl-Schaltfläche — eine Checkbox darf nicht in einem `<button>` verschachtelt sein — und ist per Tab erreichbar und mit der Leertaste umschaltbar. Ein Klick wählt den Eintrag nicht aus (kein Auswahl-Handler im Container, der Haken liegt außerhalb der Schaltfläche). |
 | Kartenstruktur | Die Karte ist jetzt ein Container (`div`, `styles.card`) mit der Auswahl-Schaltfläche (`button`, `styles.cardButton`) und der optionalen Hakenzeile. Die Auswahl-Schaltfläche bleibt ein echtes `<button>` (Rolle button, `cursor=pointer`, per Maus und Tastatur bedienbar) — auch als alleiniger Eintrag einer Gruppe (INT-000108 darf nicht regressieren). Die Optik der Karte (Rahmen, Hintergrund, Füllhöhe) liegt am Container. |
-| Haken setzen | `handleNachbearbeitet()` setzt per PATCH an `/api/library/items/:id` ausschließlich das Flag `nachbearbeitet: true` in den bestehenden config (alle übrigen config-Schlüssel bleiben unverändert — der config wird dabei nicht neu aufgebaut). Der gespeicherte Stand wird lokal übernommen (`setEntries`), sodass Markierung, Hinweis und Haken sofort verschwinden. Fehlerpfad: Netzwerkfehler und Fehlerstatus werden in einem `try/catch` abgefangen und über `reportApiError` gemeldet (keine unbehandelte Promise-Rejection, keine Konsolenfehler); das Ankreuzfeld ist kontrolliert an den gespeicherten Stand gebunden (`checked={false}` — ein fehlgeschlagener Vorgang hinterlässt keinen falschen Haken) und während des laufenden Vorgangs gesperrt (`nachbearbeitetPendingId`, kein Doppelversand). Ist der gespeicherte config des Eintrags kein verwertbares JSON-Objekt (Altbestand mit ungültigem JSON), wird nichts geschrieben und der Zustand gemeldet — der Bestand bleibt unverändert (kein Datenverlust, siehe `itemNachbearbeitetSetzbar()`). |
+| Haken setzen | `handleNachbearbeitet()` läuft in der Schreibkette (siehe unten) und setzt per PATCH an `/api/library/items/:id` ausschließlich das Flag `nachbearbeitet: true` in den bestehenden config (alle übrigen config-Schlüssel bleiben unverändert — der config wird dabei nicht neu aufgebaut). Als Basis dient der aktuelle Serverstand des Eintrags (GET `/api/library/items/:id`, umgesetzt in `setzeNachbearbeitetHaken()`): Dadurch überschreibt der Haken keine zwischenzeitlich gespeicherten Formularänderungen. Ist der Serverstand nicht lesbar, wird der Listenstand verwendet. Der gespeicherte Stand wird lokal übernommen (`setEntries`), sodass Markierung, Hinweis und Haken sofort verschwinden. Fehlerpfad: Netzwerkfehler und Fehlerstatus werden in einem `try/catch` abgefangen und über `reportApiError` gemeldet (keine unbehandelte Promise-Rejection, keine Konsolenfehler); das Ankreuzfeld ist kontrolliert an den gespeicherten Stand gebunden (`checked={false}` — ein fehlgeschlagener Vorgang hinterlässt keinen falschen Haken) und während des laufenden Vorgangs gesperrt (`nachbearbeitetPendingId`, kein Doppelversand). Ist der gespeicherte config des Eintrags kein verwertbares JSON-Objekt (Altbestand mit ungültigem JSON), wird nichts geschrieben und der Zustand gemeldet — der Bestand bleibt unverändert (kein Datenverlust, siehe `itemNachbearbeitetSetzbar()`). |
 | Dauerhaft | Das Flag liegt im config-JSON (`nachbearbeitet`). Ist es gesetzt, zeigt der Eintrag weder Markierung noch Haken — und zwar dauerhaft: Die Markierung wird aus den Feldern berechnet, das Flag unterdrückt sie aber ein für alle Mal. Es gibt keine Rückgabemöglichkeit. |
-| Beim Speichern im Formular | Der config wird beim Speichern neu aufgebaut (`bautItemConfig()` in `shared/src/itemFormular.ts`). Dabei wird das Flag des bearbeiteten Eintrags übernommen — und zwar aus zwei Quellen: dem Formularzustand (`nachbearbeitet`, beim Öffnen über `readItemNachbearbeitet()` geladen) und dem aktuellen Listenstand des bearbeiteten Eintrags (`itemNachbearbeitetFlag(standConfig, formularFlag)`). Die zweite Quelle ist nötig, weil der Haken auch gesetzt werden kann, während das Formular für denselben Eintrag offen ist: Das Flag gehört zum Eintrag, nicht zum Formular, und darf beim Speichern nicht verloren gehen (das Flag wird nie entfernt — die ODER-Verknüpfung beider Quellen ist daher sicher). Die Markierung geht beim Speichern nicht verloren: Ein markierter Eintrag bleibt markiert, wenn er bearbeitet und gespeichert wird; die Markierung kehrt nach dem Haken auch dann nicht zurück, wenn anschließend ein Feld geleert und gespeichert wird. |
+| Beim Speichern im Formular | Der config wird beim Speichern neu aufgebaut (`bautItemConfig()` in `shared/src/itemFormular.ts`). Dabei wird das Flag des bearbeiteten Eintrags übernommen — und zwar aus drei Quellen: dem Formularzustand (`nachbearbeitet`, beim Öffnen über `readItemNachbearbeitet()` geladen), dem aktuellen Serverstand des bearbeiteten Eintrags (GET `/api/library/items/:id`; der Listenstand dient als Ersatz, wenn der Serverstand nicht lesbar ist) und dem zuletzt gespeicherten Flag des Eintrags (`nachbearbeitetFlagRef`) — `itemNachbearbeitetFlag(standConfig, formularFlag, gespeichertesFlag)`. Die zweite und dritte Quelle sind nötig, weil der Haken auch gesetzt werden kann, während das Formular für denselben Eintrag offen ist: Das Flag gehört zum Eintrag, nicht zum Formular, und darf beim Speichern nicht verloren gehen (das Flag wird nie entfernt — die ODER-Verknüpfung der Quellen ist daher sicher). Die Markierung geht beim Speichern nicht verloren: Ein markierter Eintrag bleibt markiert, wenn er bearbeitet und gespeichert wird; die Markierung kehrt nach dem Haken auch dann nicht zurück, wenn anschließend ein Feld geleert und gespeichert wird. |
 
 ### Datenformate
 
@@ -4132,9 +4136,10 @@ keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
 | Komponente | Aufgabe |
 |---|---|
 | `shared/src/itemVollstaendigkeit.ts` (neu) | `ITEM_NACHBEARBEITET_KEY`, `ITEM_UNVOLLSTAENDIG_HINWEIS`, `ITEM_NACHBEARBEITET_LABEL`; `itemUnvollstaendigeFelder(eingabe)` — die Labels der leeren Felder (Name, Waffenart, Verfügbarkeit, Parameterfelder, Attribute, Mindestattribute, Merkmale, Beschreibung); `itemIstUnvollstaendig(eingabe)`; `itemZeigeUnvollstaendigHinweis(eingabe)` — Markierung ja/nein (inklusive Flag-Prüfung); `readItemNachbearbeitet(config)` und `itemNachbearbeitetSetzen(config, flag)` — Lesen und Setzen des Flags im config-JSON (übrige Schlüssel bleiben unverändert); `itemNachbearbeitetSetzbar(config)` — kann das Flag für diesen Bestand überhaupt gespeichert werden? Ein nicht verwertbarer config-Text (ungültiges JSON, JSON-Array, JSON-String) wird NICHT überschrieben (kein Datenverlust) — dort bleibt das Flag unverändert; ein leerer Bestand (null/leer) ist unkritisch und wird gefahrlos mit dem Flag befüllt. |
-| `shared/src/itemFormular.ts` (neu) | `ItemFormularZustand` und `bautItemConfig(zustand)` — der config-Aufbau aus dem Formularzustand (unverändert gegenüber INT-000105 bis INT-000111, zusätzlich das Flag „Nachbearbeitet“); `itemNachbearbeitetFlag(standConfig, formularFlag)` — das beim Speichern zu übernehmende Flag aus Formularzustand und aktuellem Listenstand. Die Auslagerung macht die Regel „Markierung übersteht das Formular-Speichern“ automatisiert prüfbar. |
-| `shared/src/index.ts` | Export der beiden neuen Module. |
-| `frontend/src/components/library/ItemsView.tsx` | State `nachbearbeitet` und `nachbearbeitetPendingId`; `startEdit` lädt das Flag (`readItemNachbearbeitet`), `resetForm` setzt es zurück (ein neuer Eintrag startet ohne Flag); `handleSubmit` baut den config über `bautItemConfig` und übernimmt das Flag aus Formularzustand und Listenstand (`itemNachbearbeitetFlag`); `handleNachbearbeitet` (PATCH nur mit dem Flag, lokale Aktualisierung, Fehlerbehandlung, Sperre während des Laufs, Formularzustand wird für den gerade bearbeiteten Eintrag nachgeführt); Kartenstruktur (Container + Auswahl-Schaltfläche + Hakenzeile), Markierungs- und Hinweisdarstellung. Die Auswahl des Eintrags wird über `outline` angezeigt, damit die Hervorhebung „unvollständig“ auch beim ausgewählten Eintrag sichtbar bleibt. |
+| `shared/src/itemFormular.ts` (neu) | `ItemFormularZustand` und `bautItemConfig(zustand)` — der config-Aufbau aus dem Formularzustand (unverändert gegenüber INT-000105 bis INT-000111, zusätzlich das Flag „Nachbearbeitet“); `itemNachbearbeitetFlag(standConfig, formularFlag, gespeichertesFlag)` — das beim Speichern zu übernehmende Flag aus Formularzustand, aktuellem Server-/Listenstand und dem zuletzt gespeicherten Flag. Die Auslagerung macht die Regel „Markierung übersteht das Formular-Speichern“ automatisiert prüfbar. |
+| `shared/src/itemNachbearbeitetAblauf.ts` (neu) | `erstelleSchreibkette()` — eine Schreibkette, die die angestoßenen Vorgänge in der Reihenfolge ausführt, in der sie angestoßen wurden (der zweite Vorgang startet erst nach dem ersten; nach einem Fehler läuft die Kette weiter); `ItemServerZugriff` — die beiden HTTP-Aufrufe des Hakens (Eintrag laden, config speichern); `setzeNachbearbeitetHaken(server, id, standConfig)` — setzt das Flag auf dem aktuellen Serverstand und speichert es (bei nicht verwertbarem config wird nichts geschrieben und der Zustand gemeldet); `MELDUNG_NACHBEARBEITET` — die Meldung an den Anwender. |
+| `shared/src/index.ts` | Export der drei neuen Module. |
+| `frontend/src/components/library/ItemsView.tsx` | State `nachbearbeitet` und `nachbearbeitetPendingId`; `startEdit` lädt das Flag (`readItemNachbearbeitet`), `resetForm` setzt es zurück (ein neuer Eintrag startet ohne Flag); `handleSubmit` baut den config über `bautItemConfig` und übernimmt das Flag aus Formularzustand, Serverstand und gemerktem Flag (`itemNachbearbeitetFlag`); `handleNachbearbeitet` (PATCH nur mit dem Flag, lokale Aktualisierung, Fehlerbehandlung, Sperre während des Laufs, Formularzustand wird für den gerade bearbeiteten Eintrag nachgeführt); Kartenstruktur (Container + Auswahl-Schaltfläche + Hakenzeile), Markierungs- und Hinweisdarstellung. Die Auswahl des Eintrags wird über `outline` angezeigt, damit die Hervorhebung „unvollständig“ auch beim ausgewählten Eintrag sichtbar bleibt. |
 | `frontend/src/theme.ts` | Neue Variablen `--warning`, `--bg-warning`, `--text-warning` in `darkTheme` und `lightTheme` — die Hervorhebung ist in beiden Themes deutlich erkennbar. |
 | `backend/src/items/item-vollstaendigkeit.test.ts` (neu) | Tests der Unvollständigkeitsregel je Kategorie, der ausgenommenen Angaben („Anleitung“, optionales Merkmals-Stufenfeld), des Flags „Nachbearbeitet“ und seiner Persistenz über das Formular-Speichern (auch in der Reihenfolge „Haken setzen, während das Formular offen ist, danach speichern“), sowie des Verhaltens bei nicht verwertbarem config-Bestand (kein Überschreiben, kein Datenverlust); in `backend/package.json` in der Testliste ergänzt. |
 | `backend/src/routes/library.ts` | Unverändert: die generische Bibliotheksroute legt an und aktualisiert die Einträge (`name`, `description`, `config`); der PATCH übernimmt das config unverändert. |
@@ -4145,14 +4150,32 @@ keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
    (`itemZeigeUnvollstaendigHinweis` aus Name, Beschreibung und config).
 2. Karte mit Markierung → Hinweis „unvollständig“ in der Auswahl-Schaltfläche,
    Haken „Nachbearbeitet“ als eigenes Checkbox-Element in der Hakenzeile.
-3. Klick auf den Haken → `handleNachbearbeitet` → PATCH mit
-   `{ config: itemNachbearbeitetSetzen(entry.config, true) }` → der Server
+3. Klick auf den Haken → `handleNachbearbeitet` → der Vorgang läuft in der
+   Schreibkette → GET des aktuellen Serverstands → PATCH mit
+   `{ config: itemNachbearbeitetSetzen(serverStand, true) }` → der Server
    ersetzt den config des Eintrags → lokale Aktualisierung des Listenstands →
    die Markierung (und der Haken) verschwinden sofort.
 4. Bearbeiten und Speichern → `startEdit` liest das Flag → `handleSubmit`
-   baut den config neu über `bautItemConfig` (mit Flag) → PATCH mit dem
+   läuft in der Schreibkette (wartet auf einen laufenden Haken-Vorgang) → der
+   Serverstand wird gelesen → der config wird neu über `bautItemConfig`
+   gebaut (mit dem Flag aus allen drei Quellen) → PATCH mit dem
    vollständigen config → die Markierung bleibt erhalten bzw. bleibt, nach dem
    Haken, dauerhaft entfernt.
+
+**Schreibkette (Reihenfolge der Schreibvorgänge):** Haken setzen und
+Speichern können gleichzeitig angestoßen werden (der Haken sitzt auf der
+Karte, das Formular ist gleichzeitig offen). Ohne Serialisierung könnte der
+eine Vorgang den config des anderen überschreiben — das Flag
+„Nachbearbeitet“ ginge dann verloren und die Markierung kehrte dauerhaft
+wieder. Die Schreibkette (`erstelleSchreibkette()` in
+`shared/src/itemNachbearbeitetAblauf.ts`) führt die Vorgänge in der
+Reihenfolge aus, in der sie angestoßen wurden:
+
+- Ein **Speichern während eines laufenden Haken-Vorgangs** startet erst
+  nach dessen Abschluss — der Serverstand enthält dann das Flag, das
+  beim Speichern übernommen wird.
+- Ein **Haken nach einem Speichern** liest den aktuellen Serverstand — die
+  gespeicherte Formularänderung wird nicht überschrieben.
 
 ### Validierung
 
@@ -4166,11 +4189,19 @@ keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
 - Das Flag „Nachbearbeitet“ wird nur als exakter Wert `true` gelesen
   (defensiv gegenüber Altbeständen); ein unlesbarer config-Text wird nicht
   verändert.
+- Die Reihenfolge der Schreibvorgänge ist automatisiert geprüft
+  (`backend/src/items/item-nachbearbeitet-ablauf.test.ts`): die Schreibkette,
+  das Speichern während eines laufenden Haken-Vorgangs, der Haken nach dem
+  Speichern und die drei Quellen des Flags.
 
 ### Fehlerverhalten
 
 - Fehlgeschlagener PATCH beim Setzen des Hakens: ein API-Fehler wird gemeldet
   (`reportApiError`), der Eintrag bleibt markiert, der Haken bleibt sichtbar.
+- Fehlgeschlagenes Speichern: der Fehler wird gemeldet (`reportApiError`); es
+  entsteht keine unbehandelte Promise-Rejection und kein Konsolenfehler.
+- Nicht erreichbarer Server beim Setzen des Hakens: der Haken wird nicht
+  gesetzt; der Bestand des Eintrags bleibt unverändert.
 - Ein config ohne gültiges JSON: `itemNachbearbeitetSetzen` verändert ihn
   nicht (kein Datenverlust); die Markierung bleibt bestehen.
 
@@ -4200,6 +4231,10 @@ keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
   Flag „Nachbearbeitet“ (setzen, lesen, entfernen, übrige Schlüssel bleiben
   unverändert), die dauerhafte Unterdrückung der Markierung und die
   Persistenz über das Formular-Speichern (`bautItemConfig`).
+- `backend/src/items/item-nachbearbeitet-ablauf.test.ts`: die Reihenfolge der
+  Schreibvorgänge (Schreibkette, Speichern während eines laufenden
+  Haken-Vorgangs, Haken nach dem Speichern, die drei Quellen des Flags,
+  Fehlerpfad).
 - Die Ticket-Testfälle IT-UC-01 bis IT-UC-11 (QA-Instanz, nur synthetische
   Daten) sind für die Abnahme vorgesehen; eine Frontend-Unit-Test-Infrastruktur
   existiert im Projekt nicht.

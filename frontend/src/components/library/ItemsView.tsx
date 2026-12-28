@@ -16,9 +16,11 @@ import {
   itemMerkmale,
   itemMerkmalStufeEingabeWert,
   itemMerkmalStufeRoemisch,
-  itemNachbearbeitetSetzen,
-  itemNachbearbeitetSetzbar,
   itemNachbearbeitetFlag,
+  erstelleSchreibkette,
+  setzeNachbearbeitetHaken,
+  MELDUNG_NACHBEARBEITET,
+  type ItemServerZugriff,
   itemParameterFelder,
   itemVerfuegbarkeitLabel,
   itemWaffenarten,
@@ -255,12 +257,63 @@ export default function ItemsView() {
    */
   const importBekannteNamenRef = useRef<string[]>([])
 
+  /**
+   * INT-000113: Schreibkette für die Items der Bibliothek — alle
+   * Schreibvorgänge (Speichern im Formular, Haken „Nachbearbeitet“) laufen
+   * nacheinander. Ohne diese Reihenfolge könnte ein parallel laufender
+   * Haken-Vorgang das Flag „Nachbearbeitet“ wieder löschen (das Flag geht beim
+   * Speichern verloren, die Markierung kehrt dauerhaft wieder).
+   */
+  const schreibketteRef = useRef(erstelleSchreibkette())
+
+  /**
+   * INT-000113: Das zuletzt gespeicherte Flag „Nachbearbeitet“ je Eintrag.
+   * Der Eintrag kann während des offenen Formulars markiert werden; das
+   * Flag liegt hier auch dann vor, wenn der Serverstand noch nicht wieder
+   * gelesen wurde. Das Flag wird nie entfernt.
+   */
+  const nachbearbeitetFlagRef = useRef<Record<string, boolean>>({})
+
+  /**
+   * INT-000113: Der Eintrag, für den das Formular gerade offen ist — auch
+   * wenn sich der Formularzustand zwischenzeitlich ändert.
+   */
+  const editingIdRef = useRef<string | null>(null)
+
+  /**
+   * INT-000113: Zugriff auf den Server für die Items — die beiden
+   * HTTP-Aufrufe, die der Haken „Nachbearbeitet“ braucht (Stand laden und
+   * config speichern).
+   */
+  const itemServerZugriff: ItemServerZugriff = {
+    ladeEintrag: async (id: string) => {
+      const res = await fetch(`${API_BASE}/api/library/items/${id}`)
+      if (!res.ok) return null
+      const data = (await res.json()) as { config?: unknown }
+      return { config: typeof data.config === 'string' ? data.config : null }
+    },
+    speichereConfig: async (id: string, config: string) => {
+      const res = await fetch(`${API_BASE}/api/library/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config }),
+      })
+      return res.ok
+    },
+  }
+
   const load = async () => {
     try {
       const res = await fetch(`${API_BASE}/api/library/items`)
       const data: ItemEntry[] = await res.json()
       const sorted = [...data].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
       importBekannteNamenRef.current = sorted.map(entry => entry.name)
+      // INT-000113: Das gespeicherte Flag „Nachbearbeitet“ je Eintrag merken —
+      // es wird beim Speichern im Formular übernommen (die Markierung geht
+      // sonst verloren).
+      const flags: Record<string, boolean> = {}
+      for (const entry of sorted) flags[entry.id] = readItemNachbearbeitet(entry.config)
+      nachbearbeitetFlagRef.current = { ...nachbearbeitetFlagRef.current, ...flags }
       setEntries(sorted)
       setLoading(false)
     } catch {
@@ -295,6 +348,8 @@ export default function ItemsView() {
     setNachbearbeitet(false)
     setFormError(null)
     setEditingId(null)
+    // INT-000113: Auch der Ref des bearbeiteten Eintrags wird zurückgesetzt.
+    editingIdRef.current = null
   }
 
   const setFeld = (key: string, value: string) => {
@@ -461,6 +516,9 @@ export default function ItemsView() {
     setName(entry.name)
     setFormError(null)
     setEditingId(entry.id)
+    // INT-000113: Der bearbeitete Eintrag auch im Ref führen (der Haken
+    // könnte gesetzt werden, während das Formular offen ist).
+    editingIdRef.current = entry.id
     setShowForm(true)
   }
 
@@ -480,54 +538,83 @@ export default function ItemsView() {
       return
     }
     setFormError(null)
-    // INT-000113: Der config-Aufbau liegt als reine Funktion im Shared-Bereich
-    // (`bautItemConfig`) — dort wird auch das Flag „Nachbearbeitet“ des
-    // bearbeiteten Eintrags übernommen, damit die Markierung das Speichern
-    // übersteht. Der übrige Aufbau ist unverändert gegenüber INT-000105 bis
-    // INT-000111 (nur gesetzte Werte werden gespeichert, die Reihenfolge der
-    // Parameterfelder folgt der Kategorie).
-    // INT-000113: Das Flag „Nachbearbeitet“ gehört zum Eintrag, nicht zum
-    // Formular: Es wird beim Speichern aus dem aktuellen Listenstand des
-    // bearbeiteten Eintrags gelesen (der Haken kann auch gesetzt werden,
-    // während das Formular für denselben Eintrag offen ist) und mit dem
-    // Formularzustand verknüpft. So geht das Flag beim Speichern nicht
-    // verloren — die Markierung kehrt nicht wieder.
-    const standEintrag = editingId ? entries.find(e => e.id === editingId) : undefined
-    const flagNachbearbeitet = itemNachbearbeitetFlag(standEintrag?.config, nachbearbeitet)
-    const config = bautItemConfig({
-      kategorie,
-      waffenart,
-      verfuegbarkeit,
-      felder,
-      attributAktiv,
-      mindestAttributAktiv,
-      mindestAttributWerte,
-      komplexitaetsStufe,
-      komplexitaetAnleitung,
-      merkmalAktiv,
-      merkmalStufen,
-      nachbearbeitet: flagNachbearbeitet,
-    })
-    const body = {
-      name: name.trim(),
-      config: JSON.stringify(config),
-      // INT-000111: Beschreibung ist optional — getrimmt gespeichert, eine
-      // leere Eingabe als null (die vorhandene Beschreibung bleibt beim
-      // Bearbeiten erhalten, solange das Feld gefüllt ist).
-      description: description.trim() || null,
-    }
-    if (editingId) {
-      await fetch(`${API_BASE}/api/library/items/${editingId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+    // INT-000113: Das Speichern läuft in der Schreibkette: Es startet erst,
+    // wenn ein laufender Haken-Vorgang abgeschlossen ist. Damit kann das
+    // Flag „Nachbearbeitet“ nicht verloren gehen, auch wenn während des
+    // Haken-Vorgangs gespeichert wird (Entscheidung 3 / AK 5).
+    try {
+      await schreibketteRef.current.ausfuehren(async () => {
+        // INT-000113: Der config-Aufbau liegt als reine Funktion im
+        // Shared-Bereich (`bautItemConfig`) — dort wird auch das Flag
+        // „Nachbearbeitet“ des bearbeiteten Eintrags übernommen, damit die
+        // Markierung das Speichern übersteht. Der übrige Aufbau ist
+        // unverändert gegenüber INT-000105 bis INT-000111 (nur gesetzte Werte
+        // werden gespeichert, die Reihenfolge der Parameterfelder folgt der
+        // Kategorie).
+        // INT-000113: Das Flag „Nachbearbeitet“ gehört zum Eintrag, nicht zum
+        // Formular: Es wird beim Speichern aus dem aktuellen Serverstand des
+        // bearbeiteten Eintrags gelesen (der Haken kann auch gesetzt werden,
+        // während das Formular für denselben Eintrag offen ist) und mit dem
+        // Formularzustand und dem zuletzt gespeicherten Flag verknüpft. So geht
+        // das Flag beim Speichern nicht verloren — die Markierung kehrt nicht
+        // wieder.
+        const bearbeiteterId = editingId
+        let standConfig: string | null | undefined = bearbeiteterId
+          ? entries.find(e => e.id === bearbeiteterId)?.config
+          : undefined
+        if (bearbeiteterId) {
+          try {
+            const serverStand = await itemServerZugriff.ladeEintrag(bearbeiteterId)
+            if (serverStand) standConfig = serverStand.config
+          } catch {
+            // Der Serverstand ist nicht lesbar — der Listenstand wird verwendet.
+          }
+        }
+        const flagNachbearbeitet = itemNachbearbeitetFlag(
+          standConfig,
+          nachbearbeitet,
+          bearbeiteterId ? nachbearbeitetFlagRef.current[bearbeiteterId] === true : false,
+        )
+        const config = bautItemConfig({
+          kategorie,
+          waffenart,
+          verfuegbarkeit,
+          felder,
+          attributAktiv,
+          mindestAttributAktiv,
+          mindestAttributWerte,
+          komplexitaetsStufe,
+          komplexitaetAnleitung,
+          merkmalAktiv,
+          merkmalStufen,
+          nachbearbeitet: flagNachbearbeitet,
+        })
+        const body = {
+          name: name.trim(),
+          config: JSON.stringify(config),
+          // INT-000111: Beschreibung ist optional — getrimmt gespeichert, eine
+          // leere Eingabe als null (die vorhandene Beschreibung bleibt beim
+          // Bearbeiten erhalten, solange das Feld gefüllt ist).
+          description: description.trim() || null,
+        }
+        if (bearbeiteterId) {
+          await fetch(`${API_BASE}/api/library/items/${bearbeiteterId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+        } else {
+          await fetch(`${API_BASE}/api/library/items`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+        }
       })
-    } else {
-      await fetch(`${API_BASE}/api/library/items`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
+    } catch {
+      // INT-000113: Ein Fehler beim Speichern wird gemeldet (keine
+      // unbehandelte Promise-Rejection, keine Konsolenfehler).
+      reportApiError('Der Eintrag konnte nicht gespeichert werden')
     }
     resetForm()
     setShowForm(false)
@@ -628,36 +715,33 @@ export default function ItemsView() {
   const handleNachbearbeitet = async (entry: ItemEntry) => {
     // INT-000113: Solange ein Vorgang läuft, wird kein zweiter gesendet.
     if (nachbearbeitetPendingId !== null) return
-    // Der Bestand des Eintrags muss ein verwertbares JSON-Objekt sein — sonst
-    // ginge beim Speichern des Flags der bisherige Inhalt verloren. In dem
-    // Fall wird nichts geschrieben und der Zustand gemeldet.
-    if (!itemNachbearbeitetSetzbar(entry.config)) {
-      reportApiError(
-        'Der Haken „Nachbearbeitet" konnte nicht gespeichert werden — die gespeicherten Daten des Eintrags sind ungültig',
-      )
-      return
-    }
-    const config = itemNachbearbeitetSetzen(entry.config, true)
     setNachbearbeitetPendingId(entry.id)
     try {
-      const res = await fetch(`${API_BASE}/api/library/items/${entry.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ config }),
-      })
-      if (!res.ok) {
-        reportApiError('Der Haken „Nachbearbeitet" konnte nicht gespeichert werden')
+      // INT-000113: Der Vorgang läuft in der Schreibkette — er startet erst,
+      // wenn ein laufendes Speichern abgeschlossen ist, und ein während des
+      // Haken-Vorgangs ausgelöstes Speichern startet erst danach. Das Flag
+      // „Nachbearbeitet“ kann dadurch nicht verloren gehen.
+      const ergebnis = await schreibketteRef.current.ausfuehren(() =>
+        setzeNachbearbeitetHaken(itemServerZugriff, entry.id, entry.config),
+      )
+      if (!ergebnis.ok) {
+        reportApiError(ergebnis.meldung ?? MELDUNG_NACHBEARBEITET)
         return
       }
+      const config = ergebnis.config ?? entry.config
       // Der gespeicherte Stand wird sofort übernommen — Markierung und Haken
       // verschwinden ohne Neuladen der Seite.
       setEntries(prev => prev.map(e => (e.id === entry.id ? { ...e, config } : e)))
+      // INT-000113: Das gespeicherte Flag wird gemerkt: Ein Speichern im
+      // offenen Formular übernimmt es dadurch, auch wenn der Serverstand noch
+      // nicht wieder gelesen wurde.
+      nachbearbeitetFlagRef.current[entry.id] = true
       // Ist für diesen Eintrag gerade das Formular offen, wird der
       // Formularzustand nachgeführt — das Flag darf beim anschließenden
       // Speichern nicht verloren gehen.
-      if (editingId === entry.id) setNachbearbeitet(true)
+      if (editingIdRef.current === entry.id) setNachbearbeitet(true)
     } catch {
-      reportApiError('Der Haken „Nachbearbeitet" konnte nicht gespeichert werden')
+      reportApiError(MELDUNG_NACHBEARBEITET)
     } finally {
       setNachbearbeitetPendingId(null)
     }

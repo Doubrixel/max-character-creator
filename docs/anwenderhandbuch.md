@@ -3233,6 +3233,10 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
   verloren.
 - Beim Setzen des Hakens wird ausschließlich dieses Kennzeichen gespeichert;
   alle übrigen Angaben des Eintrags bleiben unverändert.
+- Setzen Sie den Haken und speichern Sie in schneller Folge, gehen weder das
+  Kennzeichen noch Ihre Änderungen verloren: Die Anwendung führt die beiden
+  Vorgänge nacheinander aus — der Haken wird gesetzt, und das Speichern
+  übernimmt das Kennzeichen.
 - Nach dem Neuladen der Seite bleibt der Zustand erhalten.
 - Lässt sich der Haken nicht speichern (die gespeicherten Daten des Eintrags
   sind beschädigt), meldet die Anwendung einen Fehler und lässt den Eintrag

@@ -4,7 +4,7 @@
  *
  * Vorher baute die View (ItemsView) das config-Objekt beim Speichern selbst
  * auf. Für INT-000113 ist das problematisch geworden: Das Flag
- * „Nachbearbeitet“ (config-Schlüssel `nachbarbeitet`) muss jedes Speichern
+ * „Nachbearbeitet“ (config-Schlüssel `nachbearbeitet`) muss jedes Speichern
  * überstehen — der config wird dabei vollständig neu aufgebaut. Mit der
  * Auslagerung in eine reine, testbare Funktion ist die Regel
  * „Markierung/Flag übersteht das Formular-Speichern“ automatisiert prüfbar.
@@ -132,15 +132,23 @@ export function bautItemConfig(zustand: ItemFormularZustand): Record<string, unk
  * Das Flag gehört zum Eintrag, nicht zum Formular: Es wird beim Öffnen des
  * Formulars in den Formularzustand geladen, kann aber während des offenen
  * Formulars auf der Listenkarte gesetzt werden (der Haken liegt neben der
- * Karte). Deshalb wird beim Speichern der aktuelle Listenstand des
- * bearbeiteten Eintrags (`standConfig`) mitgelesen: Ist das Flag dort gesetzt,
+ * Karte). Deshalb wird beim Speichern der aktuelle Stand des bearbeiteten
+ * Eintrags mitgelesen: Ist das Flag dort gesetzt,
  * wird es übernommen — das Flag kann beim Speichern also nicht verloren gehen.
  * Das Flag wird nie entfernt (es ist dauerhaft), deshalb genügt die
- * ODER-Verknüpfung beider Quellen.
+ * ODER-Verknüpfung aller Quellen.
+ *
+ * Die Quellen:
+ * - `formularFlag`: der Formularzustand (beim Öffnen des Formulars geladen).
+ * - `standConfig`: der config des Eintrags (Server- oder Listenstand).
+ * - `gespeichertesFlag`: das zuletzt erfolgreich gespeicherte Flag des
+ *   Eintrags (Haken-Vorgang) — es liegt auch dann vor, wenn der Serverstand
+ *   noch nicht wieder gelesen wurde.
  */
 export function itemNachbearbeitetFlag(
   standConfig: string | null | undefined,
   formularFlag: boolean,
+  gespeichertesFlag = false,
 ): boolean {
-  return formularFlag || readItemNachbearbeitet(standConfig)
+  return formularFlag || gespeichertesFlag || readItemNachbearbeitet(standConfig)
 }
