@@ -87,38 +87,46 @@ export const ITEM_IMPORT_UEBERSPRUNGEN_GRUND = 'übersprungen: Name existiert be
 /* Stammdaten                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Kategorie-Label (klein geschrieben) → Kategorie-Schlüssel. */
-const KATEGORIE_NACH_LABEL: Record<string, ItemKategorieKey | undefined> = {}
+/**
+ * Kategorie-Label (klein geschrieben) → Kategorie-Schlüssel.
+ *
+ * Bewusst als `Map`: Ein einfaches Objektliteral würde geerbte Eigenschaften
+ * von `Object.prototype` (z. B. „constructor“, „__proto__“) als Treffer
+ * liefern — eine Dateizeile „constructor“ würde dann fälschlich als
+ * Kategorie-Kopfzeile gelten.
+ */
+const KATEGORIE_NACH_LABEL = new Map<string, ItemKategorieKey>()
 for (const kategorie of ITEM_KATEGORIEN) {
-  KATEGORIE_NACH_LABEL[kategorie.label.toLowerCase()] = kategorie.key
+  KATEGORIE_NACH_LABEL.set(kategorie.label.toLowerCase(), kategorie.key)
 }
 
 /**
  * Label (klein geschrieben) → config-Schlüssel der Parameterfelder. Die
  * Labels sind über alle Kategorien hinweg eindeutig; „Komplexität“ liegt in
  * jeder Kategorie vor und wird gesondert behandelt (Stufen-Panel).
+ * Siehe `KATEGORIE_NACH_LABEL` — auch hier kein Objektliteral.
  */
-const PARAMETER_KEY_LABEL: Record<string, string | undefined> = {}
+const PARAMETER_KEY_LABEL = new Map<string, string>()
 for (const kategorie of ITEM_KATEGORIEN) {
   for (const feld of itemParameterFelder(kategorie.key)) {
     const label = feld.label.toLowerCase()
-    if (!(label in PARAMETER_KEY_LABEL)) PARAMETER_KEY_LABEL[label] = feld.key
+    if (!PARAMETER_KEY_LABEL.has(label)) PARAMETER_KEY_LABEL.set(label, feld.key)
   }
 }
 
 /** Kürzel, die nicht dem App-Schema entsprechen, werden auf dieses abgebildet. */
-const ATTRIBUT_ALIASE: Record<string, AttributeKey> = {
-  BEW: 'GEW',
-  'STÄ': 'KRA',
-}
+const ATTRIBUT_ALIASE = new Map<string, AttributeKey>([
+  ['BEW', 'GEW'],
+  ['STÄ', 'KRA'],
+])
 
 /** Kurzform der Komplexitätsstufen → config-Schlüssel. */
-const KOMPLEXITAET_KUERZEL: Record<string, string> = {
-  U: 'ungelernt',
-  G: 'geselle',
-  F: 'fachmann',
-  M: 'meister',
-}
+const KOMPLEXITAET_KUERZEL = new Map<string, string>([
+  ['U', 'ungelernt'],
+  ['G', 'geselle'],
+  ['F', 'fachmann'],
+  ['M', 'meister'],
+])
 
 /* ------------------------------------------------------------------ */
 /* Kleine Helfer                                                        */
@@ -142,13 +150,14 @@ export function itemImportNameBereinigen(wert: string): string {
  * Groß-/Kleinschreibung). Liefert `null`, wenn die Zeile keine Kopfzeile ist.
  */
 export function itemImportKategorieVonZeile(zeile: string): ItemKategorieKey | null {
-  return KATEGORIE_NACH_LABEL[zeile.trim().toLowerCase()] ?? null
+  return KATEGORIE_NACH_LABEL.get(zeile.trim().toLowerCase()) ?? null
 }
 
 /** Bildet ein Attribut-Kürzel (inkl. „BEW“/„STÄ“) auf das App-Schema ab. */
 function attributKeyAusToken(token: string): AttributeKey | null {
   const norm = token.trim().toUpperCase()
-  if (norm in ATTRIBUT_ALIASE) return ATTRIBUT_ALIASE[norm]
+  const alias = ATTRIBUT_ALIASE.get(norm)
+  if (alias) return alias
   if ((ATTRIBUTE_KEYS as readonly string[]).includes(norm)) return norm as AttributeKey
   return null
 }
@@ -156,7 +165,8 @@ function attributKeyAusToken(token: string): AttributeKey | null {
 /** Ermittelt den config-Schlüssel der Komplexitätsstufe (oder `null`). */
 function komplexitaetKey(wert: string): string | null {
   const norm = wert.trim().toUpperCase()
-  if (norm in KOMPLEXITAET_KUERZEL) return KOMPLEXITAET_KUERZEL[norm]
+  const kuerzel = KOMPLEXITAET_KUERZEL.get(norm)
+  if (kuerzel) return kuerzel
   const ausgeschrieben = ITEM_KOMPLEXITAETSSTUFEN.find(
     s => s.label.toUpperCase() === wert.trim().toUpperCase() || s.key.toUpperCase() === norm,
   )
@@ -289,7 +299,7 @@ function parseItemImportBlock(raw: RawBlock): ItemImportBlock {
   for (const [label, wert] of werte) {
     if (label === 'name' || label === 'waffenkategorie') continue
     if (label === 'attribute' || label === 'mindestattribute' || label === 'merkmale') continue
-    const key = PARAMETER_KEY_LABEL[label]
+    const key = PARAMETER_KEY_LABEL.get(label)
     const labelOriginal = labels.get(label) ?? label
     if (key === undefined) {
       hinweise.push(`Unbekanntes Feld „${labelOriginal}" — der Wert wird nicht gespeichert.`)
@@ -369,7 +379,7 @@ function parseItemImportBlock(raw: RawBlock): ItemImportBlock {
           hinweise.push(`Unbekanntes Attribut-Kürzel „${treffer[1]}" — nicht übernommen.`)
           continue
         }
-        if (key in mindestattribute) {
+        if (Object.prototype.hasOwnProperty.call(mindestattribute, key)) {
           hinweise.push(`Mindestattribut „${key}" kommt mehrfach vor — nicht erneut übernommen.`)
           continue
         }
@@ -534,4 +544,70 @@ export function planItemImport(
   }
 
   return { importieren, ueberspringen, doppelt }
+}
+
+/* ------------------------------------------------------------------ */
+/* Ausführung des Imports                                              */
+/* ------------------------------------------------------------------ */
+
+/** Meldungstext, wenn das Speichern eines Eintrags fehlschlägt. */
+export const ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN =
+  'Speichern fehlgeschlagen — der Eintrag wurde nicht angelegt.'
+
+/** Ergebnis eines Importlaufs. */
+export interface ItemImportLaufErgebnis {
+  /** Anzahl der erfolgreich angelegten Einträge. */
+  imported: number
+  /** Anzahl der wegen eines vorhandenen Namens übersprungenen Blöcke. */
+  skipped: number
+  /** Alle Meldungen des Laufs (in Reihenfolge). */
+  meldungen: ItemImportMeldung[]
+  /** Namen der in diesem Lauf erfolgreich angelegten Einträge. */
+  angelegtNamen: string[]
+}
+
+/**
+ * Speichert einen Block. Der Rückgabewert wird nicht ausgewertet; ein
+ * Fehler (z. B. HTTP-Fehlerstatus oder ein abgelehnter Request) wird als
+ * Fehlschlag des Eintrags behandelt.
+ */
+export type ItemImportSpeichern = (block: ItemImportBlock) => Promise<void>
+
+/**
+ * Führt einen Importplan aus: Je Block wird `speichern` aufgerufen.
+ *
+ * Ein fehlgeschlagener Block (Fehlerstatus oder abgelehnter Request) bricht
+ * den Lauf nicht ab: Der Eintrag zählt nicht als importiert, es wird eine
+ * Meldung mit Namen und Grund erzeugt, und die restlichen Blöcke werden
+ * weiter verarbeitet. Nur so meldet die Ergebniszeile die tatsächlich
+ * angelegten Einträge.
+ */
+export async function fuehreItemImportAus(
+  plan: ItemImportPlan,
+  speichern: ItemImportSpeichern,
+): Promise<ItemImportLaufErgebnis> {
+  const meldungen: ItemImportMeldung[] = []
+  const angelegtNamen: string[] = []
+  let imported = 0
+
+  for (const block of plan.importieren) {
+    try {
+      await speichern(block)
+    } catch {
+      meldungen.push({ name: block.name, grund: ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN })
+      continue
+    }
+    imported++
+    if (block.name !== '') angelegtNamen.push(block.name)
+    meldungen.push(...block.meldungen)
+  }
+
+  for (const uebersprungen of plan.ueberspringen) {
+    meldungen.push({ name: uebersprungen.name, grund: uebersprungen.grund })
+  }
+  for (const doppelt of plan.doppelt) {
+    meldungen.push({ name: doppelt.name, grund: doppelt.grund })
+  }
+
+  return { imported, skipped: plan.ueberspringen.length, meldungen, angelegtNamen }
 }

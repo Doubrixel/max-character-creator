@@ -3099,8 +3099,10 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 ### Speicherung
 
 - Jeder angelegte Eintrag wird einzeln gespeichert (wie im Reiter „Stärken“).
-  Schlägt das Speichern eines Eintrags fehl, läuft der Import weiter; der
+  Schlägt das Speichern eines Eintrags fehl — etwa bei einer
+  Verbindungsunterbrechung zum Server —, läuft der Import weiter; der
   Eintrag wird in der Meldungsliste genannt und nicht als importiert gezählt.
+  Die Ergebniszeile nennt danach nur die tatsächlich angelegten Einträge.
 - Verfügbarkeit und Beschreibung bleiben leer — sie kommen im Dateiformat nicht
   vor.
 - Bestehende Einträge (Katchingi, Heiltrank, Ration, Seil) bleiben unverändert.

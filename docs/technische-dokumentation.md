@@ -3918,7 +3918,7 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 | Verfügbarkeit/Beschreibung | Beide bleiben leer — sie kommen im Dateiformat nicht vor (`description: null`). |
 | Duplikate | Übersprungen wird ausschließlich, wenn der Name (getrimmt, ohne Groß-/Kleinschreibung) bereits in der Bibliothek existiert; der Zähler „übersprungen“ und eine Meldung „übersprungen: Name existiert bereits“ nennen das. Leere Namen nehmen nicht an der Duplikaterkennung teil. Ein Name, der innerhalb desselben Laufs bereits behandelt wurde, wird weder angelegt noch gezählt (es entsteht keine Dublette), aber gemeldet. Die Menge der bekannten Namen stammt aus dem frisch geladenen Serverstand (`load()` schreibt die Namen der Serverantwort in `importBekannteNamenRef`) zuzüglich der im laufenden Import bereits angelegten Namen; das Neuladen der Liste wird abgewartet, bevor der Import-Button wieder freigegeben wird. So erkennt auch ein unmittelbar folgender Lauf die zuvor angelegten Namen und erzeugt keine Dubletten (Abnahmekriterium 4 / TC-SF33-04). |
 | Anzeige | Ergebniszeile „Import: X importiert, Y übersprungen.“ (Banner) und darunter eine `<ul>`-Meldungsliste (je Meldung „Name: Grund“, ohne Name nur der Grund). Beide liegen in einem Container mit der Schließen-Schaltfläche (×); ein Klick darauf entfernt Ergebniszeile und Meldungsliste. |
-| Anlegen | Je angelegtem Block ein POST an `/api/library/items` mit `{ name, description: null, config }` — der Client-Import analog zum Reiter „Stärken“. Ein fehlgeschlagener POST beendet den Lauf nicht: Der Eintrag zählt nicht als importiert und wird mit Grund gemeldet. |
+| Anlegen | Je angelegtem Block ein POST an `/api/library/items` mit `{ name, description: null, config }` — der Client-Import analog zum Reiter „Stärken“. Der POST je Block wird über `fuehreItemImportAus` abgesichert: Ein Fehlerstatus **und** ein abgelehnter Request (Transportfehler) beenden den Lauf nicht — der Eintrag zählt nicht als importiert, wird mit Name und Grund gemeldet, und die übrigen Blöcke werden weiter verarbeitet. |
 
 ### Datenformate
 
@@ -3939,12 +3939,12 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 
 | Komponente | Aufgabe |
 |---|---|
-| `shared/src/itemImport.ts` (neu) | `parseItemImport(text)` — reine Funktion: zerlegt die Datei in Blöcke, ordnet die Felder zu und liefert je Block `kategorie`, `name`, `config` und `meldungen`; `planItemImport(ergebnis, vorhandeneNamen)` — Importplan (importieren / überspringen / Dublette im Lauf); `itemImportNameBereinigen`, `itemImportNameSchluessel`, `itemImportKategorieVonZeile` — Hilfsfunktionen; `ITEM_IMPORT_UEBERSPRUNGEN_GRUND` — Meldungstext des Skips. |
+| `shared/src/itemImport.ts` (neu) | `parseItemImport(text)` — reine Funktion: zerlegt die Datei in Blöcke, ordnet die Felder zu und liefert je Block `kategorie`, `name`, `config` und `meldungen`; `planItemImport(ergebnis, vorhandeneNamen)` — Importplan (importieren / überspringen / Dublette im Lauf); `fuehreItemImportAus(plan, speichern)` — führt den Plan aus und kapselt je Block den Speichervorgang (Fehlerstatus oder abgelehnter Request → Meldung, Lauf läuft weiter, Zähler nennen nur die tatsächlich angelegten Einträge); `itemImportNameBereinigen`, `itemImportNameSchluessel`, `itemImportKategorieVonZeile` — Hilfsfunktionen; `ITEM_IMPORT_UEBERSPRUNGEN_GRUND`, `ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN` — Meldungstexte. Die Label-Zuordnungen (Kategorie, Parameterfeld, Attribut-Aliase, Komplexitätskürzel) sind als `Map` abgelegt: Ein Objektliteral würde geerbte `Object.prototype`-Eigenschaften (z. B. „constructor“) als Treffer liefern und eine solche Zeile fälschlich als Kategorie-Kopfzeile werten. |
 | `shared/src/itemKategorien.ts` | Ergänzt um `readItemAttributeKeysInSpeicherReihenfolge` (Anzeigereihenfolge der Attribute in der Speicherreihenfolge). |
 | `shared/src/index.ts` | Export des neuen Moduls. |
-| `frontend/src/components/library/ItemsView.tsx` | State `importing` und `importResult`; `handleImport` (Datei lesen, parsen, planen, je Block POST, Meldungen sammeln, Liste neu laden — `await load()`, bevor der Button wieder freigegeben wird); `importBekannteNamenRef` (Serverstand plus im Lauf angelegte Namen als Grundlage der Dublettenprüfung); Beschriftung „Datei importieren“ im Kopfbereich; Banner mit Ergebniszeile und Meldungsliste samt Schließen-Schaltfläche; Anzeige der Attribute in Speicherreihenfolge im Detailbereich. |
+| `frontend/src/components/library/ItemsView.tsx` | State `importing` und `importResult`; `handleImport` (Datei lesen, parsen, planen, je Block POST über `fuehreItemImportAus`, Meldungen sammeln, Liste neu laden — `await load()`, bevor der Button wieder freigegeben wird); `importBekannteNamenRef` (Serverstand plus in den Läufen angelegte Namen als Grundlage der Dublettenprüfung); Beschriftung „Datei importieren“ im Kopfbereich; Banner mit Ergebniszeile und Meldungsliste samt Schließen-Schaltfläche; Anzeige der Attribute in Speicherreihenfolge im Detailbereich. |
 | `backend/src/routes/library.ts` | Unverändert: die generische Bibliotheksroute legt die Einträge an (`name`, `description`, `config`). |
-| `backend/src/items/item-import.test.ts` (neu) | Parser- und Zuordnungstests (15 Testfälle); in `backend/package.json` in der Testliste ergänzt. |
+| `backend/src/items/item-import.test.ts` (neu) | Parser-, Zuordnungs- und Lauftests (19 Testfälle, u. a. geerbte `Object.prototype`-Zeilen und ein fehlgeschlagener POST je Block); in `backend/package.json` in der Testliste ergänzt. |
 
 ### Datenfluss
 
@@ -3955,9 +3955,11 @@ Markierungs- oder „Nachbearbeitet“-Flags.
    `importBekannteNamenRef` zuzüglich der im laufenden Import bereits
    angelegten Namen).
 3. Je Block aus `plan.importieren` ein POST an `/api/library/items` mit dem
-   config-JSON des Blocks; erfolgreiche POSTs zählen als importiert; danach
-   wird die Liste neu geladen (`await load()` — der Button bleibt bis dahin
-   deaktiviert).
+   config-JSON des Blocks; der Aufruf läuft über `fuehreItemImportAus`, das
+   jeden Block einzeln kapselt — ein fehlgeschlagener POST (Fehlerstatus
+   oder abgelehnter Request) wird gemeldet und beendet den Lauf nicht;
+   erfolgreiche POSTs zählen als importiert; danach wird die Liste neu
+   geladen (`await load()` — der Button bleibt bis dahin deaktiviert).
 4. Ergebniszeile und Meldungsliste werden aus dem Lauf gespeist (erfolgreiche
    Importe, Skips, Dubletten im Lauf, Feldmeldungen der importierten Blöcke
    und Meldungen ohne Blockbezug).
@@ -3977,11 +3979,16 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 - Es gibt keine serverseitige Importroute und keine serverseitige
   Validierung des Dateiformats — der Import ist eine reine
   Client-Funktion der Bibliothek.
+- Die Kategorie- und Feldzuordnung ist strikt: Nur die fünf Kategorie-Labels
+  beginnen einen Block, nur die Labels der jeweiligen Kategorie werden
+  übernommen. Geerbte `Object.prototype`-Eigenschaften (z. B. eine Zeile
+  „constructor“) gelten nicht als Kategorie-Label und nicht als Feld.
 
 ### Fehlerverhalten
 
-- Fehlgeschlagener POST: Der Eintrag zählt nicht als importiert, der Lauf
-  läuft weiter, der Grund wird gemeldet.
+- Fehlgeschlagener POST (Fehlerstatus **oder** abgelehnter Request/Transportfehler):
+  Der Eintrag zählt nicht als importiert, der Lauf läuft weiter, der Grund
+  wird gemeldet. Die Ergebniszeile nennt die tatsächlich angelegten Einträge.
 - Leere Datei: „Import: 0 importiert, 0 übersprungen.“ plus eine Meldung
   („Die Datei enthält keine Gegenstände …“); es entsteht kein Eintrag.
 - Datei ohne Kategorie-Zeile: „Import: 0 importiert, 0 übersprungen.“ plus

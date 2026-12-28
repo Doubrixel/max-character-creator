@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN,
   ITEM_IMPORT_UEBERSPRUNGEN_GRUND,
+  fuehreItemImportAus,
   itemImportNameBereinigen,
   itemImportNameSchluessel,
   parseItemImport,
@@ -410,4 +412,89 @@ test('INT-000112: hochgestellte Ziffern werden aus dem Namen entfernt', () => {
   assert.equal(itemImportNameBereinigen('Khopesh⁵'), 'Khopesh');
   assert.equal(itemImportNameBereinigen('  Schwert¹  '), 'Schwert');
   assert.equal(itemImportNameSchluessel(' TestDublette '), 'testdublette');
+});
+
+test('INT-000112: geerbte Object.prototype-Eigenschaften sind keine Kategorie-Kopfzeile', () => {
+  // „constructor“ ist kein Kategorie-Label: Der Text vor der ersten echten
+  // Kopfzeile ist kein Block und wird als nicht erkannt gemeldet.
+  const ergebnis = parseItemImport([
+    'constructor',
+    '__proto__',
+    '',
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    '',
+    'Name: TestKonstruktor',
+  ].join('\n'));
+  assert.equal(ergebnis.bloecke.length, 1);
+  assert.equal(ergebnis.bloecke[0].kategorie, 'nahkampfwaffe');
+  assert.equal(ergebnis.bloecke[0].name, 'TestKonstruktor');
+  assert.equal(ergebnis.meldungen.length, 1);
+  assert.match(ergebnis.meldungen[0].grund, /nicht importiert/i);
+});
+
+test('INT-000112: ein Label „constructor“ ist ein unbekanntes Feld', () => {
+  const ergebnis = parseItemImport([
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    '',
+    'Name: TestFremdesLabel',
+    'constructor: 5',
+    'Preis: 2 L',
+  ].join('\n'));
+  const block = ergebnis.bloecke[0];
+  assert.equal(block.config.preis, '2 L');
+  assert.equal(Object.prototype.hasOwnProperty.call(block.config, 'constructor'), false);
+  const meldungen = block.meldungen.map(m => m.grund).join(' ');
+  assert.match(meldungen, /Unbekanntes Feld/);
+  assert.match(meldungen, /constructor/);
+});
+
+test('INT-000112: ein fehlgeschlagener POST bricht den Importlauf nicht ab', async () => {
+  const datei = [
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    '',
+    'Name: TestFehler Eins',
+    '',
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    '',
+    'Name: TestFehler Zwei',
+    '',
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    '',
+    'Name: TestFehler Drei',
+  ].join('\n');
+  const plan = planItemImport(parseItemImport(datei), []);
+  assert.equal(plan.importieren.length, 3);
+
+  // Der zweite POST lehnt ab (Transportfehler) — der Lauf läuft weiter.
+  const lauf = await fuehreItemImportAus(plan, async block => {
+    if (block.name === 'TestFehler Zwei') throw new Error('Netzwerkfehler');
+  });
+
+  assert.equal(lauf.imported, 2);
+  assert.equal(lauf.skipped, 0);
+  assert.deepEqual(lauf.angelegtNamen, ['TestFehler Eins', 'TestFehler Drei']);
+
+  const fehlgeschlagen = lauf.meldungen.filter(m => m.grund === ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN);
+  assert.equal(fehlgeschlagen.length, 1);
+  assert.equal(fehlgeschlagen[0].name, 'TestFehler Zwei');
+});
+
+test('INT-000112: ein HTTP-Fehlerstatus wird wie ein Transportfehler behandelt', async () => {
+  const plan = planItemImport(parseItemImport([
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    '',
+    'Name: TestFehlerstatus',
+  ].join('\n')), []);
+  const lauf = await fuehreItemImportAus(plan, async () => {
+    throw new Error('HTTP 500');
+  });
+  assert.equal(lauf.imported, 0);
+  assert.equal(lauf.meldungen.length, 1);
+  assert.equal(lauf.meldungen[0].grund, ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN);
 });

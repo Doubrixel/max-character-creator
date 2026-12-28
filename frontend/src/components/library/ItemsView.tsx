@@ -21,6 +21,7 @@ import {
   isItemMerkmalStufeZiffer,
   parseItemImport,
   planItemImport,
+  fuehreItemImportAus,
   type ItemImportMeldung,
   isItemWaffenartKey,
   readItemAttributeKeys,
@@ -526,7 +527,9 @@ export default function ItemsView() {
    * je Block einen Eintrag per POST anlegen. Vorhandene Namen (getrimmt, ohne
    * Groß-/Kleinschreibung) werden übersprungen; unbekannte oder ungültige
    * Angaben werden gemeldet, nicht übernommen — der Eintrag wird trotzdem
-   * angelegt. Ein fehlgeschlagener POST beendet den Lauf nicht.
+   * angelegt. Ein fehlgeschlagener POST (Fehlerstatus oder abgelehnter
+   * Request) beendet den Lauf nicht: Der Eintrag zählt nicht als importiert,
+   * wird gemeldet, und die übrigen Blöcke werden weiter verarbeitet.
    */
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -537,16 +540,14 @@ export default function ItemsView() {
       const content = await file.text()
       const parseErgebnis = parseItemImport(content)
       // Bekannte Namen: der Server-Stand (frisch geladen) plus die Namen, die
-      // in diesem Lauf bereits angelegt wurden. So entstehen auch bei einem
-      // direkt folgenden zweiten Lauf keine Dubletten.
+      // in einem früheren Lauf bereits angelegt wurden. So entstehen auch bei
+      // einem direkt folgenden zweiten Lauf keine Dubletten.
       const bekannteNamen = [
         ...importBekannteNamenRef.current,
         ...entries.map(en => en.name),
       ]
       const plan = planItemImport(parseErgebnis, bekannteNamen)
-      const meldungen: ItemImportMeldung[] = [...parseErgebnis.meldungen]
-      let imported = 0
-      for (const block of plan.importieren) {
+      const lauf = await fuehreItemImportAus(plan, async block => {
         const res = await fetch(`${API_BASE}/api/library/items`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -556,24 +557,16 @@ export default function ItemsView() {
             config: JSON.stringify(block.config),
           }),
         })
-        if (!res.ok) {
-          meldungen.push({
-            name: block.name,
-            grund: 'Speichern fehlgeschlagen — der Eintrag wurde nicht angelegt.',
-          })
-          continue
-        }
-        imported++
-        if (block.name !== '') importBekannteNamenRef.current.push(block.name)
-        meldungen.push(...block.meldungen)
-      }
-      for (const uebersprungen of plan.ueberspringen) {
-        meldungen.push({ name: uebersprungen.name, grund: uebersprungen.grund })
-      }
-      for (const doppelt of plan.doppelt) {
-        meldungen.push({ name: doppelt.name, grund: doppelt.grund })
-      }
-      setImportResult({ imported, skipped: plan.ueberspringen.length, meldungen })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      })
+      // Die im Lauf angelegten Namen gelten sofort als bekannt — auch wenn
+      // das Neuladen noch aussteht.
+      importBekannteNamenRef.current.push(...lauf.angelegtNamen)
+      setImportResult({
+        imported: lauf.imported,
+        skipped: lauf.skipped,
+        meldungen: [...parseErgebnis.meldungen, ...lauf.meldungen],
+      })
       // Der Bestand wird neu geladen, bevor der Import wieder freigegeben
       // wird — ein direkt folgender Lauf sieht so den aktuellen Stand.
       await load()
