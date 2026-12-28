@@ -38,6 +38,7 @@ Inhalt:
 - Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen (reine Zusatzangabe), Anzeige in Listenkarte und Detailbereich, Speicherformat `waffenart` (INT-000110 / SF-000032)
 - Bibliothek → Items: optionales, mehrzeiliges Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
 - Bibliothek → Items: Import aus Datei mit Block-Parser, Feldzuordnung je Kategorie und Ergebnismeldungen (INT-000112 / SF-000033)
+- Bibliothek → Items: Markierung unvollständiger Einträge mit Haken „Nachbearbeitet“ (INT-000113 / SF-000033)
 
 ---
 
@@ -4084,3 +4085,121 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 - Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
   UI-Abnahme erfolgte über die Ticket-Testfälle TC-SF33-01 bis TC-SF33-15
   (alle 15 PASSED).
+
+---
+
+## Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
+
+Ziel-Ticket INT-000113 (SF-000033, Auftraggeber-Entscheidungen vom 28.12.2026):
+Im Reiter Bibliothek → Items werden alle Einträge markiert, bei denen
+mindestens ein Feld der jeweiligen Kategorie leer ist. Die Listenkarte ist
+farblich hervorgehoben und trägt den sichtbaren Hinweis „unvollständig“ sowie
+einen Haken „Nachbearbeitet“. Mit dem Haken gilt der Eintrag als
+nachbearbeitet: Markierung und Haken verschwinden sofort und dauerhaft, die
+Markierung kehrt nicht wieder (auch nicht, wenn später ein Feld geleert
+wird). Umfang: `shared/src/itemVollstaendigkeit.ts` (neu — Unvollständigkeits-
+regel und Flag „Nachbearbeitet“), `shared/src/itemFormular.ts` (neu — der
+config-Aufbau aus dem Formularzustand als reine Funktion), `shared/src/index.ts`
+(Exporte), `frontend/src/components/library/ItemsView.tsx` (Kartenstruktur,
+Markierung, Haken, Flag-Übernahme beim Speichern), `frontend/src/theme.ts`
+(Theme-Variablen für die Hervorhebung) und der Backend-Test
+`backend/src/items/item-vollstaendigkeit.test.ts` (neu) sowie die Dokumentation;
+keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
+28.12.2026. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Unvollständigkeitsregel | Ein Eintrag ist unvollständig, wenn mindestens eines der Felder seiner Kategorie leer ist: Name (leer oder nur Leerzeichen), Waffenart (nur Nah-/Fernkampfwaffe; ohne gültige Auswahl der Kategorie), Verfügbarkeit (keine der vier Stufen), jedes Parameterfeld der Kategorie nach `itemParameterFelder()` (Preis, Last, Härte, Komplexität, Schaden, Waffengeschwindigkeit, Reichweite, Verteidigung, Schadensreduktion, Behinderung, Tick-Zuschlag — je Kategorie nur die dort angebotenen: Schild = Preis, Last, Härte, Komplexität, Verteidigung, Behinderung, Tick-Zuschlag; Rüstung zusätzlich Schadensreduktion), Attribute-Panel (nur Waffen: keine aktive Auswahl), Mindestattribute-Panel (alle außer „Gegenstand“: keine aktive Angabe), Merkmale-Panel (alle außer „Gegenstand“: keine Auswahl) und Beschreibung (leer/null). Nicht gezählt werden der Zusatzschalter „Anleitung“ (boolescher Schalter ohne Leerzustand) und das optionale Stufenfeld eines *-Merkmals (ausdrücklich optional). Die Regel liegt als reine Funktion `itemUnvollstaendigeFelder()`/`itemIstUnvollstaendig()` in `shared/src/itemVollstaendigkeit.ts`; sie gilt unabhängig von der Herkunft (Import oder manuell angelegt) und damit auch für bestehende Einträge. |
+| Markierung | `itemZeigeUnvollstaendigHinweis()` liefert true nur für unvollständige Einträge ohne gesetztes Flag „Nachbearbeitet“. Die Listenkarte ist dann farblich hervorgehoben (Rand und Hintergrund über `--warning`/`--bg-warning`) und trägt zusätzlich den Text „unvollständig“ (`--text-warning`) — die Information steht damit nicht nur in der Farbe (Barrierefreiheit). Der Detailbereich rechts bleibt unverändert. |
+| Haken „Nachbearbeitet“ | Auf derselben Karte sitzt ein eigenes `<input type="checkbox">` mit zugänglichem Namen „Nachbearbeitet“ (sichtbare Beschriftung im Label). Es liegt außerhalb der Auswahl-Schaltfläche — eine Checkbox darf nicht in einem `<button>` verschachtelt sein — und ist per Tab erreichbar und mit der Leertaste umschaltbar. Ein Klick wählt den Eintrag nicht aus (kein Auswahl-Handler im Container, der Haken liegt außerhalb der Schaltfläche). |
+| Kartenstruktur | Die Karte ist jetzt ein Container (`div`, `styles.card`) mit der Auswahl-Schaltfläche (`button`, `styles.cardButton`) und der optionalen Hakenzeile. Die Auswahl-Schaltfläche bleibt ein echtes `<button>` (Rolle button, `cursor=pointer`, per Maus und Tastatur bedienbar) — auch als alleiniger Eintrag einer Gruppe (INT-000108 darf nicht regressieren). Die Optik der Karte (Rahmen, Hintergrund, Füllhöhe) liegt am Container. |
+| Haken setzen | `handleNachbearbeitet()` setzt per PATCH an `/api/library/items/:id` ausschließlich das Flag `nachbearbeitet: true` in den bestehenden config (alle übrigen config-Schlüssel bleiben unverändert — der config wird dabei nicht neu aufgebaut). Der gespeicherte Stand wird lokal übernommen (`setEntries`), sodass Markierung, Hinweis und Haken sofort verschwinden. Ein fehlgeschlagener PATCH meldet einen API-Fehler und lässt die Markierung bestehen. |
+| Dauerhaft | Das Flag liegt im config-JSON (`nachbearbeitet`). Ist es gesetzt, zeigt der Eintrag weder Markierung noch Haken — und zwar dauerhaft: Die Markierung wird aus den Feldern berechnet, das Flag unterdrückt sie aber ein für alle Mal. Es gibt keine Rückgabemöglichkeit. |
+| Beim Speichern im Formular | Der config wird beim Speichern neu aufgebaut (`bautItemConfig()` in `shared/src/itemFormular.ts`). Dabei wird das Flag des bearbeiteten Eintrags übernommen (`readItemNachbearbeitet()` beim Laden, `nachbearbeitet` im Zustand, `config.nachbearbeitet = true` beim Aufbau) — die Markierung geht beim Speichern nicht verloren. Ein markierter Eintrag bleibt markiert, wenn er bearbeitet und gespeichert wird; die Markierung kehrt nach dem Haken auch dann nicht zurück, wenn anschließend ein Feld geleert und gespeichert wird. |
+
+### Datenformate
+
+- Ein neuer config-Schlüssel: `nachbearbeitet: true` (boolean). Weitere
+  Schlüssel und Spalten gibt es nicht; `description` (eigenes DB-Feld) bleibt
+  unverändert.
+- Keine Migration: Bestandseinträge werden nicht angefasst; die Markierung
+  wird aus dem vorhandenen config und der Beschreibung berechnet.
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemVollstaendigkeit.ts` (neu) | `ITEM_NACHBEARBEITET_KEY`, `ITEM_UNVOLLSTAENDIG_HINWEIS`, `ITEM_NACHBEARBEITET_LABEL`; `itemUnvollstaendigeFelder(eingabe)` — die Labels der leeren Felder (Name, Waffenart, Verfügbarkeit, Parameterfelder, Attribute, Mindestattribute, Merkmale, Beschreibung); `itemIstUnvollstaendig(eingabe)`; `itemZeigeUnvollstaendigHinweis(eingabe)` — Markierung ja/nein (inklusive Flag-Prüfung); `readItemNachbearbeitet(config)` und `itemNachbearbeitetSetzen(config, flag)` — Lesen und Setzen des Flags im config-JSON (übrige Schlüssel bleiben unverändert; ein unlesbarer config-Text bleibt unverändert). |
+| `shared/src/itemFormular.ts` (neu) | `ItemFormularZustand` und `bautItemConfig(zustand)` — der config-Aufbau aus dem Formularzustand (unverändert gegenüber INT-000105 bis INT-000111, zusätzlich das Flag „Nachbearbeitet“). Die Auslagerung macht die Regel „Markierung übersteht das Formular-Speichern“ automatisiert prüfbar. |
+| `shared/src/index.ts` | Export der beiden neuen Module. |
+| `frontend/src/components/library/ItemsView.tsx` | State `nachbearbeitet`; `startEdit` lädt das Flag (`readItemNachbearbeitet`), `resetForm` setzt es zurück (ein neuer Eintrag startet ohne Flag); `handleSubmit` baut den config über `bautItemConfig`; `handleNachbearbeitet` (PATCH nur mit dem Flag, lokale Aktualisierung); Kartenstruktur (Container + Auswahl-Schaltfläche + Hakenzeile), Markierungs- und Hinweisdarstellung. |
+| `frontend/src/theme.ts` | Neue Variablen `--warning`, `--bg-warning`, `--text-warning` in `darkTheme` und `lightTheme` — die Hervorhebung ist in beiden Themes deutlich erkennbar. |
+| `backend/src/items/item-vollstaendigkeit.test.ts` (neu) | Tests der Unvollständigkeitsregel je Kategorie, der ausgenommenen Angaben („Anleitung“, optionales Merkmals-Stufenfeld), des Flags „Nachbearbeitet“ und seiner Persistenz über das Formular-Speichern; in `backend/package.json` in der Testliste ergänzt. |
+| `backend/src/routes/library.ts` | Unverändert: die generische Bibliotheksroute legt an und aktualisiert die Einträge (`name`, `description`, `config`); der PATCH übernimmt das config unverändert. |
+
+### Datenfluss
+
+1. Laden der Liste → je Eintrag wird die Markierung berechnet
+   (`itemZeigeUnvollstaendigHinweis` aus Name, Beschreibung und config).
+2. Karte mit Markierung → Hinweis „unvollständig“ in der Auswahl-Schaltfläche,
+   Haken „Nachbearbeitet“ als eigenes Checkbox-Element in der Hakenzeile.
+3. Klick auf den Haken → `handleNachbearbeitet` → PATCH mit
+   `{ config: itemNachbearbeitetSetzen(entry.config, true) }` → der Server
+   ersetzt den config des Eintrags → lokale Aktualisierung des Listenstands →
+   die Markierung (und der Haken) verschwinden sofort.
+4. Bearbeiten und Speichern → `startEdit` liest das Flag → `handleSubmit`
+   baut den config neu über `bautItemConfig` (mit Flag) → PATCH mit dem
+   vollständigen config → die Markierung bleibt erhalten bzw. bleibt, nach dem
+   Haken, dauerhaft entfernt.
+
+### Validierung
+
+- Die Unvollständigkeitsregel ist eine reine Funktion; sie ist je Kategorie
+  automatisiert geprüft (vollständige Einträge aller fünf Kategorien, je
+  fehlendes Feld, ungültige Waffenart, ungültige Verfügbarkeitsstufe, fehlende
+  Komplexitätsstufe, Description leer).
+- Die Pflichtprüfungen des Formulars (Name, Kategorie, Waffenart) bleiben
+  unverändert; ein Eintrag ohne Namen kann weiterhin über den Import
+  entstehen (Block ohne „Name:“) — er ist dann unvollständig und markiert.
+- Das Flag „Nachbearbeitet“ wird nur als exakter Wert `true` gelesen
+  (defensiv gegenüber Altbeständen); ein unlesbarer config-Text wird nicht
+  verändert.
+
+### Fehlerverhalten
+
+- Fehlgeschlagener PATCH beim Setzen des Hakens: ein API-Fehler wird gemeldet
+  (`reportApiError`), der Eintrag bleibt markiert, der Haken bleibt sichtbar.
+- Ein config ohne gültiges JSON: `itemNachbearbeitetSetzen` verändert ihn
+  nicht (kein Datenverlust); die Markierung bleibt bestehen.
+
+### Persistenz
+
+- Keine Migration, keine neue Route, keine Änderung am Datenmodell: Das Flag
+  `nachbearbeitet` liegt im bestehenden config-JSON der Items und wird über die
+  bestehende Route PATCH `/api/library/items/:id` gespeichert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; es wird die
+  bestehende generische Bibliotheksroute genutzt.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün (Stand 28.12.2026).
+- `backend/src/items/item-vollstaendigkeit.test.ts`: die Unvollständigkeits-
+  regel je Kategorie (alle fünf Kategorien vollständig → nicht unvollständig;
+  fehlender Name, fehlende Verfügbarkeit, ungültige Verfügbarkeitsstufe, je
+  fehlendes Parameterfeld, fehlende Komplexitätsstufe, fehlende/ungültige
+  Waffenart, fehlende Attribute/Mindestattribute/Merkmale, leere Beschreibung →
+  unvollständig; die Felder einer fremden Kategorie zählen nicht), die
+  ausgenommenen Angaben („Anleitung“ und optionales Merkmals-Stufenfeld), das
+  Flag „Nachbearbeitet“ (setzen, lesen, entfernen, übrige Schlüssel bleiben
+  unverändert), die dauerhafte Unterdrückung der Markierung und die
+  Persistenz über das Formular-Speichern (`bautItemConfig`).
+- Die Ticket-Testfälle IT-UC-01 bis IT-UC-11 (QA-Instanz, nur synthetische
+  Daten) sind für die Abnahme vorgesehen; eine Frontend-Unit-Test-Infrastruktur
+  existiert im Projekt nicht.

@@ -36,6 +36,7 @@ Inhalt:
 - Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen, Anzeige in Listenkarte und Detailbereich (INT-000110 / SF-000032)
 - Bibliothek → Items: optionales Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
 - Bibliothek → Items: Gegenstände aus einer Datei importieren (INT-000112 / SF-000033)
+- Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -3118,3 +3119,124 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
   Felder werden gemeldet und nicht gespeichert.
 - Die Pflege betrifft nur Bibliothek → Items; andere Bibliotheksreiter (auch
   „Bestiarium“ und „Regeln“) sowie die Charaktererstellung bleiben unverändert.
+
+---
+
+## Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
+
+Anwenderhandbuch für die Bibliothek (Stand: 28.12.2026). Im Reiter
+**Bibliothek → Items** werden Einträge, bei denen mindestens ein Feld ihrer
+Kategorie noch leer ist, auf der Listenkarte farblich hervorgehoben. Sie
+tragen den sichtbaren Hinweis **„unvollständig“** und einen Haken
+**„Nachbearbeitet“** direkt auf der Karte. Mit dem Haken wird der Eintrag als
+nachbearbeitet gekennzeichnet: Markierung und Haken verschwinden sofort und
+dauerhaft. Alle anderen Reiter und die Charaktererstellung bleiben unverändert.
+Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Voraussetzungen
+
+- Sie erreichen **Bibliothek → Items**.
+- Sie kennen die Felder der jeweiligen Kategorie (Kategorie, Waffenart, Name,
+  Verfügbarkeit, Parameterfelder, Attribute, Mindestattribute, Merkmale,
+  Beschreibung).
+
+### Worum es geht
+
+1. **Was als „leer“ gilt:** Ein Eintrag ist unvollständig, wenn mindestens
+   eines dieser Felder seiner Kategorie leer ist:
+   - **Name** (leer oder nur Leerzeichen),
+   - **Waffenart** — nur bei Nahkampfwaffe und Fernkampfwaffe; ohne gültige
+     Auswahl (z. B. „Wurfwaffen“ bei einer Nahkampfwaffe) gilt das Feld als leer,
+   - **Verfügbarkeit** — keine der vier Stufen (Dorf, Kleinstadt, Großstadt,
+     Metropole) gewählt,
+   - **Preis, Last, Härte, Komplexität** — bei allen fünf Kategorien; die
+     Komplexität zählt nur mit gewählter Stufe (Ungelernt, Geselle, Fachmann,
+     Meister),
+   - **Schaden, Waffengeschwindigkeit** (Nah- und Fernkampfwaffe),
+     **Reichweite** (Fernkampfwaffe), **Verteidigung, Behinderung,
+     Tick-Zuschlag** (Schild und Rüstung), **Schadensreduktion** (nur Rüstung) —
+     jeweils nur die Felder, die die Kategorie anbietet,
+   - **Attribute** — nur bei den beiden Waffenkategorien; ohne angekreuztes
+     Attribut,
+   - **Mindestattribute** — bei allen Kategorien außer „Gegenstand“; ohne
+     angegebene Mindestattribute,
+   - **Merkmale** — bei allen Kategorien außer „Gegenstand“; ohne gewähltes
+     Merkmal,
+   - **Beschreibung** (das Feld unterhalb der Panels).
+   Nicht als Leerzustand gewertet werden der Zusatzschalter **„Anleitung“** im
+   Komplexitäts-Panel (er ist ein Schalter, kein Feld mit Leerzustand) und das
+   **optionale Stufenfeld** eines *-Merkmals (eine Stufe ist freiwillig).
+2. **Die Markierung:** Die Karte ist farblich hervorgehoben (eigene Farben
+   für das helle und das dunkle Theme) und trägt den Text **„unvollständig“**
+   zusätzlich zur Farbe — die Information steht also auch als Text da, nicht
+   nur in der Farbe.
+3. **Der Haken:** Auf derselben Karte sitzt das Ankreuzfeld
+   **„Nachbearbeitet“**. Es ist ein eigenes Bedienelement: mit der Maus
+   anklickbar und per Tab ansteuerbar (mit der Leertaste umschaltbar). Ein
+   Klick auf den Haken **wählt den Eintrag nicht aus** — der Detailbereich
+   zeigt weiterhin den zuvor gewählten Eintrag.
+4. **Dauerhaft:** Ist der Haken gesetzt, verschwinden Markierung, Hinweis und
+   Haken sofort. Sie kehren **nicht** wieder — auch dann nicht, wenn der
+   Eintrag später bearbeitet wird oder ein Feld wieder geleert wird. Es gibt
+   keine Möglichkeit, die Markierung wiederherzustellen.
+
+### Schritt für Schritt prüfen
+
+1. Öffnen Sie **Bibliothek → Items**. Die Bestandseinträge „Heiltrank“,
+   „Ration“ und „Seil“ sind unvollständig: ihre Karten sind hervorgehoben und
+   tragen „unvollständig“ sowie den Haken „Nachbearbeitet“.
+2. Klicken Sie einen dieser Einträge an: Der Detailbereich rechts zeigt die
+   leeren Felder (z. B. bei „Heiltrank“ sind Verfügbarkeit, Preis, Last,
+   Härte, Komplexität und Beschreibung leer).
+3. Klicken Sie den Haken **„Nachbearbeitet“** auf der Karte: Hinweis, Haken und
+   die farbliche Hervorhebung verschwinden sofort. Der Detailbereich zeigt
+   unverändert den zuvor gewählten Eintrag.
+4. Laden Sie die Seite neu (F5) und öffnen Sie **Bibliothek → Items** erneut:
+   Der Eintrag ist weiterhin unmarkiert und zeigt keinen Haken mehr.
+5. Wählen Sie den Eintrag, klicken Sie auf „Bearbeiten“, leeren Sie im
+   Formular ein Feld (z. B. „Preis“) und speichern Sie: Der Eintrag bleibt
+   unmarkiert — die Markierung kehrt nicht zurück.
+
+### Erwartete Rückmeldungen
+
+- Jeder Eintrag mit mindestens einem leeren Feld seiner Kategorie ist
+  hervorgehoben und trägt „unvollständig“ sowie den Haken „Nachbearbeitet“.
+- Ein Eintrag, bei dem alle Felder seiner Kategorie gefüllt sind (z. B. der
+  Bestandseintrag „Katchingi“ als Fernkampfwaffe), zeigt weder Markierung
+  noch Haken.
+- Ein neu angelegter oder importierter Eintrag mit leeren Feldern ist sofort
+  markiert; ein vollständig gefüllter neuer Eintrag nicht.
+- Der Haken lässt sich per Maus und per Tastatur bedienen; die Karte selbst
+  bleibt eine klickbare Schaltfläche (auch dann, wenn sie der einzige Eintrag
+  ihrer Gruppe ist).
+- Beim Setzen des Hakens ändert sich die Auswahl des Eintrags nicht.
+- Ein markierter Eintrag bleibt markiert, wenn er im Formular bearbeitet und
+  gespeichert wird.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Ein Eintrag ist unerwartet markiert | Mindestens ein Feld seiner Kategorie ist leer — die Liste der fehlenden Felder ergibt sich aus den Formularfeldern der Kategorie (siehe „Worum es geht“). Tragen Sie die fehlenden Werte ein, um die Markierung zu entfernen. |
+| Ein Eintrag bleibt unmarkiert, obwohl ein Feld leer ist | Für diesen Eintrag wurde der Haken „Nachbearbeitet“ gesetzt. Diese Kennzeichnung ist dauerhaft und lässt sich nicht zurücknehmen. |
+| Der Haken ist nicht da | Der Haken erscheint nur bei unvollständigen Einträgen. Vollständige Einträge tragen weder Markierung noch Haken. |
+| Ein Klick auf den Haken wechselt den Detailbereich | Das sollte nicht passieren: Der Haken liegt außerhalb der Auswahl-Schaltfläche und wählt nichts aus. |
+
+### Speicherung
+
+- Das Kennzeichen „Nachbearbeitet“ wird mit dem Eintrag gespeichert und
+  übersteht auch das Speichern im Formular (dort wird der Eintrag neu
+  aufgebaut).
+- Beim Setzen des Hakens wird ausschließlich dieses Kennzeichen gespeichert;
+  alle übrigen Angaben des Eintrags bleiben unverändert.
+- Nach dem Neuladen der Seite bleibt der Zustand erhalten.
+
+### Grenzen
+
+- Die Markierung betrifft nur den Reiter „Items“; andere Bibliotheksreiter
+  (auch „Bestiarium“ und „Regeln“) sowie die Charaktererstellung bleiben
+  unverändert.
+- Die Markierung folgt dem Zustand der Felder: Wird ein fehlendes Feld
+  ausgefüllt und gespeichert, entfällt die Markierung (es sei denn, der Haken
+  „Nachbearbeitet“ wurde gesetzt — dann bleibt sie dauerhaft entfernt).
+- Ein gesetzter Haken kann nicht zurückgenommen werden.

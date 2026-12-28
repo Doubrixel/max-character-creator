@@ -191,7 +191,21 @@
     reported without aborting the run. The parsing and the
     field mapping are covered by automated tests
     (`backend/src/items/item-import.test.ts`). QA on 2026-12-28 passed all 15
-    cases TC-SF33-01 to TC-SF33-15; PR #71 was merged on 2026-12-28.
+    cases TC-SF33-01 to TC-SF33-15; PR #71 was merged on 2026-12-28. It also
+    covers the marking of incomplete items (INT-000113): in the item tab every
+    entry with at least one empty field of its category (name, weapon type,
+    availability, the category's parameter fields, attributes, mindest
+    attributes, features, description) is highlighted on its list card and
+    carries the visible note „unvollständig“ plus a checkbox „Nachbearbeitet“.
+    The checkbox is an own control next to the card button (a checkbox must
+    not be nested in a button), is reachable per tab and does not change the
+    selection; the card itself stays a clickable button. Setting the hook
+    stores the flag `nachbearbeitet` in the config of the entry: the marking
+    and the hook disappear immediately and permanently — the marking does not
+    return, not even when a field is emptied later, and it also survives
+    saving the entry in the form. The rule per category and the persistence
+    across form saves are covered by automated tests
+    (`backend/src/items/item-vollstaendigkeit.test.ts`).
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -338,7 +352,11 @@
     übersprungen.“ — the entry is created nevertheless. Names that already
     exist in the library are skipped with the message „übersprungen: Name
     existiert bereits“, so no duplicates arise. QA on 2026-12-28 passed all 15
-    cases TC-SF33-01 to TC-SF33-15.
+    cases TC-SF33-01 to TC-SF33-15. It also explains the marking of incomplete
+    items (INT-000113): which fields of a category count as empty, the
+    highlighted list card with the note „unvollständig“, the separate
+    checkbox „Nachbearbeitet“ next to the card button and the fact that the
+    flag stored with the entry removes the marking permanently.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

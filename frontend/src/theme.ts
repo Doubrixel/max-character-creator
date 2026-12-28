@@ -31,6 +31,10 @@ export const darkTheme = {
   '--detail-text': '#bbbbbb',
   '--shadow-accent': 'rgba(233, 69, 96, 0.3)',
   '--danger': '#ef4444',
+  // INT-000113: Hervorhebung unvollständiger Items (Rand, Hintergrund, Text).
+  '--warning': '#fbbf24',
+  '--bg-warning': 'rgba(251,191,36,0.12)',
+  '--text-warning': '#fbbf24',
   '--body-bg': '#0a0a1a',
 }
 
@@ -67,6 +71,10 @@ export const lightTheme: typeof darkTheme = {
   '--detail-text': '#444444',
   '--shadow-accent': 'rgba(209, 54, 80, 0.25)',
   '--danger': '#dc2626',
+  // INT-000113: Hervorhebung unvollständiger Items (Rand, Hintergrund, Text).
+  '--warning': '#b45309',
+  '--bg-warning': 'rgba(180,83,9,0.10)',
+  '--text-warning': '#92400e',
   '--body-bg': '#f0f0f0',
 }
 
