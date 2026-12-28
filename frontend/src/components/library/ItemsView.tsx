@@ -17,6 +17,8 @@ import {
   itemMerkmalStufeEingabeWert,
   itemMerkmalStufeRoemisch,
   itemNachbearbeitetSetzen,
+  itemNachbearbeitetSetzbar,
+  itemNachbearbeitetFlag,
   itemParameterFelder,
   itemVerfuegbarkeitLabel,
   itemWaffenarten,
@@ -145,7 +147,17 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 //    übrigen config-Schlüssel bleiben unverändert).
 // 4. Das config-Objekt wird beim Speichern über `bautItemConfig` (Shared)
 //    aufgebaut; das Flag „Nachbearbeitet“ wird dabei übernommen, damit die
-//    Markierung beim Bearbeiten und Speichern nicht verloren geht.
+//    Markierung beim Bearbeiten und Speichern nicht verloren geht. Maßgeblich
+//    ist der gespeicherte Stand des Eintrags: Der Haken kann auch gesetzt
+//    werden, während das Formular für denselben Eintrag offen ist — das Flag
+//    wird beim Speichern aus dem aktuellen Listenstand gelesen
+//    (`itemNachbearbeitetFlag`), damit es nicht verloren geht.
+// 5. Der Fehlerpfad des Hakens ist abgesichert: Netzwerkfehler und
+//    Fehlerstatus werden gemeldet (keine unbehandelte Promise-Rejection),
+//    das Ankreuzfeld ist kontrolliert an den gespeicherten Stand gebunden
+//    und während des laufenden Vorgangs gesperrt. Ein config-Bestand, der
+//    kein verwertbares JSON-Objekt ist, wird nicht überschrieben (kein
+//    Datenverlust) — der Zustand wird gemeldet.
 
 interface ItemEntry {
   id: string
@@ -229,6 +241,9 @@ export default function ItemsView() {
   // Speichern in das neue config übernommen, damit die Markierung nicht
   // verloren geht.
   const [nachbearbeitet, setNachbearbeitet] = useState(false)
+  // INT-000113: Laufender Vorgang „Haken setzen“ — der Haken des betroffenen
+  // Eintrags wird während des Speicherns gesperrt (kein Doppelversand).
+  const [nachbearbeitetPendingId, setNachbearbeitetPendingId] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
   /**
@@ -471,6 +486,14 @@ export default function ItemsView() {
     // übersteht. Der übrige Aufbau ist unverändert gegenüber INT-000105 bis
     // INT-000111 (nur gesetzte Werte werden gespeichert, die Reihenfolge der
     // Parameterfelder folgt der Kategorie).
+    // INT-000113: Das Flag „Nachbearbeitet“ gehört zum Eintrag, nicht zum
+    // Formular: Es wird beim Speichern aus dem aktuellen Listenstand des
+    // bearbeiteten Eintrags gelesen (der Haken kann auch gesetzt werden,
+    // während das Formular für denselben Eintrag offen ist) und mit dem
+    // Formularzustand verknüpft. So geht das Flag beim Speichern nicht
+    // verloren — die Markierung kehrt nicht wieder.
+    const standEintrag = editingId ? entries.find(e => e.id === editingId) : undefined
+    const flagNachbearbeitet = itemNachbearbeitetFlag(standEintrag?.config, nachbearbeitet)
     const config = bautItemConfig({
       kategorie,
       waffenart,
@@ -483,7 +506,7 @@ export default function ItemsView() {
       komplexitaetAnleitung,
       merkmalAktiv,
       merkmalStufen,
-      nachbearbeitet,
+      nachbearbeitet: flagNachbearbeitet,
     })
     const body = {
       name: name.trim(),
@@ -596,21 +619,48 @@ export default function ItemsView() {
    * bleiben unverändert (das config wird nicht neu aufgebaut). Der Klick
    * wählt den Eintrag nicht aus (der Haken liegt außerhalb der
    * Auswahl-Schaltfläche).
+   *
+   * Fehlerpfad: Ein nicht erreichbarer Server oder ein Fehlerstatus werden
+   * abgefangen und gemeldet (keine unbehandelte Promise-Rejection, keine
+   * Konsolenfehler); das Ankreuzfeld wird kontrolliert an den gespeicherten
+   * Stand gebunden und während des laufenden Vorgangs gesperrt.
    */
   const handleNachbearbeitet = async (entry: ItemEntry) => {
-    const config = itemNachbearbeitetSetzen(entry.config, true)
-    const res = await fetch(`${API_BASE}/api/library/items/${entry.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ config }),
-    })
-    if (!res.ok) {
-      reportApiError('Der Haken „Nachbearbeitet" konnte nicht gespeichert werden')
+    // INT-000113: Solange ein Vorgang läuft, wird kein zweiter gesendet.
+    if (nachbearbeitetPendingId !== null) return
+    // Der Bestand des Eintrags muss ein verwertbares JSON-Objekt sein — sonst
+    // ginge beim Speichern des Flags der bisherige Inhalt verloren. In dem
+    // Fall wird nichts geschrieben und der Zustand gemeldet.
+    if (!itemNachbearbeitetSetzbar(entry.config)) {
+      reportApiError(
+        'Der Haken „Nachbearbeitet" konnte nicht gespeichert werden — die gespeicherten Daten des Eintrags sind ungültig',
+      )
       return
     }
-    // Der gespeicherte Stand wird sofort übernommen — Markierung und Haken
-    // verschwinden ohne Neuladen der Seite.
-    setEntries(prev => prev.map(e => (e.id === entry.id ? { ...e, config } : e)))
+    const config = itemNachbearbeitetSetzen(entry.config, true)
+    setNachbearbeitetPendingId(entry.id)
+    try {
+      const res = await fetch(`${API_BASE}/api/library/items/${entry.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config }),
+      })
+      if (!res.ok) {
+        reportApiError('Der Haken „Nachbearbeitet" konnte nicht gespeichert werden')
+        return
+      }
+      // Der gespeicherte Stand wird sofort übernommen — Markierung und Haken
+      // verschwinden ohne Neuladen der Seite.
+      setEntries(prev => prev.map(e => (e.id === entry.id ? { ...e, config } : e)))
+      // Ist für diesen Eintrag gerade das Formular offen, wird der
+      // Formularzustand nachgeführt — das Flag darf beim anschließenden
+      // Speichern nicht verloren gehen.
+      if (editingId === entry.id) setNachbearbeitet(true)
+    } catch {
+      reportApiError('Der Haken „Nachbearbeitet" konnte nicht gespeichert werden')
+    } finally {
+      setNachbearbeitetPendingId(null)
+    }
   }
 
   if (loading) return <div style={styles.loading}>Lade...</div>
@@ -654,8 +704,11 @@ export default function ItemsView() {
               key={entry.id}
               style={{
                 ...styles.card,
-                ...(markiert ? styles.cardUnvollstaendig : {}),
+                // INT-000113: Die Auswahl wird über den Rahmen (outline)
+                // angezeigt, damit die Hervorhebung „unvollständig" (Hintergrund
+                // und Rand) auch beim ausgewählten Eintrag sichtbar bleibt.
                 ...(selectedId === entry.id ? styles.cardSelected : {}),
+                ...(markiert ? styles.cardUnvollstaendig : {}),
               }}
             >
               <button
@@ -688,12 +741,18 @@ export default function ItemsView() {
                   Leertaste umschaltbar und wählt den Eintrag nicht aus. */}
               {markiert && (
                 <label style={styles.cardNachbearbeitet}>
-                  {/* Das Ankreuzfeld bleibt unsteuert (der Browser setzt den
-                      Haken beim Anklicken); sobald das Flag gespeichert ist,
-                      verschwinden Markierung und Hakenzeile vollständig. */}
+                  {/* Das Ankreuzfeld ist kontrolliert an den gespeicherten
+                      Stand gebunden: Solange das Flag nicht gespeichert ist,
+                      ist es nicht angehakt (ein fehlgeschlagener Vorgang
+                      hinterlässt keinen falschen Haken in der Oberfläche);
+                      sobald das Flag gespeichert ist, verschwinden Markierung
+                      und Hakenzeile vollständig. Während des laufenden
+                      Vorgangs ist das Feld gesperrt (kein Doppelversand). */}
                   <input
                     type="checkbox"
                     aria-label={ITEM_NACHBEARBEITET_LABEL}
+                    checked={false}
+                    disabled={nachbearbeitetPendingId !== null}
                     onChange={() => { void handleNachbearbeitet(entry) }}
                   />
                   <span>{ITEM_NACHBEARBEITET_LABEL}</span>
@@ -1578,7 +1637,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 12, color: 'var(--text-secondary)',
   },
   cardSelected: {
-    background: 'rgba(234,179,8,0.12)',
+    outline: '2px solid var(--accent)', outlineOffset: '2px',
   },
   cardHeader: {
     display: 'flex', flexDirection: 'column', gap: 2,

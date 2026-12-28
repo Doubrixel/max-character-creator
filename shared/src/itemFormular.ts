@@ -24,7 +24,7 @@ import {
   itemWaffenartPflicht,
   isItemWaffenartKey,
 } from './itemKategorien'
-import { ITEM_NACHBEARBEITET_KEY } from './itemVollstaendigkeit'
+import { ITEM_NACHBEARBEITET_KEY, readItemNachbearbeitet } from './itemVollstaendigkeit'
 
 /** Der Zustand des Items-Formulars beim Speichern. */
 export interface ItemFormularZustand {
@@ -124,4 +124,23 @@ export function bautItemConfig(zustand: ItemFormularZustand): Record<string, unk
   if (zustand.nachbearbeitet) config[ITEM_NACHBEARBEITET_KEY] = true
 
   return config
+}
+
+/**
+ * INT-000113: Das beim Speichern zu übernehmende Flag „Nachbearbeitet“.
+ *
+ * Das Flag gehört zum Eintrag, nicht zum Formular: Es wird beim Öffnen des
+ * Formulars in den Formularzustand geladen, kann aber während des offenen
+ * Formulars auf der Listenkarte gesetzt werden (der Haken liegt neben der
+ * Karte). Deshalb wird beim Speichern der aktuelle Listenstand des
+ * bearbeiteten Eintrags (`standConfig`) mitgelesen: Ist das Flag dort gesetzt,
+ * wird es übernommen — das Flag kann beim Speichern also nicht verloren gehen.
+ * Das Flag wird nie entfernt (es ist dauerhaft), deshalb genügt die
+ * ODER-Verknüpfung beider Quellen.
+ */
+export function itemNachbearbeitetFlag(
+  standConfig: string | null | undefined,
+  formularFlag: boolean,
+): boolean {
+  return formularFlag || readItemNachbearbeitet(standConfig)
 }

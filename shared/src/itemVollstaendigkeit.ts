@@ -53,18 +53,28 @@ export interface ItemVollstaendigkeitsEingabe {
   config?: string | null
 }
 
-/** Liest das config-JSON defensiv; unlesbare Texte ergeben ein leeres Objekt. */
-function configObjekt(config: string | null | undefined): Record<string, unknown> {
-  if (!config) return {}
+/**
+ * Liest einen config-Text als JSON-Objekt. Liefert `null`, wenn der Text
+ * kein verwertbares JSON-Objekt ist (ungültiges JSON, JSON-Array, JSON-String
+ * oder leer) — der Bestand bleibt dann unangetastet.
+ */
+function configObjektAusText(text: string): Record<string, unknown> | null {
+  if (text.trim() === '') return null
   try {
-    const parsed = JSON.parse(config) as unknown
+    const parsed = JSON.parse(text) as unknown
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return parsed as Record<string, unknown>
     }
   } catch {
-    // Altbestand ohne gültiges JSON: alle Felder gelten als leer.
+    // Altbestand ohne gültiges JSON: der Bestand ist nicht verwertbar.
   }
-  return {}
+  return null
+}
+
+/** Liest das config-JSON defensiv; unlesbare Texte ergeben ein leeres Objekt. */
+function configObjekt(config: string | null | undefined): Record<string, unknown> {
+  if (!config) return {}
+  return configObjektAusText(config) ?? {}
 }
 
 /** Prüft, ob ein gespeicherter Wert ein nicht-leerer Text (oder eine Zahl) ist. */
@@ -86,31 +96,47 @@ export function readItemNachbearbeitet(config: string | null | undefined): boole
  * Setzt bzw. entfernt das Flag „Nachbearbeitet“ im config-JSON und gibt den
  * neuen config-Text zurück. Alle übrigen Schlüssel bleiben unverändert —
  * die Markierung übersteht damit jedes Speichern im Formular (der config
- * wird dort neu aufgebaut). Ist der config-Text kein gültiges JSON-Objekt,
- * bleibt er unverändert (es geht kein Inhalt verloren).
+ * wird dort neu aufgebaut).
+ *
+ * Ist der config-Text kein gültiges JSON-Objekt, wird er NICHT überschrieben
+ * (kein Datenverlust): Das Flag kann dann nicht gespeichert werden — der
+ * Aufrufer prüft das über `itemNachbearbeitetSetzbar()` bzw. über das
+ * Rückgabeverhalten (`readItemNachbearbeitet(config)` bleibt false) und
+ * meldet den Zustand dem Anwender. Ein leerer Bestand (null/leer) ist
+ * unkritisch — dort wird das Flag gefahrlos gesetzt.
  */
 export function itemNachbearbeitetSetzen(
   config: string | null | undefined,
   nachbearbeitet: boolean,
 ): string {
   const roh = config ?? ''
-  let objekt: Record<string, unknown> | null = null
-  try {
-    const parsed = JSON.parse(roh) as unknown
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      objekt = parsed as Record<string, unknown>
-    }
-  } catch {
-    objekt = null
-  }
+  const objekt = configObjektAusText(roh)
   if (!objekt) {
-    // Kein verwertbarer config-Text: nur das Flag setzen, sonst bleibt der
-    // Bestand unverändert (kein Datenverlust durch das Umschreiben).
-    return nachbearbeitet ? JSON.stringify({ [ITEM_NACHBEARBEITET_KEY]: true }) : roh
+    if (roh.trim() === '') {
+      // Kein Bestand: das Flag kann gefahrlos gesetzt werden.
+      if (!nachbearbeitet) return roh
+      return JSON.stringify({ [ITEM_NACHBEARBEITET_KEY]: true })
+    }
+    // Nicht verwertbarer Bestand: der Roh-Text bleibt unverändert (kein
+    // Datenverlust durch das Umschreiben) — das Flag wird nicht gesetzt.
+    return roh
   }
   if (nachbearbeitet) objekt[ITEM_NACHBEARBEITET_KEY] = true
   else delete objekt[ITEM_NACHBEARBEITET_KEY]
   return JSON.stringify(objekt)
+}
+
+/**
+ * Kann das Flag „Nachbearbeitet“ für diesen config-Text überhaupt gespeichert
+ * werden? Das ist der Fall bei einem gültigen JSON-Objekt und bei einem
+ * leeren Bestand (null/leer). Bei einem nicht verwertbaren Bestand (ungültiges
+ * JSON, JSON-Array, JSON-String) wäre das Speichern des Flags mit einem
+ * Verlust des bisherigen Inhalts verbunden — dort wird nichts geschrieben.
+ */
+export function itemNachbearbeitetSetzbar(config: string | null | undefined): boolean {
+  const roh = config ?? ''
+  if (roh.trim() === '') return true
+  return configObjektAusText(roh) !== null
 }
 
 /**

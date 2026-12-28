@@ -3221,15 +3221,22 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 | Ein Eintrag bleibt unmarkiert, obwohl ein Feld leer ist | Für diesen Eintrag wurde der Haken „Nachbearbeitet“ gesetzt. Diese Kennzeichnung ist dauerhaft und lässt sich nicht zurücknehmen. |
 | Der Haken ist nicht da | Der Haken erscheint nur bei unvollständigen Einträgen. Vollständige Einträge tragen weder Markierung noch Haken. |
 | Ein Klick auf den Haken wechselt den Detailbereich | Das sollte nicht passieren: Der Haken liegt außerhalb der Auswahl-Schaltfläche und wählt nichts aus. |
+| Der Haken lässt sich nicht setzen (Fehlermeldung) | Die gespeicherten Daten des Eintrags sind beschädigt; das Kennzeichen kann nicht zusätzlich gespeichert werden. Der Eintrag bleibt unverändert — bearbeiten Sie ihn über „Bearbeiten“ und speichern Sie ihn neu, damit seine Angaben neu aufgebaut werden. |
 
 ### Speicherung
 
 - Das Kennzeichen „Nachbearbeitet“ wird mit dem Eintrag gespeichert und
   übersteht auch das Speichern im Formular (dort wird der Eintrag neu
-  aufgebaut).
+  aufgebaut). Maßgeblich ist dabei der gespeicherte Stand des Eintrags: Sie
+  können den Haken auch setzen, während das Formular für denselben Eintrag
+  offen ist — die Markierung geht beim anschließenden Speichern dann nicht
+  verloren.
 - Beim Setzen des Hakens wird ausschließlich dieses Kennzeichen gespeichert;
   alle übrigen Angaben des Eintrags bleiben unverändert.
 - Nach dem Neuladen der Seite bleibt der Zustand erhalten.
+- Lässt sich der Haken nicht speichern (die gespeicherten Daten des Eintrags
+  sind beschädigt), meldet die Anwendung einen Fehler und lässt den Eintrag
+  unverändert — es gehen keine Angaben verloren.
 
 ### Grenzen
 

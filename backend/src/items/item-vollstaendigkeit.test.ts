@@ -7,6 +7,8 @@ import {
   bautItemConfig,
   itemIstUnvollstaendig,
   itemNachbearbeitetSetzen,
+  itemNachbearbeitetSetzbar,
+  itemNachbearbeitetFlag,
   itemUnvollstaendigeFelder,
   itemZeigeUnvollstaendigHinweis,
   readItemNachbearbeitet,
@@ -214,6 +216,61 @@ test('INT-000113: Das Flag „Nachbearbeitet“ wird gesetzt, gelesen und entfer
   // Entfernen (die UI bietet das nicht an, die Funktion ist defensiv).
   const entfernt = itemNachbearbeitetSetzen(gesetzt, false);
   assert.equal(readItemNachbearbeitet(entfernt), false);
+});
+
+test('INT-000113: Ein nicht verwertbarer config-Bestand wird beim Haken nicht überschrieben', () => {
+  // Altbestand mit ungültigem JSON bzw. mit einem JSON-Array/-String: das
+  // Flag kann nicht gespeichert werden, ohne den Bestand zu verlieren —
+  // der Roh-Text bleibt deshalb unverändert (kein Datenverlust).
+  const kaputt = ['kein gültiges json', '[1,2,3]', '"nur ein String"'];
+  for (const roh of kaputt) {
+    assert.equal(itemNachbearbeitetSetzbar(roh), false, roh);
+    const unveraendert = itemNachbearbeitetSetzen(roh, true);
+    assert.equal(unveraendert, roh, `Bestand ${roh} darf nicht überschrieben werden`);
+    assert.equal(readItemNachbearbeitet(unveraendert), false, roh);
+  }
+
+  // Ein leerer Bestand (null/leer) ist unkritisch — dort wird das Flag
+  // gefahrlos gesetzt.
+  assert.equal(itemNachbearbeitetSetzbar(null), true);
+  assert.equal(itemNachbearbeitetSetzbar(''), true);
+  assert.equal(readItemNachbearbeitet(itemNachbearbeitetSetzen(null, true)), true);
+  assert.equal(readItemNachbearbeitet(itemNachbearbeitetSetzen('', true)), true);
+
+  // Ein gültiges JSON-Objekt ist setzbar — die übrigen Angaben bleiben.
+  const gueltig = JSON.stringify({ kategorie: 'gegenstand', preis: '1' });
+  assert.equal(itemNachbearbeitetSetzbar(gueltig), true);
+  const mitFlag = itemNachbearbeitetSetzen(gueltig, true);
+  assert.equal(readItemNachbearbeitet(mitFlag), true);
+  assert.equal((JSON.parse(mitFlag) as Record<string, unknown>).preis, '1');
+});
+
+test('INT-000113: Das Flag „Nachbearbeitet“ geht beim Speichern auch dann nicht verloren, wenn es während des offenen Formulars gesetzt wurde', () => {
+  // Ablauf: Eintrag markiert → „Bearbeiten“ (der Formularzustand kennt das
+  // Flag noch nicht) → Haken auf der Karte setzen → „Speichern“. Beim
+  // Speichern wird das Flag aus dem aktuellen Listenstand gelesen und
+  // übernommen — die Markierung kehrt nicht wieder.
+  const listenstand = itemNachbearbeitetSetzen(JSON.stringify({ kategorie: 'gegenstand' }), true);
+  // Der Formularzustand ist an diesem Punkt noch „false“.
+  assert.equal(itemNachbearbeitetFlag(listenstand, false), true);
+  // Der Formularzustand kennt das Flag (Formular neu geöffnet) — ebenfalls.
+  assert.equal(itemNachbearbeitetFlag(listenstand, true), true);
+  // Ohne Flag im Stand und ohne Flag im Formular bleibt es „false“.
+  assert.equal(itemNachbearbeitetFlag(JSON.stringify({ kategorie: 'gegenstand' }), false), false);
+  // Ein nicht verwertbarer Bestand enthält kein Flag.
+  assert.equal(itemNachbearbeitetFlag('kein json', false), false);
+
+  // Der config-Aufbau übernimmt das so ermittelte Flag.
+  const config = bautItemConfig({ ...vollstaendigeZustandsbasis(), nachbearbeitet: itemNachbearbeitetFlag(listenstand, false) });
+  assert.equal(config[ITEM_NACHBEARBEITET_KEY], true);
+  assert.equal(
+    itemZeigeUnvollstaendigHinweis({
+      name: 'QA Test Unvollstaendig',
+      description: '',
+      config: JSON.stringify(config),
+    }),
+    false,
+  );
 });
 
 test('INT-000113: Ein gesetztes Flag „Nachbearbeitet“ nimmt die Markierung dauerhaft', () => {
