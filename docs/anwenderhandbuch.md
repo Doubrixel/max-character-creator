@@ -35,6 +35,7 @@ Inhalt:
 - Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, nur die Ziffern 1–5, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
 - Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen, Anzeige in Listenkarte und Detailbereich (INT-000110 / SF-000032)
 - Bibliothek → Items: optionales Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
+- Bibliothek → Items: Gegenstände aus einer Datei importieren (INT-000112 / SF-000033)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -2982,4 +2983,126 @@ Technische Details:
 - Es gibt keine Zeichenbegrenzung; der Text wird beim Speichern getrimmt
   (führende und nachgestellte Leerzeichen entfallen).
 - Das Feld erscheint nur im Items-Formular; andere Bibliotheksreiter (auch
+  „Bestiarium“ und „Regeln“) sowie die Charaktererstellung bleiben unverändert.
+
+---
+
+## Bibliothek → Items: Gegenstände aus einer Datei importieren (INT-000112 / SF-000033)
+
+Anwenderhandbuch für die Bibliothek (Stand: 28.12.2026). Im Reiter
+**Bibliothek → Items** können Gegenstände aus einer Textdatei eingelesen
+werden; jeder Block der Datei wird ein eigener Bibliothekseintrag. Alle
+anderen Angaben des Reiters „Items“ bleiben unverändert. Das hier beschriebene
+Verhalten ist implementiert; ergänzend sichern automatisierte Backend-Tests
+(`backend/src/items/item-import.test.ts`) den Parser und die Feldzuordnung.
+Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Voraussetzungen
+
+- Sie erreichen **Bibliothek → Items**.
+- Sie haben eine Textdatei (`.txt` oder `.md`) mit Gegenständen im unten
+  beschriebenen Format vorbereitet (UTF-8).
+
+### Worum es geht
+
+1. **Der Button:** Im Kopfbereich des Reiters „Items“ steht links vor
+   „Bearbeiten“ die Beschriftung **„Datei importieren“** (im Stil des Reiters
+   „Stärken“). Während des Laufs steht dort „Importiere...“ und der Import
+   kann nicht erneut ausgelöst werden.
+2. **Das Format:** Ein Gegenstand beginnt mit einer Zeile, die genau einer der
+   fünf Kategorien entspricht — **Nahkampfwaffe**, **Fernkampfwaffe**,
+   **Schild**, **Rüstung** oder **Gegenstand**. Ein Block endet vor der
+   nächsten solchen Zeile. Innerhalb des Blocks stehen Zeilen der Form
+   „Label: Wert“:
+
+   ```
+   Nahkampfwaffe
+   Waffenkategorie: Klingenwaffen
+
+   Name: Khopesh⁵
+   Preis: 6 L
+   Last: 2
+   Härte: 6
+   Komplexität: G
+   Schaden: 1W10+1
+   Waffengeschwindigkeit: 7
+   Attribute: BEW+STÄ
+   Mindestattribute: BEW 2, STÄ 3
+   Merkmale: Scharf 2
+   ```
+
+3. **Die Zuordnung:** Die Kopfzeile bestimmt die Kategorie, „Waffenkategorie:“
+   füllt die Waffenart (bei Nah- und Fernkampfwaffen), die übrigen Zeilen
+   füllen genau die Felder, die zu dieser Kategorie gehören. „BEW“ wird zu
+   „GEW“, „STÄ“ zu „KRA“; „Komplexität: G“ wird zu „Geselle“ (auch U/F/M und
+   die ausgeschriebenen Stufen werden erkannt); „Merkmale: Scharf 2“ wird zu
+   „Scharf II“. Hochgestellte Ziffern im Namen werden entfernt
+   („Khopesh⁵“ → „Khopesh“).
+4. **Ungültige Angaben:** Was nicht gültig ist, wird **nicht** übernommen (das
+   Feld bleibt leer) und in der Meldungsliste genannt — der Eintrag wird
+   trotzdem angelegt. Es wird nichts halb angelegt und der Import bricht nie
+   ab.
+5. **Das Ergebnis:** Nach dem Import steht oben die Zeile **„Import: X
+   importiert, Y übersprungen.“** Darunter listet die Meldungsliste jede
+   einzelne Meldung (Name und Grund). Beides schließen Sie über die
+   Schließen-Schaltfläche (×).
+
+### Schritt für Schritt prüfen
+
+1. Öffnen Sie **Bibliothek → Items** und klicken Sie auf **„Datei importieren“**.
+2. Wählen Sie die Datei mit den drei Beispielblöcken aus SF-000033.
+3. Lesen Sie die Ergebniszeile: „Import: 3 importiert, 0 übersprungen.“ In der
+   Gruppe „Nahkampfwaffen (3)“ stehen die Karten „Khopesh“, „Krummdolch“ und
+   „Kurzschwert“.
+4. Klicken Sie die Karte „Khopesh“ an: Der Detailbereich zeigt „Preis: 6 L“,
+   „Last: 2“, „Härte: 6“, „Komplexität: Geselle“, „Schaden: 1W10+1“,
+   „Waffengeschwindigkeit: 7“, „Waffenart: Klingenwaffen“, „Attribute: GEW, KRA“,
+   „Mindestattribute: GEW 2, KRA 3“ und „Merkmale: Scharf II“.
+5. Importieren Sie dieselbe Datei ein zweites Mal: Es steht „Import: 0
+   importiert, 3 übersprungen.“ und die Meldungsliste nennt für jeden Eintrag
+   „übersprungen: Name existiert bereits“. Es entstehen keine Dubletten.
+6. Klicken Sie auf die Schließen-Schaltfläche (×): Ergebniszeile und
+   Meldungsliste verschwinden, der Reiter bleibt bedienbar.
+
+### Erwartete Rückmeldungen
+
+- Jeder Block wird ein eigener Eintrag in der Gruppe seiner Kopfzeile.
+- Werte wie „6 L“, „1W10+1“ oder „50/100/200“ werden wörtlich übernommen.
+- Unbekannte Attribut-Kürzel, ungültige Komplexitäten, unbekannte Merkmale und
+  Labels einer fremden Kategorie erscheinen in der Meldungsliste; das
+  betroffene Feld bleibt leer, der Eintrag entsteht trotzdem.
+- Ein Block ohne „Name:“ wird als Eintrag ohne Namen angelegt und in der
+  Meldungsliste vermerkt.
+- Ein Waffenblock ohne „Waffenkategorie:“ wird angelegt; die Waffenart bleibt
+  leer und wird gemeldet.
+- Eine leere Datei oder eine Datei ohne Kategorie-Zeile bricht nicht ab: Es
+  steht „Import: 0 importiert, 0 übersprungen.“ und die Meldungsliste nennt
+  den Grund.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Ein Eintrag fehlt nach dem Import | Prüfen Sie die Meldungsliste: Wurde der Name als Dublette gemeldet („übersprungen: Name existiert bereits“) oder kam er in der Datei mehrfach vor, wird kein zweiter Eintrag angelegt. |
+| Ein Feld ist leer, obwohl die Datei einen Wert enthält | Der Wert war für diese Kategorie ungültig (z. B. „Reichweite“ bei einer Nahkampfwaffe) — er wird nicht übernommen und in der Meldungsliste genannt. |
+| Das Attribut-Kürzel wurde nicht übernommen | Nur die zehn Kürzel MUT, KLU, INT, CHA, MYS, HIN, FIN, GEW, KON, KRA (sowie die Schreibweisen „BEW“ für GEW und „STÄ“ für KRA) sind gültig; unbekannte Kürzel werden gemeldet. |
+| Die Merkmalsstufe fehlt | Zulässig sind nur die Ziffern 1–5 (sie werden als römische Ziffer gespeichert). Eine andere Zahl wird gemeldet, das Merkmal selbst wird ohne Stufe angelegt. |
+| Die Meldungsliste ist leer, obwohl etwas nicht übernommen wurde | Sollte nicht vorkommen: Jede nicht übernommene Angabe wird mit Name und Grund genannt. |
+
+### Speicherung
+
+- Jeder angelegte Eintrag wird einzeln gespeichert (wie im Reiter „Stärken“).
+  Schlägt das Speichern eines Eintrags fehl, läuft der Import weiter; der
+  Eintrag wird in der Meldungsliste genannt und nicht als importiert gezählt.
+- Verfügbarkeit und Beschreibung bleiben leer — sie kommen im Dateiformat nicht
+  vor.
+- Bestehende Einträge (Katchingi, Heiltrank, Ration, Seil) bleiben unverändert.
+
+### Grenzen
+
+- Der Import läuft im Browser der Bibliothek; eine Stapelverarbeitung über
+  mehrere Dateien gibt es nicht.
+- Es werden nur die oben genannten Felder gelesen; unbekannte Zeilen und
+  Felder werden gemeldet und nicht gespeichert.
+- Die Pflege betrifft nur Bibliothek → Items; andere Bibliotheksreiter (auch
   „Bestiarium“ und „Regeln“) sowie die Charaktererstellung bleiben unverändert.

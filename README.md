@@ -174,7 +174,21 @@
     (empty input → null), pre-filled when editing, cleared by „Abbrechen" and
     „+ Neu", and shown only in the detail panel on the right — the list cards
     and group headings stay unchanged. QA on 2026-12-26 passed all 11 cases
-    TC-INT111-01 to TC-INT111-11; PR #69 was merged on 2026-12-26.
+    TC-INT111-01 to TC-INT111-11; PR #69 was merged on 2026-12-26. It also
+    covers the import of items from a text file (INT-000112): the item tab
+    offers a „Datei importieren“ label (file input for .txt/.md) left of
+    „Bearbeiten“, each block of the file — a block starts with a line naming
+    one of the five categories and ends before the next such line — becomes its
+    own library entry. The parser maps the lines to the fields of the block's
+    category (weapon type, parameters, complexity, attributes including
+    „BEW“→GEW and „STÄ“→KRA, mindestattributes, features with the roman stage
+    numeral) and removes superscript digits from the name. Unknown or invalid
+    data is not taken over but reported in a message list next to the result
+    line „Import: X importiert, Y übersprungen.“; the entry is created
+    nevertheless, and a name that already exists in the library is skipped with
+    the message „übersprungen: Name existiert bereits“. The parsing and the
+    field mapping are covered by automated tests
+    (`backend/src/items/item-import.test.ts`).
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -309,6 +323,18 @@
     may be left empty without a hint or error, is loaded again when editing
     and can be cleared deliberately, and its text appears only in the detail
     area on the right — the list cards and group headings remain unchanged.
+    It also explains the item import from a file (INT-000112): in
+    Bibliothek → Items the label „Datei importieren“ opens a text file
+    (.txt/.md) whose blocks — a block starts with a line naming one of the
+    five categories — each become a new library entry. The header line
+    determines the category, „Waffenkategorie:“ fills the weapon type, and the
+    remaining lines fill exactly the fields of that category; „BEW“/„STÄ“ are
+    read as GEW/KRA, „Komplexität: G“ as „Geselle“ and „Merkmale: Scharf 2“ as
+    „Scharf II“. Data that is unknown or invalid is not taken over but named
+    in the message list below the result line „Import: X importiert, Y
+    übersprungen.“ — the entry is created nevertheless. Names that already
+    exist in the library are skipped with the message „übersprungen: Name
+    existiert bereits“, so no duplicates arise.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   ATTRIBUTE_KEYS,
   DEFAULT_ITEM_KATEGORIE,
@@ -19,8 +19,12 @@ import {
   itemWaffenartLabel,
   itemWaffenartPflicht,
   isItemMerkmalStufeZiffer,
+  parseItemImport,
+  planItemImport,
+  type ItemImportMeldung,
   isItemWaffenartKey,
   readItemAttributeKeys,
+  readItemAttributeKeysInSpeicherReihenfolge,
   readItemKomplexitaetsStufe,
   readItemMerkmalAuswahl,
   readItemMerkmalStufenAngezeigt,
@@ -149,6 +153,14 @@ export default function ItemsView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  // INT-000112: Import aus Datei — Ergebniszeile und Meldungsliste.
+  const importInputRef = useRef<HTMLInputElement>(null)
+  const [importing, setImporting] = useState(false)
+  const [importResult, setImportResult] = useState<{
+    imported: number
+    skipped: number
+    meldungen: ItemImportMeldung[]
+  } | null>(null)
 
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -495,6 +507,67 @@ export default function ItemsView() {
     }
   }
 
+  /**
+   * INT-000112 (SF-000033): Import einer Textdatei mit Gegenstands-Blöcken.
+   *
+   * Ablauf (Muster des Reiters „Stärken“): Datei lesen, die Blöcke parsen,
+   * je Block einen Eintrag per POST anlegen. Vorhandene Namen (getrimmt, ohne
+   * Groß-/Kleinschreibung) werden übersprungen; unbekannte oder ungültige
+   * Angaben werden gemeldet, nicht übernommen — der Eintrag wird trotzdem
+   * angelegt. Ein fehlgeschlagener POST beendet den Lauf nicht.
+   */
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImporting(true)
+    setImportResult(null)
+    try {
+      const content = await file.text()
+      const parseErgebnis = parseItemImport(content)
+      const plan = planItemImport(parseErgebnis, entries.map(en => en.name))
+      const meldungen: ItemImportMeldung[] = [...parseErgebnis.meldungen]
+      let imported = 0
+      for (const block of plan.importieren) {
+        const res = await fetch(`${API_BASE}/api/library/items`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: block.name,
+            description: null,
+            config: JSON.stringify(block.config),
+          }),
+        })
+        if (!res.ok) {
+          meldungen.push({
+            name: block.name,
+            grund: 'Speichern fehlgeschlagen — der Eintrag wurde nicht angelegt.',
+          })
+          continue
+        }
+        imported++
+        meldungen.push(...block.meldungen)
+      }
+      for (const uebersprungen of plan.ueberspringen) {
+        meldungen.push({ name: uebersprungen.name, grund: uebersprungen.grund })
+      }
+      for (const doppelt of plan.doppelt) {
+        meldungen.push({ name: doppelt.name, grund: doppelt.grund })
+      }
+      setImportResult({ imported, skipped: plan.ueberspringen.length, meldungen })
+      load()
+    } catch (err) {
+      console.error('Import fehlgeschlagen:', err)
+      setImportResult({
+        imported: 0,
+        skipped: 0,
+        meldungen: [{ name: '', grund: 'Der Import ist fehlgeschlagen.' }],
+      })
+    } finally {
+      setImporting(false)
+      e.target.value = ''
+    }
+  }
+
   if (loading) return <div style={styles.loading}>Lade...</div>
 
   const gruppen = ITEM_KATEGORIEN.map(k => ({
@@ -693,9 +766,61 @@ export default function ItemsView() {
           </div>
         )}
 
+        {importResult && (
+          <div style={styles.importBox}>
+            <div style={styles.successBanner}>
+              <span>Import: {importResult.imported} importiert, {importResult.skipped} übersprungen.</span>
+              <button
+                style={styles.errorClose}
+                title="Importmeldungen schließen"
+                aria-label="Importmeldungen schließen"
+                onClick={() => setImportResult(null)}
+              >
+                ×
+              </button>
+            </div>
+            {importResult.meldungen.length > 0 && (
+              <ul style={styles.importMeldungen}>
+                {importResult.meldungen.map((meldung, index) => (
+                  <li key={`${index}-${meldung.name}-${meldung.grund}`} style={styles.importMeldung}>
+                    {meldung.name !== '' ? `${meldung.name}: ` : ''}{meldung.grund}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         <div style={styles.header}>
           <span style={styles.count}>{entries.length} Items</span>
           <div style={styles.headerActions}>
+            {/* INT-000112: Die Beschriftung ist das bedienbare Element (wie im
+                Reiter „Stärken“); `role="button"` macht sie als Schaltfläche
+                im Accessibility Tree auffindbar, die Tastaturbedienung öffnet
+                den Dateidialog. */}
+            <label
+              style={styles.importBtn}
+              role="button"
+              tabIndex={importing ? -1 : 0}
+              aria-disabled={importing}
+              onKeyDown={(e) => {
+                if (importing) return
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  importInputRef.current?.click()
+                }
+              }}
+            >
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".txt,.md"
+                style={{ display: 'none' }}
+                onChange={handleImport}
+                disabled={importing}
+              />
+              {importing ? 'Importiere...' : 'Datei importieren'}
+            </label>
             <button
               style={selectedId ? styles.editBtn : styles.editBtnDisabled}
               disabled={!selectedId}
@@ -1017,7 +1142,9 @@ function ItemDetail({ entry }: { entry: ItemEntry }) {
   // INT-000109: Die Stufe wird in der Detailanzeige als römische Ziffer
   // ausgegeben („Defensiv II“); Altbestand mit Ziffern-Angabe („2“) wird
   // dabei umgewandelt, Werte außerhalb von 1–5 bleiben unverändert.
-  const attribute = readItemAttributeKeys(cfg.attribute)
+  // INT-000112: Die Anzeige folgt der Speicherreihenfolge (der Import
+  // übernimmt sie aus der Datei: „BEW+INT“ → „GEW, INT“).
+  const attribute = readItemAttributeKeysInSpeicherReihenfolge(cfg.attribute)
   const mindestattribute = readItemMindestattribute(cfg.mindestattribute)
   const komplexitaetsStufe = readItemKomplexitaetsStufe(cfg.komplexitaet)
   const komplexitaetAnleitung = cfg.komplexitaetAnleitung === true
@@ -1147,6 +1274,28 @@ const styles: Record<string, React.CSSProperties> = {
   },
   count: { fontSize: 13, color: 'var(--text-secondary)' },
   headerActions: { display: 'flex', gap: 8 },
+  /* INT-000112: „Datei importieren" — identisch zum Referenzmuster im
+     Reiter „Stärken" (Beschriftung mit verstecktem Datei-Input). */
+  importBtn: {
+    background: 'var(--bg-secondary)', border: '1px solid var(--border)',
+    borderRadius: 6, padding: '8px 16px', cursor: 'pointer', fontSize: 13, fontWeight: 500,
+    color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center',
+  },
+  /* INT-000112: Ergebniszeile und Meldungsliste des Imports. */
+  importBox: { marginBottom: 16 },
+  successBanner: {
+    background: 'var(--bg-success, rgba(76,175,80,0.1))', border: '1px solid var(--success)',
+    borderRadius: 8, padding: '12px 16px',
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+    color: 'var(--success)', fontSize: 14,
+  },
+  importMeldungen: {
+    margin: '8px 0 0 0', padding: '10px 16px 10px 32px',
+    background: 'var(--bg-secondary)', border: '1px solid var(--border)',
+    borderRadius: 8, fontSize: 13, color: 'var(--text-primary)',
+    display: 'flex', flexDirection: 'column', gap: 4,
+  },
+  importMeldung: { overflowWrap: 'anywhere' },
   addBtn: {
     background: 'var(--accent)', border: 'none', color: '#fff',
     borderRadius: 6, padding: '8px 16px', cursor: 'pointer', fontSize: 13, fontWeight: 600,
