@@ -37,6 +37,7 @@ Inhalt:
 - Bibliothek → Items: Stufenfeld der *-Merkmale rechts neben dem Merkmal, Eingabe auf die Ziffern 1–5 beschränkt, Umwandlung in eine römische Ziffer (INT-000109 / SF-000032)
 - Bibliothek → Items: Pflicht-Panel „Waffenart“ unter der Kategorie für Nah- und Fernkampfwaffen (reine Zusatzangabe), Anzeige in Listenkarte und Detailbereich, Speicherformat `waffenart` (INT-000110 / SF-000032)
 - Bibliothek → Items: optionales, mehrzeiliges Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
+- Bibliothek → Items: Import aus Datei mit Block-Parser, Feldzuordnung je Kategorie und Ergebnismeldungen (INT-000112 / SF-000033)
 
 ---
 
@@ -3894,8 +3895,14 @@ Importplan), `shared/src/itemKategorien.ts` (eine Lesefunktion ergänzt),
 `frontend/src/components/library/ItemsView.tsx` (Button, Ablauf, Anzeige) und
 der Backend-Test `backend/src/items/item-import.test.ts` (neu) sowie die
 Dokumentation; keine neue Route, keine Migration, keine Änderung am
-Datenmodell. Stand: 28.12.2026. Anwendersicht:
-[`anwenderhandbuch.md`](anwenderhandbuch.md).
+Datenmodell. Stand: 28.12.2026. Dokumentiert ist ausschließlich das
+implementierte und QA-geprüfte Verhalten (PR #71, Rework-Zyklus 2: zwei
+Vorreview-Runden mit je zwei Befunden, alle vier behoben; Re-Review
+APPROVED ohne Findings, gemergt 28.12.2026 17:24 UTC; automatisierte Tests
+grün seit 28.12.2026 17:22 UTC (`automatedTestsGreenAt` des Tickets);
+QA-Testfälle TC-SF33-01 bis TC-SF33-15 am 28.12.2026 auf QA-Commit
+`509f40c5d2d8dbb893c0d4696c9915b1dff8739e` **15 von 15 PASSED**).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
 
 Nicht im Umfang: die farbliche Markierung unvollständiger Einträge und der
 Haken „Nachbearbeitet“ (eigenes internes Ticket). Der Import setzt keine
@@ -3918,7 +3925,7 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 | Verfügbarkeit/Beschreibung | Beide bleiben leer — sie kommen im Dateiformat nicht vor (`description: null`). |
 | Duplikate | Übersprungen wird ausschließlich, wenn der Name (getrimmt, ohne Groß-/Kleinschreibung) bereits in der Bibliothek existiert; der Zähler „übersprungen“ und eine Meldung „übersprungen: Name existiert bereits“ nennen das. Leere Namen nehmen nicht an der Duplikaterkennung teil. Ein Name, der innerhalb desselben Laufs bereits behandelt wurde, wird weder angelegt noch gezählt (es entsteht keine Dublette), aber gemeldet. Die Menge der bekannten Namen stammt aus dem frisch geladenen Serverstand (`load()` schreibt die Namen der Serverantwort in `importBekannteNamenRef`) zuzüglich der im laufenden Import bereits angelegten Namen; das Neuladen der Liste wird abgewartet, bevor der Import-Button wieder freigegeben wird. So erkennt auch ein unmittelbar folgender Lauf die zuvor angelegten Namen und erzeugt keine Dubletten (Abnahmekriterium 4 / TC-SF33-04). |
 | Anzeige | Ergebniszeile „Import: X importiert, Y übersprungen.“ (Banner) und darunter eine `<ul>`-Meldungsliste (je Meldung „Name: Grund“, ohne Name nur der Grund). Beide liegen in einem Container mit der Schließen-Schaltfläche (×); ein Klick darauf entfernt Ergebniszeile und Meldungsliste. |
-| Anlegen | Je angelegtem Block ein POST an `/api/library/items` mit `{ name, description: null, config }` — der Client-Import analog zum Reiter „Stärken“. Der POST je Block wird über `fuehreItemImportAus` abgesichert: Ein Fehlerstatus **und** ein abgelehnter Request (Transportfehler) beenden den Lauf nicht — der Eintrag zählt nicht als importiert, wird mit Name und Grund gemeldet, und die übrigen Blöcke werden weiter verarbeitet. |
+| Anlegen | Je angelegtem Block ein POST an `/api/library/items` mit `{ name, description: null, config }` — `config` ist das JSON des Blocks als String (wie im Formularweg), `description` ist immer `null`. Der Client-Import analog zum Reiter „Stärken“. Der POST je Block wird über `fuehreItemImportAus` abgesichert: Ein Fehlerstatus **und** ein abgelehnter Request (Transportfehler) beenden den Lauf nicht — der Eintrag zählt nicht als importiert, wird mit Name und Grund gemeldet, und die übrigen Blöcke werden weiter verarbeitet. |
 
 ### Datenformate
 
@@ -4016,10 +4023,10 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 
 ### Prüfungen
 
-- Projektprüfungen laut Profil: `npm test` (167 Testfälle, davon 15 in
-  `backend/src/items/item-import.test.ts`), `npm run typecheck --workspace=backend`
-  und `npm run build --workspace=frontend` — grün am 28.12.2026.
-- `backend/src/items/item-import.test.ts`: die drei Beispielblöcke aus
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün (automatisierte Tests grün
+  seit 28.12.2026 17:22 UTC, `automatedTestsGreenAt` des Tickets).
+- `backend/src/items/item-import.test.ts` (19 Testfälle): die drei Beispielblöcke aus
   SF-000033 (Kategorie, Name ohne hochgestellte Ziffer, Waffenart, Parameter
   wörtlich, Komplexität „Geselle“, Attribute GEW/KRA bzw. INT/KRA bzw. GEW/INT,
   Mindestattribute, Merkmal „Scharf II“ nur beim Khopesh), unbekanntes
@@ -4030,5 +4037,50 @@ Markierungs- oder „Nachbearbeitet“-Flags.
   innerhalb des Laufs), leere Namen, leere Datei und Datei ohne Kopfzeile,
   Entfernen hochgestellter Ziffern sowie Merkmale mit Leerzeichen im Namen
   („Lange Waffe“ mit und ohne Stufeangabe).
+- Review INT-000112 (PR #71, Rework-Zyklus 2): zwei Vorreview-Runden mit je
+  zwei Befunden, alle vier behoben und testseitig abgedeckt — der Merkmals-Parser
+  prüft den vollständigen Eintrag zuerst gegen die Merkmalsnamen der Kategorie
+  („Lange Waffe“ mit und ohne Stufe), die Label-Zuordnungen liegen als `Map`
+  vor (eine Zeile „constructor“ ist weder Kategorie-Kopfzeile noch Feld), der
+  Importlauf ist je Block gegen Transportfehler abgesichert (ein fehlgeschlagener
+  POST wird gemeldet, der Lauf läuft weiter, die Ergebniszeile nennt nur die
+  tatsächlich angelegten Einträge), und die Duplikaterkennung stützt sich auf
+  den frisch geladenen Serverstand plus die im Lauf angelegten Namen
+  (`await load()`, bevor der Import wieder freigegeben wird). Das Re-Review
+  war APPROVED ohne Findings.
+- Manuelle QA am 28.12.2026 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `509f40c5d2d8dbb893c0d4696c9915b1dff8739e`; nur synthetische
+  Testdaten, alle Testeinträge anschließend wieder entfernt; der Bestand ist
+  unverändert bei 4 Items: Katchingi, Heiltrank, Ration, Seil) — **15 von 15
+  PASSED**: TC-SF33-01 Button „Datei importieren“ links vor „Bearbeiten“ im
+  Stil des Reiters „Stärken“ (im Accessibility Tree als `button` mit
+  `cursor=pointer`); TC-SF33-02 die drei SF-000033-Blöcke werden als „Khopesh“,
+  „Krummdolch“ und „Kurzschwert“ in „Nahkampfwaffen (3)“ angelegt (Preis/Last/
+  Härte/Schaden/Waffengeschwindigkeit wörtlich, Komplexität „Geselle“,
+  Attribute GEW, KRA bzw. INT, KRA bzw. GEW, INT, Mindestattribute GEW 2,
+  KRA 3 bzw. KRA 2 bzw. GEW 2, Merkmal „Scharf II“ nur beim Khopesh);
+  TC-SF33-03 Ergebniszeile „Import: 1 importiert, 0 übersprungen.“ mit
+  Meldungsliste, beides über „Importmeldungen schließen“ (×) ausblendbar, der
+  Reiter bleibt bedienbar; TC-SF33-04 Doppelimport ergibt „Import: 0
+  importiert, 1 übersprungen.“ mit der Meldung „übersprungen: Name existiert
+  bereits“ ohne Dublette; TC-SF33-05 unbekanntes Attribut-Kürzel „QQQ“ wird
+  gemeldet, das Detail zeigt „Attribute: GEW“; TC-SF33-06 mehr als zwei
+  Attribute/Mindestattribute: die ersten zwei werden übernommen, „INT“ wird
+  gemeldet; TC-SF33-07 ungültige Komplexität „X“ bleibt leer und wird
+  gemeldet, „Fachmann“ wird gesetzt; TC-SF33-08 unbekanntes Merkmal wird nicht
+  angelegt und gemeldet, die ungültige Stufe „9“ wird gemeldet und das Merkmal
+  „Scharf“ ohne Stufe angelegt; TC-SF33-09 Block ohne „Name:“ wird als Eintrag
+  ohne Namen angelegt und gemeldet; TC-SF33-10 Waffenblock ohne
+  „Waffenkategorie:“ wird angelegt, die Waffenart bleibt leer und wird
+  gemeldet; TC-SF33-11 Fernkampfwaffe (inkl. Reichweite), Schild, Rüstung und
+  Gegenstand nutzen ihre eigenen Felder, beim Gegenstand gibt es keine
+  Attribut-/Mindestattribute-/Merkmalszeilen; TC-SF33-12 das fremde Label
+  „Reichweite“ bei einer Nahkampfwaffe wird gemeldet und nicht gespeichert;
+  TC-SF33-13 leere Datei: „Import: 0 importiert, 0 übersprungen.“ mit einer
+  Meldung, keine Änderung an Zähler und Gruppen, 0 Konsolenfehler;
+  TC-SF33-14 Datei ohne Kategorie-Kopfzeile: kein Eintrag, keine erfundene
+  Kategorie, der Text wird in der Meldungsliste genannt; TC-SF33-15 die
+  Bestandseinträge Katchingi, Heiltrank, Ration und Seil bleiben unverändert.
 - Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
-  UI-Abnahme erfolgt über die Ticket-Testfälle TC-SF33-01 bis TC-SF33-15.
+  UI-Abnahme erfolgte über die Ticket-Testfälle TC-SF33-01 bis TC-SF33-15
+  (alle 15 PASSED).

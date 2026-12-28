@@ -186,9 +186,12 @@
     data is not taken over but reported in a message list next to the result
     line „Import: X importiert, Y übersprungen.“; the entry is created
     nevertheless, and a name that already exists in the library is skipped with
-    the message „übersprungen: Name existiert bereits“. The parsing and the
+    the message „übersprungen: Name existiert bereits“. The result line and the
+    message list can be closed again, and a failed save of a single entry is
+    reported without aborting the run. The parsing and the
     field mapping are covered by automated tests
-    (`backend/src/items/item-import.test.ts`).
+    (`backend/src/items/item-import.test.ts`). QA on 2026-12-28 passed all 15
+    cases TC-SF33-01 to TC-SF33-15; PR #71 was merged on 2026-12-28.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -334,7 +337,8 @@
     in the message list below the result line „Import: X importiert, Y
     übersprungen.“ — the entry is created nevertheless. Names that already
     exist in the library are skipped with the message „übersprungen: Name
-    existiert bereits“, so no duplicates arise.
+    existiert bereits“, so no duplicates arise. QA on 2026-12-28 passed all 15
+    cases TC-SF33-01 to TC-SF33-15.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
