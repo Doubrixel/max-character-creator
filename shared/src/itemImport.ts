@@ -403,12 +403,32 @@ function parseItemImportBlock(raw: RawBlock): ItemImportBlock {
         const stufen: Record<string, string> = {}
         const teile = roh.split(',').map(t => t.trim()).filter(t => t !== '')
         for (const teil of teile) {
-          const treffer = /^(.*?)(?:\s+(\S+))?$/.exec(teil)
-          const nameTeil = (treffer?.[1] ?? teil).trim()
-          const stufeTeil = treffer?.[2]
-          const def = merkmalDefs.find(d => d.name.toLowerCase() === nameTeil.toLowerCase())
+          // Der gesamte Eintrag wird zuerst gegen die Merkmalsnamen der
+          // Kategorie geprüft — Merkmalsnamen können Leerzeichen enthalten
+          // (z. B. „Lange Waffe“ bei der Nahkampfwaffe). Nur wenn der
+          // gesamte Eintrag nicht passt, wird ein abschließender
+          // Stufen-Token abgetrennt und der Rest erneut geprüft.
+          let def = merkmalDefs.find(d => d.name.toLowerCase() === teil.toLowerCase())
+          let stufeTeil: string | undefined
+          let nameFuerMeldung = teil
           if (!def) {
-            hinweise.push(`Unbekanntes Merkmal „${nameTeil}" — in dieser Kategorie nicht angelegt.`)
+            const trenner = teil.lastIndexOf(' ')
+            if (trenner > 0) {
+              const nameTeil = teil.slice(0, trenner).trim()
+              const rest = teil.slice(trenner + 1).trim()
+              const treffer = merkmalDefs.find(d => d.name.toLowerCase() === nameTeil.toLowerCase())
+              if (treffer) {
+                def = treffer
+                stufeTeil = rest
+              } else {
+                nameFuerMeldung = nameTeil
+              }
+            }
+          }
+          if (!def) {
+            hinweise.push(
+              `Unbekanntes Merkmal „${nameFuerMeldung}" — in dieser Kategorie nicht angelegt.`,
+            )
             continue
           }
           if (auswahl.includes(def.name)) {

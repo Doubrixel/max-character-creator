@@ -196,15 +196,27 @@ export default function ItemsView() {
   const [description, setDescription] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 
-  const load = () => {
-    fetch(`${API_BASE}/api/library/items`)
-      .then(r => r.json())
-      .then((data: ItemEntry[]) => {
-        const sorted = [...data].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
-        setEntries(sorted)
-        setLoading(false)
-      })
-      .catch(() => { setLoading(false); reportApiError('Bibliotheksdaten konnten nicht geladen werden') })
+  /**
+   * INT-000112: Namen der Einträge, die dem Server nachweislich bekannt sind.
+   * Der Import stützt sich darauf (statt auf den ggf. noch nicht aktualisierten
+   * `entries`-State), damit ein direkt folgender Importlauf keine Dubletten
+   * erzeugt. Der Stand wird bei jedem Neuladen aus der Serverantwort
+   * übernommen und während eines Laufs um die neu angelegten Namen ergänzt.
+   */
+  const importBekannteNamenRef = useRef<string[]>([])
+
+  const load = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/library/items`)
+      const data: ItemEntry[] = await res.json()
+      const sorted = [...data].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+      importBekannteNamenRef.current = sorted.map(entry => entry.name)
+      setEntries(sorted)
+      setLoading(false)
+    } catch {
+      setLoading(false)
+      reportApiError('Bibliotheksdaten konnten nicht geladen werden')
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -524,7 +536,14 @@ export default function ItemsView() {
     try {
       const content = await file.text()
       const parseErgebnis = parseItemImport(content)
-      const plan = planItemImport(parseErgebnis, entries.map(en => en.name))
+      // Bekannte Namen: der Server-Stand (frisch geladen) plus die Namen, die
+      // in diesem Lauf bereits angelegt wurden. So entstehen auch bei einem
+      // direkt folgenden zweiten Lauf keine Dubletten.
+      const bekannteNamen = [
+        ...importBekannteNamenRef.current,
+        ...entries.map(en => en.name),
+      ]
+      const plan = planItemImport(parseErgebnis, bekannteNamen)
       const meldungen: ItemImportMeldung[] = [...parseErgebnis.meldungen]
       let imported = 0
       for (const block of plan.importieren) {
@@ -545,6 +564,7 @@ export default function ItemsView() {
           continue
         }
         imported++
+        if (block.name !== '') importBekannteNamenRef.current.push(block.name)
         meldungen.push(...block.meldungen)
       }
       for (const uebersprungen of plan.ueberspringen) {
@@ -554,7 +574,9 @@ export default function ItemsView() {
         meldungen.push({ name: doppelt.name, grund: doppelt.grund })
       }
       setImportResult({ imported, skipped: plan.ueberspringen.length, meldungen })
-      load()
+      // Der Bestand wird neu geladen, bevor der Import wieder freigegeben
+      // wird — ein direkt folgender Lauf sieht so den aktuellen Stand.
+      await load()
     } catch (err) {
       console.error('Import fehlgeschlagen:', err)
       setImportResult({

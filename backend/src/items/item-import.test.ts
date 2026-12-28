@@ -183,6 +183,31 @@ test('INT-000112: Komplexität — Kurzform und ausgeschrieben, sonst leer + Mel
   assert.equal(readItemKomplexitaetsStufe(ergebnis.bloecke[2].config.komplexitaet), 'ungelernt');
 });
 
+test('INT-000112: Merkmal mit Leerzeichen im Namen („Lange Waffe“)', () => {
+  const ergebnis = parseItemImport([
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    'Name: Testmerkmal Lange Waffe',
+    'Merkmale: Lange Waffe',
+    '',
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    'Name: Testmerkmal Lange Waffe Stufe',
+    'Merkmale: Lange Waffe 2',
+  ].join('\n'));
+  const [ohneStufe, mitStufe] = ergebnis.bloecke;
+  // Der vollständige Eintrag wird gegen die Merkmalsnamen geprüft — „Lange
+  // Waffe“ ist ein gültiges Merkmal der Nahkampfwaffe und wird angelegt.
+  assert.deepEqual(readItemMerkmalAuswahl(ohneStufe.config.merkmale), ['Lange Waffe']);
+  assert.equal(ohneStufe.config.merkmalStufen, undefined);
+  assert.equal(ohneStufe.meldungen.length, 0);
+  // „Lange Waffe“ ist kein *-Merkmal: die Stufe wird verworfen und
+  // gemeldet, das Merkmal selbst wird trotzdem angelegt.
+  assert.deepEqual(readItemMerkmalAuswahl(mitStufe.config.merkmale), ['Lange Waffe']);
+  assert.equal(mitStufe.config.merkmalStufen, undefined);
+  assert.match(mitStufe.meldungen.map(m => m.grund).join(' '), /2/);
+});
+
 test('INT-000112: unbekanntes Merkmal und ungültige Stufe', () => {
   const ergebnis = parseItemImport([
     'Nahkampfwaffe',

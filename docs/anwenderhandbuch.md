@@ -3060,7 +3060,10 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
    „Mindestattribute: GEW 2, KRA 3“ und „Merkmale: Scharf II“.
 5. Importieren Sie dieselbe Datei ein zweites Mal: Es steht „Import: 0
    importiert, 3 übersprungen.“ und die Meldungsliste nennt für jeden Eintrag
-   „übersprungen: Name existiert bereits“. Es entstehen keine Dubletten.
+   „übersprungen: Name existiert bereits“. Es entstehen keine Dubletten. Die
+   Dublettenprüfung gilt auch, wenn Sie unmittelbar nach dem ersten Lauf
+   erneut importieren — der Bestand wird vor dem Freigeben des Buttons neu
+   geladen.
 6. Klicken Sie auf die Schließen-Schaltfläche (×): Ergebniszeile und
    Meldungsliste verschwinden, der Reiter bleibt bedienbar.
 
@@ -3071,6 +3074,10 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 - Unbekannte Attribut-Kürzel, ungültige Komplexitäten, unbekannte Merkmale und
   Labels einer fremden Kategorie erscheinen in der Meldungsliste; das
   betroffene Feld bleibt leer, der Eintrag entsteht trotzdem.
+- Merkmalsnamen dürfen Leerzeichen enthalten (z. B. „Lange Waffe“ bei der
+  Nahkampfwaffe); sie werden vollständig übernommen. Eine Stufe wird nur bei
+  den mehrfach wählbaren Merkmalen (mit „*“) übernommen — bei einem einfachen
+  Merkmal wird sie verworfen und gemeldet.
 - Ein Block ohne „Name:“ wird als Eintrag ohne Namen angelegt und in der
   Meldungsliste vermerkt.
 - Ein Waffenblock ohne „Waffenkategorie:“ wird angelegt; die Waffenart bleibt

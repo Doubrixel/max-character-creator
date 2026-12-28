@@ -3913,10 +3913,10 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 | Komplexität | „Komplexität: U/G/F/M“ sowie die ausgeschriebenen Stufen werden auf den Stufenschlüssel abgebildet (`ungelernt`, `geselle`, `fachmann`, `meister`); alles andere bleibt leer und wird gemeldet. „Anleitung“ kommt im Format nicht vor und wird nicht gesetzt. |
 | Attribute | „Attribute: …“ wird an „+“/„,“ getrennt. „BEW“ → `GEW`, „STÄ“ → `KRA`, die zehn App-Kürzel bleiben unverändert; unbekannte Kürzel werden gemeldet und nicht übernommen. Von mehr als zwei gültigen Angaben werden die ersten zwei übernommen, die weiteren werden gemeldet. Das Attribut-Panel existiert nur bei den beiden Waffenkategorien. |
 | Mindestattribute | „Mindestattribute: BEW 2, STÄ 3“ wird als Record `Kürzel → Wert` gespeichert (max. 2 aktiv, ebenfalls gemeldet, wenn mehr angegeben sind). Das Panel existiert für alle Kategorien außer „Gegenstand“. |
-| Merkmale | „Merkmale: Scharf 2“ → `merkmale: [„Scharf“]`, `merkmalStufen: { Scharf: „II“ }` (Ziffer 1–5 → römische Ziffer). „–“, „-“ und ein leerer Wert bedeuten „keine Merkmale“. Ein Merkmalsname, den es in der Kategorie nicht gibt, wird gemeldet und nicht angelegt; eine ungültige Stufe wird gemeldet und das Merkmal ohne Stufe angelegt; eine Stufe bei einem Merkmal ohne Stufenfeld wird verworfen und gemeldet. |
+| Merkmale | „Merkmale: Scharf 2“ → `merkmale: [„Scharf“]`, `merkmalStufen: { Scharf: „II“ }` (Ziffer 1–5 → römische Ziffer). „–“, „-“ und ein leerer Wert bedeuten „keine Merkmale“. Ein Merkmalsname, den es in der Kategorie nicht gibt, wird gemeldet und nicht angelegt; eine ungültige Stufe wird gemeldet und das Merkmal ohne Stufe angelegt; eine Stufe bei einem Merkmal ohne Stufenfeld wird verworfen und gemeldet. Namensprüfung: Der **vollständige** Eintrag wird zuerst gegen die Merkmalsnamen der Kategorie geprüft (Merkmalsnamen können Leerzeichen enthalten, z. B. „Lange Waffe“ bei der Nahkampfwaffe). Nur wenn der gesamte Eintrag nicht passt, wird ein abschließender Stufen-Token abgetrennt und der Rest erneut geprüft („Lange Waffe“ → Merkmal ohne Stufe; „Scharf 2“ → Merkmal „Scharf“ mit Stufe II). |
 | Name | Der Name wird getrimmt; hochgestellte Ziffern werden entfernt („Khopesh⁵“ → „Khopesh“). Ein Block ohne „Name:“ wird trotzdem angelegt (leerer Name) und in der Meldungsliste vermerkt. |
 | Verfügbarkeit/Beschreibung | Beide bleiben leer — sie kommen im Dateiformat nicht vor (`description: null`). |
-| Duplikate | Übersprungen wird ausschließlich, wenn der Name (getrimmt, ohne Groß-/Kleinschreibung) bereits in der Bibliothek existiert; der Zähler „übersprungen“ und eine Meldung „übersprungen: Name existiert bereits“ nennen das. Leere Namen nehmen nicht an der Duplikaterkennung teil. Ein Name, der innerhalb desselben Laufs bereits behandelt wurde, wird weder angelegt noch gezählt (es entsteht keine Dublette), aber gemeldet. |
+| Duplikate | Übersprungen wird ausschließlich, wenn der Name (getrimmt, ohne Groß-/Kleinschreibung) bereits in der Bibliothek existiert; der Zähler „übersprungen“ und eine Meldung „übersprungen: Name existiert bereits“ nennen das. Leere Namen nehmen nicht an der Duplikaterkennung teil. Ein Name, der innerhalb desselben Laufs bereits behandelt wurde, wird weder angelegt noch gezählt (es entsteht keine Dublette), aber gemeldet. Die Menge der bekannten Namen stammt aus dem frisch geladenen Serverstand (`load()` schreibt die Namen der Serverantwort in `importBekannteNamenRef`) zuzüglich der im laufenden Import bereits angelegten Namen; das Neuladen der Liste wird abgewartet, bevor der Import-Button wieder freigegeben wird. So erkennt auch ein unmittelbar folgender Lauf die zuvor angelegten Namen und erzeugt keine Dubletten (Abnahmekriterium 4 / TC-SF33-04). |
 | Anzeige | Ergebniszeile „Import: X importiert, Y übersprungen.“ (Banner) und darunter eine `<ul>`-Meldungsliste (je Meldung „Name: Grund“, ohne Name nur der Grund). Beide liegen in einem Container mit der Schließen-Schaltfläche (×); ein Klick darauf entfernt Ergebniszeile und Meldungsliste. |
 | Anlegen | Je angelegtem Block ein POST an `/api/library/items` mit `{ name, description: null, config }` — der Client-Import analog zum Reiter „Stärken“. Ein fehlgeschlagener POST beendet den Lauf nicht: Der Eintrag zählt nicht als importiert und wird mit Grund gemeldet. |
 
@@ -3942,19 +3942,22 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 | `shared/src/itemImport.ts` (neu) | `parseItemImport(text)` — reine Funktion: zerlegt die Datei in Blöcke, ordnet die Felder zu und liefert je Block `kategorie`, `name`, `config` und `meldungen`; `planItemImport(ergebnis, vorhandeneNamen)` — Importplan (importieren / überspringen / Dublette im Lauf); `itemImportNameBereinigen`, `itemImportNameSchluessel`, `itemImportKategorieVonZeile` — Hilfsfunktionen; `ITEM_IMPORT_UEBERSPRUNGEN_GRUND` — Meldungstext des Skips. |
 | `shared/src/itemKategorien.ts` | Ergänzt um `readItemAttributeKeysInSpeicherReihenfolge` (Anzeigereihenfolge der Attribute in der Speicherreihenfolge). |
 | `shared/src/index.ts` | Export des neuen Moduls. |
-| `frontend/src/components/library/ItemsView.tsx` | State `importing` und `importResult`; `handleImport` (Datei lesen, parsen, planen, je Block POST, Meldungen sammeln, Liste neu laden); Beschriftung „Datei importieren“ im Kopfbereich; Banner mit Ergebniszeile und Meldungsliste samt Schließen-Schaltfläche; Anzeige der Attribute in Speicherreihenfolge im Detailbereich. |
+| `frontend/src/components/library/ItemsView.tsx` | State `importing` und `importResult`; `handleImport` (Datei lesen, parsen, planen, je Block POST, Meldungen sammeln, Liste neu laden — `await load()`, bevor der Button wieder freigegeben wird); `importBekannteNamenRef` (Serverstand plus im Lauf angelegte Namen als Grundlage der Dublettenprüfung); Beschriftung „Datei importieren“ im Kopfbereich; Banner mit Ergebniszeile und Meldungsliste samt Schließen-Schaltfläche; Anzeige der Attribute in Speicherreihenfolge im Detailbereich. |
 | `backend/src/routes/library.ts` | Unverändert: die generische Bibliotheksroute legt die Einträge an (`name`, `description`, `config`). |
-| `backend/src/items/item-import.test.ts` (neu) | Parser- und Zuordnungstests (14 Testfälle); in `backend/package.json` in der Testliste ergänzt. |
+| `backend/src/items/item-import.test.ts` (neu) | Parser- und Zuordnungstests (15 Testfälle); in `backend/package.json` in der Testliste ergänzt. |
 
 ### Datenfluss
 
 1. Klick auf „Datei importieren“ → der Dateidialog des Browsers öffnet sich.
 2. Auswahl der Datei → `handleImport` liest sie als UTF-8 (`file.text()`),
    parst sie (`parseItemImport`) und erstellt den Plan (`planItemImport` mit
-   den Namen der aktuell geladenen Bibliothekseinträge).
+   den Namen der aktuell geladenen Bibliothekseinträge — dem Serverstand aus
+   `importBekannteNamenRef` zuzüglich der im laufenden Import bereits
+   angelegten Namen).
 3. Je Block aus `plan.importieren` ein POST an `/api/library/items` mit dem
-   config-JSON des Blocks; erfolgreiche POSTs zählen als importiert, der
-   Eintrag wird anschließend neu geladen (`load()`).
+   config-JSON des Blocks; erfolgreiche POSTs zählen als importiert; danach
+   wird die Liste neu geladen (`await load()` — der Button bleibt bis dahin
+   deaktiviert).
 4. Ergebniszeile und Meldungsliste werden aus dem Lauf gespeist (erfolgreiche
    Importe, Skips, Dubletten im Lauf, Feldmeldungen der importierten Blöcke
    und Meldungen ohne Blockbezug).
@@ -4006,7 +4009,7 @@ Markierungs- oder „Nachbearbeitet“-Flags.
 
 ### Prüfungen
 
-- Projektprüfungen laut Profil: `npm test` (166 Testfälle, davon 14 neue in
+- Projektprüfungen laut Profil: `npm test` (167 Testfälle, davon 15 in
   `backend/src/items/item-import.test.ts`), `npm run typecheck --workspace=backend`
   und `npm run build --workspace=frontend` — grün am 28.12.2026.
 - `backend/src/items/item-import.test.ts`: die drei Beispielblöcke aus
@@ -4018,6 +4021,7 @@ Markierungs- oder „Nachbearbeitet“-Flags.
   ohne Name, Waffenblock ohne/mit ungültiger Waffenkategorie, die vier
   übrigen Kategorien, Label einer fremden Kategorie, Duplikate (Bestand und
   innerhalb des Laufs), leere Namen, leere Datei und Datei ohne Kopfzeile,
-  Entfernen hochgestellter Ziffern.
+  Entfernen hochgestellter Ziffern sowie Merkmale mit Leerzeichen im Namen
+  („Lange Waffe“ mit und ohne Stufeangabe).
 - Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
   UI-Abnahme erfolgt über die Ticket-Testfälle TC-SF33-01 bis TC-SF33-15.
