@@ -429,6 +429,29 @@ export function readItemAttributeKeys(value: unknown): AttributeKey[] {
 }
 
 /**
+ * INT-000112 (SF-000033): Liest die aktiven Attribut-Kürzel in der
+ * Speicherreihenfolge. Der Item-Import übernimmt die Reihenfolge der
+ * Quelldatei (z. B. „BEW+INT“ → „GEW, INT“), die Anzeige im Detailbereich
+ * folgt dieser Reihenfolge. Unbekannte Kürzel und Dubletten entfallen, die
+ * Max-2-Grenze bleibt bestehen. Altbestände im Record-Format (vor
+ * INT-000106) werden wie bei `readItemAttributeKeys` gelesen (dort folgt die
+ * Ausgabe der kanonischen Reihenfolge).
+ */
+export function readItemAttributeKeysInSpeicherReihenfolge(value: unknown): AttributeKey[] {
+  if (!Array.isArray(value)) return readItemAttributeKeys(value)
+  const gefunden: AttributeKey[] = []
+  for (const eintrag of value) {
+    if (typeof eintrag !== 'string') continue
+    if (!(ATTRIBUTE_KEYS as readonly string[]).includes(eintrag)) continue
+    const key = eintrag as AttributeKey
+    if (gefunden.includes(key)) continue
+    gefunden.push(key)
+    if (gefunden.length >= ITEM_MAX_ATTRIBUTE_AKTIV) break
+  }
+  return gefunden
+}
+
+/**
  * Liest „Mindestattribute" (Checkbox mit Modifikator-Textfeld — unverändert
  * zur Umsetzung in INT-000106): nur Kürzel mit nicht-leerem Text gelten als
  * aktiv; die Max-2-Grenze bleibt auch beim Lesen bestehen; die Ausgabe folgt

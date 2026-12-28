@@ -3036,7 +3036,7 @@ nur Altbestands-Fallback.
 
 | Schlüssel | Format |
 |---|---|
-| `attribute` | Array der aktiven Attribut-Kürzel, z. B. `["MUT", "KRA"]` (INT-000106). Altbestand im INT-000105-Format (Record Kürzel → Modifikator-Text) wird beim Lesen auf die Kürzel abgebildet (`readItemAttributeKeys`), unbekannte Kürzel entfallen, Max 2, kanonische Reihenfolge. |
+| `attribute` | Array der aktiven Attribut-Kürzel, z. B. `["MUT", "KRA"]` (INT-000106). Altbestand im INT-000105-Format (Record Kürzel → Modifikator-Text) wird beim Lesen auf die Kürzel abgebildet (`readItemAttributeKeys`), unbekannte Kürzel entfallen, Max 2, kanonische Reihenfolge. Die Anzeige im Detailbereich folgt seit INT-000112 der Speicherreihenfolge (`readItemAttributeKeysInSpeicherReihenfolge`), damit der Import die Reihenfolge der Datei erhält („BEW+INT“ → „GEW, INT“); das Formular liest unverändert kanonisch. |
 | `komplexitaet` | Einer der vier Stufen-Keys (`ungelernt`/`geselle`/`fachmann`/`meister`) oder absent. Alt-Freitext (z. B. „3" aus INT-000105) erzeugt keine Vorauswahl (`readItemKomplexitaetsStufe` → null); Seed-Items haben leere Komplexität, es geht kein Bestandswert verloren. |
 | `komplexitaetAnleitung` | Boolescher Zusatzschalter: `true` = aktiv, absent = aus; von der Stufe unabhängig. |
 | `merkmale` | Unverändert wie INT-000105: Record aus Merkmalname → Instanzzahl. |
@@ -3881,3 +3881,154 @@ Beschreibung nimmt an keiner Charakterberechnung teil.
   UI-Abnahme erfolgte über die Ticket-Testfälle TC-INT111-01 bis
   TC-INT111-11.
 
+
+## Bibliothek → Items: Import aus Datei (INT-000112 / SF-000033)
+
+Ziel-Ticket INT-000112 (SF-000033, Auftraggeber-Anforderung vom 28.12.2026):
+Im Reiter Bibliothek → Items wird eine Textdatei (`.txt`/`.md`) mit
+Gegenstands-Blöcken eingelesen; jeder Block wird ein eigener Bibliothekseintrag.
+Nach dem Import zeigt eine Ergebniszeile „Import: X importiert, Y
+übersprungen.“ und eine Meldungsliste (Name + Grund) die Einzelmeldungen; beides
+ist schließbar. Umfang: `shared/src/itemImport.ts` (neu, Parser und
+Importplan), `shared/src/itemKategorien.ts` (eine Lesefunktion ergänzt),
+`frontend/src/components/library/ItemsView.tsx` (Button, Ablauf, Anzeige) und
+der Backend-Test `backend/src/items/item-import.test.ts` (neu) sowie die
+Dokumentation; keine neue Route, keine Migration, keine Änderung am
+Datenmodell. Stand: 28.12.2026. Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md).
+
+Nicht im Umfang: die farbliche Markierung unvollständiger Einträge und der
+Haken „Nachbearbeitet“ (eigenes internes Ticket). Der Import setzt keine
+Markierungs- oder „Nachbearbeitet“-Flags.
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Auslöser | Im Kopfbereich des Reiters „Items“ steht links vor „Bearbeiten“ eine `<label>`-Beschriftung „Datei importieren“ mit verstecktem `<input type="file" accept=".txt,.md">` — identisch zum Referenzmuster im Reiter „Stärken“. Während des Laufs zeigt die Beschriftung „Importiere...“ und das Input ist `disabled`. Für die Bedienbarkeit über den Accessibility Tree trägt die Beschriftung zusätzlich `role="button"`, `tabIndex` und `aria-disabled`; Enter/Leertaste öffnen den Dateidialog. |
+| Block-Erkennung | Eine Zeile, die getrimmt und ohne Groß-/Kleinschreibung genau einem der fünf Kategorie-Labels entspricht (`Nahkampfwaffe`, `Fernkampfwaffe`, `Schild`, `Rüstung`, `Gegenstand`), beginnt einen Block; der Block endet vor der nächsten solchen Zeile bzw. am Dateiende. Innerhalb des Blocks werden Zeilen der Form „Label: Wert“ gelesen, Leerzeilen werden ignoriert. Text vor der ersten Kopfzeile ist kein Block: Er wird nicht importiert und als eine Meldung mit Zeilenausschnitt genannt (es wird keine Kategorie erfunden). |
+| Kategorie | Die Kopfzeile bestimmt die Kategorie des Eintrags (`config.kategorie`). |
+| Waffenart | „Waffenkategorie: …“ füllt `config.waffenart` mit dem stabilen Schlüssel der Waffenart der Kategorie. Ist die Waffenart in der Kategorie ungültig, bleibt das Feld leer und es gibt eine Meldung; fehlt die Zeile bei einer Waffe, bleibt die Waffenart ebenfalls leer (mit Meldung). |
+| Parameter | Je Kategorie genau die Felder aus `itemParameterFelder()`: Nahkampfwaffe (Preis, Last, Härte, Komplexität, Schaden, Waffengeschwindigkeit), Fernkampfwaffe zusätzlich Reichweite, Schild (Preis, Last, Härte, Komplexität, Verteidigung, Behinderung, Tick-Zuschlag), Rüstung zusätzlich Schadensreduktion, Gegenstand (Preis, Last, Härte, Komplexität). Die Werte werden wörtlich als Text übernommen („6 L“ bleibt „6 L“). Ein Label, das nicht zur Kategorie gehört, wird gemeldet und nicht gespeichert. |
+| Komplexität | „Komplexität: U/G/F/M“ sowie die ausgeschriebenen Stufen werden auf den Stufenschlüssel abgebildet (`ungelernt`, `geselle`, `fachmann`, `meister`); alles andere bleibt leer und wird gemeldet. „Anleitung“ kommt im Format nicht vor und wird nicht gesetzt. |
+| Attribute | „Attribute: …“ wird an „+“/„,“ getrennt. „BEW“ → `GEW`, „STÄ“ → `KRA`, die zehn App-Kürzel bleiben unverändert; unbekannte Kürzel werden gemeldet und nicht übernommen. Von mehr als zwei gültigen Angaben werden die ersten zwei übernommen, die weiteren werden gemeldet. Das Attribut-Panel existiert nur bei den beiden Waffenkategorien. |
+| Mindestattribute | „Mindestattribute: BEW 2, STÄ 3“ wird als Record `Kürzel → Wert` gespeichert (max. 2 aktiv, ebenfalls gemeldet, wenn mehr angegeben sind). Das Panel existiert für alle Kategorien außer „Gegenstand“. |
+| Merkmale | „Merkmale: Scharf 2“ → `merkmale: [„Scharf“]`, `merkmalStufen: { Scharf: „II“ }` (Ziffer 1–5 → römische Ziffer). „–“, „-“ und ein leerer Wert bedeuten „keine Merkmale“. Ein Merkmalsname, den es in der Kategorie nicht gibt, wird gemeldet und nicht angelegt; eine ungültige Stufe wird gemeldet und das Merkmal ohne Stufe angelegt; eine Stufe bei einem Merkmal ohne Stufenfeld wird verworfen und gemeldet. Namensprüfung: Der **vollständige** Eintrag wird zuerst gegen die Merkmalsnamen der Kategorie geprüft (Merkmalsnamen können Leerzeichen enthalten, z. B. „Lange Waffe“ bei der Nahkampfwaffe). Nur wenn der gesamte Eintrag nicht passt, wird ein abschließender Stufen-Token abgetrennt und der Rest erneut geprüft („Lange Waffe“ → Merkmal ohne Stufe; „Scharf 2“ → Merkmal „Scharf“ mit Stufe II). |
+| Name | Der Name wird getrimmt; hochgestellte Ziffern werden entfernt („Khopesh⁵“ → „Khopesh“). Ein Block ohne „Name:“ wird trotzdem angelegt (leerer Name) und in der Meldungsliste vermerkt. |
+| Verfügbarkeit/Beschreibung | Beide bleiben leer — sie kommen im Dateiformat nicht vor (`description: null`). |
+| Duplikate | Übersprungen wird ausschließlich, wenn der Name (getrimmt, ohne Groß-/Kleinschreibung) bereits in der Bibliothek existiert; der Zähler „übersprungen“ und eine Meldung „übersprungen: Name existiert bereits“ nennen das. Leere Namen nehmen nicht an der Duplikaterkennung teil. Ein Name, der innerhalb desselben Laufs bereits behandelt wurde, wird weder angelegt noch gezählt (es entsteht keine Dublette), aber gemeldet. Die Menge der bekannten Namen stammt aus dem frisch geladenen Serverstand (`load()` schreibt die Namen der Serverantwort in `importBekannteNamenRef`) zuzüglich der im laufenden Import bereits angelegten Namen; das Neuladen der Liste wird abgewartet, bevor der Import-Button wieder freigegeben wird. So erkennt auch ein unmittelbar folgender Lauf die zuvor angelegten Namen und erzeugt keine Dubletten (Abnahmekriterium 4 / TC-SF33-04). |
+| Anzeige | Ergebniszeile „Import: X importiert, Y übersprungen.“ (Banner) und darunter eine `<ul>`-Meldungsliste (je Meldung „Name: Grund“, ohne Name nur der Grund). Beide liegen in einem Container mit der Schließen-Schaltfläche (×); ein Klick darauf entfernt Ergebniszeile und Meldungsliste. |
+| Anlegen | Je angelegtem Block ein POST an `/api/library/items` mit `{ name, description: null, config }` — der Client-Import analog zum Reiter „Stärken“. Der POST je Block wird über `fuehreItemImportAus` abgesichert: Ein Fehlerstatus **und** ein abgelehnter Request (Transportfehler) beenden den Lauf nicht — der Eintrag zählt nicht als importiert, wird mit Name und Grund gemeldet, und die übrigen Blöcke werden weiter verarbeitet. |
+
+### Datenformate
+
+- Kein neuer config-Schlüssel und keine neue Spalte: Es werden ausschließlich die
+  bestehenden Schlüssel der Items verwendet (`kategorie`, `waffenart`,
+  Parameterfelder, `komplexitaet`, `attribute`, `mindestattribute`,
+  `merkmale`, `merkmalStufen`).
+- Keine Migration: Bestandseinträge bleiben unverändert; der Import wirkt nur
+  auf neu angelegte Einträge.
+- Die Attribut-Anzeige im Detailbereich folgt der Speicherreihenfolge
+  (`readItemAttributeKeysInSpeicherReihenfolge`), damit die importierte
+  Reihenfolge der Datei erhalten bleibt („BEW+INT“ → „GEW, INT“). Das
+  Formular liest weiterhin über `readItemAttributeKeys` (kanonische
+  Reihenfolge) — die Max-2-Grenze und die unbekannten Kürzel bleiben
+  unverändert.
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemImport.ts` (neu) | `parseItemImport(text)` — reine Funktion: zerlegt die Datei in Blöcke, ordnet die Felder zu und liefert je Block `kategorie`, `name`, `config` und `meldungen`; `planItemImport(ergebnis, vorhandeneNamen)` — Importplan (importieren / überspringen / Dublette im Lauf); `fuehreItemImportAus(plan, speichern)` — führt den Plan aus und kapselt je Block den Speichervorgang (Fehlerstatus oder abgelehnter Request → Meldung, Lauf läuft weiter, Zähler nennen nur die tatsächlich angelegten Einträge); `itemImportNameBereinigen`, `itemImportNameSchluessel`, `itemImportKategorieVonZeile` — Hilfsfunktionen; `ITEM_IMPORT_UEBERSPRUNGEN_GRUND`, `ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN` — Meldungstexte. Die Label-Zuordnungen (Kategorie, Parameterfeld, Attribut-Aliase, Komplexitätskürzel) sind als `Map` abgelegt: Ein Objektliteral würde geerbte `Object.prototype`-Eigenschaften (z. B. „constructor“) als Treffer liefern und eine solche Zeile fälschlich als Kategorie-Kopfzeile werten. |
+| `shared/src/itemKategorien.ts` | Ergänzt um `readItemAttributeKeysInSpeicherReihenfolge` (Anzeigereihenfolge der Attribute in der Speicherreihenfolge). |
+| `shared/src/index.ts` | Export des neuen Moduls. |
+| `frontend/src/components/library/ItemsView.tsx` | State `importing` und `importResult`; `handleImport` (Datei lesen, parsen, planen, je Block POST über `fuehreItemImportAus`, Meldungen sammeln, Liste neu laden — `await load()`, bevor der Button wieder freigegeben wird); `importBekannteNamenRef` (Serverstand plus in den Läufen angelegte Namen als Grundlage der Dublettenprüfung); Beschriftung „Datei importieren“ im Kopfbereich; Banner mit Ergebniszeile und Meldungsliste samt Schließen-Schaltfläche; Anzeige der Attribute in Speicherreihenfolge im Detailbereich. |
+| `backend/src/routes/library.ts` | Unverändert: die generische Bibliotheksroute legt die Einträge an (`name`, `description`, `config`). |
+| `backend/src/items/item-import.test.ts` (neu) | Parser-, Zuordnungs- und Lauftests (19 Testfälle, u. a. geerbte `Object.prototype`-Zeilen und ein fehlgeschlagener POST je Block); in `backend/package.json` in der Testliste ergänzt. |
+
+### Datenfluss
+
+1. Klick auf „Datei importieren“ → der Dateidialog des Browsers öffnet sich.
+2. Auswahl der Datei → `handleImport` liest sie als UTF-8 (`file.text()`),
+   parst sie (`parseItemImport`) und erstellt den Plan (`planItemImport` mit
+   den Namen der aktuell geladenen Bibliothekseinträge — dem Serverstand aus
+   `importBekannteNamenRef` zuzüglich der im laufenden Import bereits
+   angelegten Namen).
+3. Je Block aus `plan.importieren` ein POST an `/api/library/items` mit dem
+   config-JSON des Blocks; der Aufruf läuft über `fuehreItemImportAus`, das
+   jeden Block einzeln kapselt — ein fehlgeschlagener POST (Fehlerstatus
+   oder abgelehnter Request) wird gemeldet und beendet den Lauf nicht;
+   erfolgreiche POSTs zählen als importiert; danach wird die Liste neu
+   geladen (`await load()` — der Button bleibt bis dahin deaktiviert).
+4. Ergebniszeile und Meldungsliste werden aus dem Lauf gespeist (erfolgreiche
+   Importe, Skips, Dubletten im Lauf, Feldmeldungen der importierten Blöcke
+   und Meldungen ohne Blockbezug).
+5. Schließen-Schaltfläche (×) → `setImportResult(null)` entfernt Ergebniszeile
+   und Meldungsliste.
+
+### Validierung
+
+- Der Parser bricht nie ab: Unbekannte Labels, unbekannte Attribut-Kürzel,
+  ungültige Komplexitäten, ungültige Waffenarten, unbekannte Merkmale und
+  ungültige Stufen werden gemeldet und nicht übernommen; der Eintrag wird
+  trotzdem angelegt.
+- Pflichtprüfungen des Formulars (Name, Kategorie, Waffenart) bleiben
+  unverändert wirksam: Der Import umgeht das Formular nicht, er legt Einträge
+  direkt an; die Pflicht „Waffenart“ gilt für das Formular, ein importierter
+  Waffenblock ohne Waffenart wird mit leerem Feld angelegt und gemeldet.
+- Es gibt keine serverseitige Importroute und keine serverseitige
+  Validierung des Dateiformats — der Import ist eine reine
+  Client-Funktion der Bibliothek.
+- Die Kategorie- und Feldzuordnung ist strikt: Nur die fünf Kategorie-Labels
+  beginnen einen Block, nur die Labels der jeweiligen Kategorie werden
+  übernommen. Geerbte `Object.prototype`-Eigenschaften (z. B. eine Zeile
+  „constructor“) gelten nicht als Kategorie-Label und nicht als Feld.
+
+### Fehlerverhalten
+
+- Fehlgeschlagener POST (Fehlerstatus **oder** abgelehnter Request/Transportfehler):
+  Der Eintrag zählt nicht als importiert, der Lauf läuft weiter, der Grund
+  wird gemeldet. Die Ergebniszeile nennt die tatsächlich angelegten Einträge.
+- Leere Datei: „Import: 0 importiert, 0 übersprungen.“ plus eine Meldung
+  („Die Datei enthält keine Gegenstände …“); es entsteht kein Eintrag.
+- Datei ohne Kategorie-Zeile: „Import: 0 importiert, 0 übersprungen.“ plus
+  eine Meldung, die den nicht als Block erkannten Text nennt; es wird keine
+  Kategorie erfunden.
+- Unerwarteter Fehler im Lauf: Das Banner zeigt „Import: 0 importiert, 0
+  übersprungen.“ mit der Meldung „Der Import ist fehlgeschlagen.“; in der
+  Konsole wird der Fehler protokolliert.
+
+### Persistenz
+
+- Keine Migration, keine neue Route, keine Änderung am Datenmodell: Die
+  Einträge werden über die bestehenden generischen Bibliotheksrouten
+  angelegt; der Bestand (Katchingi, Heiltrank, Ration, Seil) bleibt
+  unverändert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; der Import nutzt
+  die bestehende Route POST `/api/library/items`.
+- Die Datei wird nur im Browser gelesen und nicht an den Server übertragen;
+  übertragen werden ausschließlich Name, Beschreibung (immer `null`) und das
+  config-JSON.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil: `npm test` (167 Testfälle, davon 15 in
+  `backend/src/items/item-import.test.ts`), `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün am 28.12.2026.
+- `backend/src/items/item-import.test.ts`: die drei Beispielblöcke aus
+  SF-000033 (Kategorie, Name ohne hochgestellte Ziffer, Waffenart, Parameter
+  wörtlich, Komplexität „Geselle“, Attribute GEW/KRA bzw. INT/KRA bzw. GEW/INT,
+  Mindestattribute, Merkmal „Scharf II“ nur beim Khopesh), unbekanntes
+  Attribut-Kürzel, mehr als zwei Attribute/Mindestattribute, ungültige und
+  ausgeschriebene Komplexität, unbekanntes Merkmal und ungültige Stufe, Block
+  ohne Name, Waffenblock ohne/mit ungültiger Waffenkategorie, die vier
+  übrigen Kategorien, Label einer fremden Kategorie, Duplikate (Bestand und
+  innerhalb des Laufs), leere Namen, leere Datei und Datei ohne Kopfzeile,
+  Entfernen hochgestellter Ziffern sowie Merkmale mit Leerzeichen im Namen
+  („Lange Waffe“ mit und ohne Stufeangabe).
+- Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
+  UI-Abnahme erfolgt über die Ticket-Testfälle TC-SF33-01 bis TC-SF33-15.
