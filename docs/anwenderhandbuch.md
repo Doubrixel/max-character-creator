@@ -2993,8 +2993,10 @@ Anwenderhandbuch für die Bibliothek (Stand: 28.12.2026). Im Reiter
 **Bibliothek → Items** können Gegenstände aus einer Textdatei eingelesen
 werden; jeder Block der Datei wird ein eigener Bibliothekseintrag. Alle
 anderen Angaben des Reiters „Items“ bleiben unverändert. Das hier beschriebene
-Verhalten ist implementiert; ergänzend sichern automatisierte Backend-Tests
-(`backend/src/items/item-import.test.ts`) den Parser und die Feldzuordnung.
+Verhalten ist implementiert und am 28.12.2026 in der QA bestätigt
+(TC-SF33-01 bis TC-SF33-15, alle 15 Fälle bestanden); ergänzend sichern
+automatisierte Backend-Tests (`backend/src/items/item-import.test.ts`) den
+Parser und die Feldzuordnung.
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
 ### Voraussetzungen
@@ -3077,7 +3079,8 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 - Merkmalsnamen dürfen Leerzeichen enthalten (z. B. „Lange Waffe“ bei der
   Nahkampfwaffe); sie werden vollständig übernommen. Eine Stufe wird nur bei
   den mehrfach wählbaren Merkmalen (mit „*“) übernommen — bei einem einfachen
-  Merkmal wird sie verworfen und gemeldet.
+  Merkmal wird sie verworfen und gemeldet. Dieser Fall ist durch die
+  automatisierten Tests abgedeckt, in der QA-Oberfläche aber nicht geprüft.
 - Ein Block ohne „Name:“ wird als Eintrag ohne Namen angelegt und in der
   Meldungsliste vermerkt.
 - Ein Waffenblock ohne „Waffenkategorie:“ wird angelegt; die Waffenart bleibt
