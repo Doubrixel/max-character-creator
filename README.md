@@ -205,7 +205,18 @@
     return, not even when a field is emptied later, and it also survives
     saving the entry in the form. The rule per category and the persistence
     across form saves are covered by automated tests
-    (`backend/src/items/item-vollstaendigkeit.test.ts`).
+    (`backend/src/items/item-vollstaendigkeit.test.ts`). It also covers the
+    Markdown tolerance of the item import (INT-000115): `**` bold markers are
+    stripped from every line before block detection and field mapping, so a
+    Markdown file with bold header/field lines (e.g. `**Nahkampfwaffe**`,
+    `**Name:** …`) and two trailing spaces per line imports like the
+    equivalent plain-text file, while single asterisks („Teilbar(*)“) are
+    preserved; a lone „–“ or "-" in a literal parameter field (all parameter
+    fields except complexity) means "no entry" — the field stays empty
+    without a message — and „Komplexität: –“ keeps the existing
+    unknown-value message. Covered by six new automated tests in
+    `backend/src/items/item-import.test.ts`; QA on 2027-01-01 passed all 6
+    cases TC-SF33-115-01 to TC-SF33-115-06; PR #75 was merged on 2027-01-01.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -356,7 +367,16 @@
     items (INT-000113): which fields of a category count as empty, the
     highlighted list card with the note „unvollständig“, the separate
     checkbox „Nachbearbeitet“ next to the card button and the fact that the
-    flag stored with the entry removes the marking permanently.
+    flag stored with the entry removes the marking permanently. It also
+    explains the Markdown tolerance of the item import (INT-000115): bold
+    `**` markers in header and field lines are ignored (a bold Markdown file
+    imports like plain text; trailing double spaces are harmless), a lone
+    „–“ or "-" in a literal field such as „Preis: –“ counts as no entry
+    (empty field, no message; „Komplexität: –“ is still reported as unknown),
+    single asterisks („Teilbar(*)“) are preserved, and a text line before the
+    first category line („Name: Waffenliste“) is reported in the message
+    list instead of being imported. QA passed all 6 cases TC-SF33-115-01 to
+    TC-SF33-115-06 on 2027-01-01.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
