@@ -3124,7 +3124,7 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 
 ## Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
 
-Anwenderhandbuch für die Bibliothek (Stand: 28.12.2026). Im Reiter
+Anwenderhandbuch für die Bibliothek (Stand: 01.01.2027). Im Reiter
 **Bibliothek → Items** werden Einträge, bei denen mindestens ein Feld ihrer
 Kategorie noch leer ist, auf der Listenkarte farblich hervorgehoben. Sie
 tragen den sichtbaren Hinweis **„unvollständig“** und einen Haken
@@ -3221,6 +3221,7 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 | Ein Eintrag bleibt unmarkiert, obwohl ein Feld leer ist | Für diesen Eintrag wurde der Haken „Nachbearbeitet“ gesetzt. Diese Kennzeichnung ist dauerhaft und lässt sich nicht zurücknehmen. |
 | Der Haken ist nicht da | Der Haken erscheint nur bei unvollständigen Einträgen. Vollständige Einträge tragen weder Markierung noch Haken. |
 | Ein Klick auf den Haken wechselt den Detailbereich | Das sollte nicht passieren: Der Haken liegt außerhalb der Auswahl-Schaltfläche und wählt nichts aus. |
+| Beim Speichern im Formular erscheint eine Fehlermeldung (z. B. Server vorübergehend nicht erreichbar) | Das Formular bleibt mit allen Eingaben offen — klicken Sie erneut „Speichern“, ohne alles neu einzutragen. Nur ein erfolgreiches Speichern schließt das Formular. |
 | Der Haken lässt sich nicht setzen (Fehlermeldung) | Die gespeicherten Daten des Eintrags sind beschädigt; das Kennzeichen kann nicht zusätzlich gespeichert werden. Der Eintrag bleibt unverändert — bearbeiten Sie ihn über „Bearbeiten“ und speichern Sie ihn neu, damit seine Angaben neu aufgebaut werden. |
 
 ### Speicherung
