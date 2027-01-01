@@ -6,6 +6,9 @@ import {
   ITEM_KOMPLEXITAETSSTUFEN,
   ITEM_MAX_ATTRIBUTE_AKTIV,
   ITEM_VERFUEGBARKEITSSTUFEN,
+  ITEM_NACHBEARBEITET_LABEL,
+  ITEM_UNVOLLSTAENDIG_HINWEIS,
+  bautItemConfig,
   itemHatAttributePanel,
   itemHatMindestattributePanel,
   itemKategorieDefinition,
@@ -13,11 +16,20 @@ import {
   itemMerkmale,
   itemMerkmalStufeEingabeWert,
   itemMerkmalStufeRoemisch,
+  itemNachbearbeitetFlag,
+  itemNachbearbeitetListeAnwenden,
+  itemSpeichernAusfuehren,
+  erstelleSchreibkette,
+  setzeNachbearbeitetHaken,
+  MELDUNG_NACHBEARBEITET,
+  MELDUNG_ITEM_SPEICHERN,
+  type ItemServerZugriff,
   itemParameterFelder,
   itemVerfuegbarkeitLabel,
   itemWaffenarten,
   itemWaffenartLabel,
   itemWaffenartPflicht,
+  itemZeigeUnvollstaendigHinweis,
   isItemMerkmalStufeZiffer,
   parseItemImport,
   planItemImport,
@@ -31,6 +43,7 @@ import {
   readItemMerkmalStufenAngezeigt,
   readItemMindestattribute,
   readItemKategorie,
+  readItemNachbearbeitet,
   readItemWaffenart,
   type ItemParameterFeld,
 } from '@mcc/shared'
@@ -116,6 +129,40 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 // (stabiler Schlüssel je Option); die Listenkarte zeigt sie als zusätzliche
 // Zeile „Waffenart: …“ im Stil der Preis-Zeile, der Detailbereich als eigene
 // Zeile. Beim Kategoriewechsel wird eine dort ungültige Auswahl zurückgesetzt.
+//
+// INT-000113 (Auftraggeber-Rückmeldung zu SF-000033): Einträge, bei denen
+// mindestens ein Feld ihrer Kategorie leer ist, werden auf der Listenkarte
+// farblich hervorgehoben und tragen den sichtbaren Hinweis „unvollständig“
+// sowie einen Haken „Nachbearbeitet“. Der Haken wird gesetzt, wenn der
+// Eintrag nachbearbeitet wurde; die Markierung verschwindet dann sofort und
+// dauerhaft (das Flag `nachbearbeitet` liegt im config-JSON und übersteht
+// jedes Speichern). Technisch:
+// 1. Die Karte ist jetzt ein Container (`div`) mit der Auswahl-Schaltfläche
+//    (`button`) und — nur bei markierten Einträgen — der Hakenzeile. Ein
+//    Checkbox-Element darf nicht in einem `button` verschachtelt sein; die
+//    Auswahl-Schaltfläche bleibt aber wie bisher eine echte, per Maus und
+//    Tastatur bedienbare Schaltfläche (auch als alleiniger Eintrag einer
+//    Gruppe — INT-000108 darf nicht regressieren).
+// 2. Der Hinweis „unvollständig“ steht innerhalb der Auswahl-Schaltfläche
+//    (im Accessibility Tree als Text der Karte lesbar), der Haken
+//    „Nachbearbeitet“ daneben — als eigenes, per Tab erreichbares
+//    Checkbox-Element mit zugänglichem Namen.
+// 3. Ein Klick auf den Haken wählt den Eintrag nicht aus (er liegt außerhalb
+//    der Schaltfläche) und speichert nur das Flag „Nachbearbeitet“ (alle
+//    übrigen config-Schlüssel bleiben unverändert).
+// 4. Das config-Objekt wird beim Speichern über `bautItemConfig` (Shared)
+//    aufgebaut; das Flag „Nachbearbeitet“ wird dabei übernommen, damit die
+//    Markierung beim Bearbeiten und Speichern nicht verloren geht. Maßgeblich
+//    ist der gespeicherte Stand des Eintrags: Der Haken kann auch gesetzt
+//    werden, während das Formular für denselben Eintrag offen ist — das Flag
+//    wird beim Speichern aus dem aktuellen Listenstand gelesen
+//    (`itemNachbearbeitetFlag`), damit es nicht verloren geht.
+// 5. Der Fehlerpfad des Hakens ist abgesichert: Netzwerkfehler und
+//    Fehlerstatus werden gemeldet (keine unbehandelte Promise-Rejection),
+//    das Ankreuzfeld ist kontrolliert an den gespeicherten Stand gebunden
+//    und während des laufenden Vorgangs gesperrt. Ein config-Bestand, der
+//    kein verwertbares JSON-Objekt ist, wird nicht überschrieben (kein
+//    Datenverlust) — der Zustand wird gemeldet.
 
 interface ItemEntry {
   id: string
@@ -195,6 +242,13 @@ export default function ItemsView() {
   // vor den Schaltflächen; leeres/whitespace-only Feld wird als null
   // gespeichert.
   const [description, setDescription] = useState('')
+  // INT-000113: Flag „Nachbearbeitet“ des bearbeiteten Eintrags — wird beim
+  // Speichern in das neue config übernommen, damit die Markierung nicht
+  // verloren geht.
+  const [nachbearbeitet, setNachbearbeitet] = useState(false)
+  // INT-000113: Laufender Vorgang „Haken setzen“ — der Haken des betroffenen
+  // Eintrags wird während des Speicherns gesperrt (kein Doppelversand).
+  const [nachbearbeitetPendingId, setNachbearbeitetPendingId] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
   /**
@@ -206,13 +260,71 @@ export default function ItemsView() {
    */
   const importBekannteNamenRef = useRef<string[]>([])
 
+  /**
+   * INT-000113: Schreibkette für die Items der Bibliothek — alle
+   * Schreibvorgänge (Speichern im Formular, Haken „Nachbearbeitet“) laufen
+   * nacheinander. Ohne diese Reihenfolge könnte ein parallel laufender
+   * Haken-Vorgang das Flag „Nachbearbeitet“ wieder löschen (das Flag geht beim
+   * Speichern verloren, die Markierung kehrt dauerhaft wieder).
+   */
+  const schreibketteRef = useRef(erstelleSchreibkette())
+
+  /**
+   * INT-000113: Das zuletzt gespeicherte Flag „Nachbearbeitet“ je Eintrag.
+   * Der Eintrag kann während des offenen Formulars markiert werden; das
+   * Flag liegt hier auch dann vor, wenn der Serverstand noch nicht wieder
+   * gelesen wurde. Das Flag wird nie entfernt.
+   */
+  const nachbearbeitetFlagRef = useRef<Record<string, boolean>>({})
+
+  /**
+   * INT-000113: Der Eintrag, für den das Formular gerade offen ist — auch
+   * wenn sich der Formularzustand zwischenzeitlich ändert.
+   */
+  const editingIdRef = useRef<string | null>(null)
+
+  /**
+   * INT-000113: Zugriff auf den Server für die Items — die beiden
+   * HTTP-Aufrufe, die der Haken „Nachbearbeitet“ braucht (Stand laden und
+   * config speichern).
+   */
+  const itemServerZugriff: ItemServerZugriff = {
+    ladeEintrag: async (id: string) => {
+      const res = await fetch(`${API_BASE}/api/library/items/${id}`)
+      if (!res.ok) return null
+      const data = (await res.json()) as { config?: unknown }
+      return { config: typeof data.config === 'string' ? data.config : null }
+    },
+    speichereConfig: async (id: string, config: string) => {
+      const res = await fetch(`${API_BASE}/api/library/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config }),
+      })
+      return res.ok
+    },
+  }
+
   const load = async () => {
     try {
       const res = await fetch(`${API_BASE}/api/library/items`)
       const data: ItemEntry[] = await res.json()
       const sorted = [...data].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
       importBekannteNamenRef.current = sorted.map(entry => entry.name)
-      setEntries(sorted)
+      // INT-000113: Das gespeicherte Flag „Nachbearbeitet“ je Eintrag merken —
+      // es wird beim Speichern im Formular übernommen (die Markierung geht
+      // sonst verloren). Das Flag wird dabei MONOTON behandelt: Ein bereits
+      // erfolgreich gespeichertes Flag wird durch einen älteren
+      // Server-Schnappschuss ohne Flag nicht zurückgesetzt — die Markierung
+      // kehrt dadurch nicht wieder (AK 4).
+      const angewendet = itemNachbearbeitetListeAnwenden(
+        sorted.map(entry => ({ id: entry.id, config: entry.config })),
+        nachbearbeitetFlagRef.current,
+      )
+      nachbearbeitetFlagRef.current = { ...nachbearbeitetFlagRef.current, ...angewendet.flags }
+      setEntries(
+        sorted.map((entry, index) => ({ ...entry, config: angewendet.eintraege[index].config ?? null })),
+      )
       setLoading(false)
     } catch {
       setLoading(false)
@@ -241,8 +353,13 @@ export default function ItemsView() {
     // INT-000111: Beschreibung leeren — kein Text aus einem bearbeiteten
     // Eintrag darf in einen neuen Eintrag übernommen werden.
     setDescription('')
+    // INT-000113: Das Flag „Nachbearbeitet“ gehört zum Eintrag, nicht zum
+    // Formular — ein neuer Eintrag startet ohne das Flag.
+    setNachbearbeitet(false)
     setFormError(null)
     setEditingId(null)
+    // INT-000113: Auch der Ref des bearbeiteten Eintrags wird zurückgesetzt.
+    editingIdRef.current = null
   }
 
   const setFeld = (key: string, value: string) => {
@@ -403,9 +520,15 @@ export default function ItemsView() {
     setWaffenart(readItemWaffenart(kategorieKey, cfg.waffenart))
     // INT-000111: Beschreibung mit dem gespeicherten Text vorbelegen.
     setDescription(entry.description ?? '')
+    // INT-000113: Flag „Nachbearbeitet“ laden — es wird beim Speichern
+    // übernommen, damit die Markierung nicht verloren geht.
+    setNachbearbeitet(readItemNachbearbeitet(entry.config))
     setName(entry.name)
     setFormError(null)
     setEditingId(entry.id)
+    // INT-000113: Der bearbeitete Eintrag auch im Ref führen (der Haken
+    // könnte gesetzt werden, während das Formular offen ist).
+    editingIdRef.current = entry.id
     setShowForm(true)
   }
 
@@ -425,85 +548,115 @@ export default function ItemsView() {
       return
     }
     setFormError(null)
-    const config: Record<string, unknown> = { kategorie }
-    // INT-000110: reine Zusatzangabe — nur eine gültige Waffenart wird
-    // gespeichert; sie beeinflusst keine anderen Felder.
-    if (itemWaffenartPflicht(kategorie) && isItemWaffenartKey(kategorie, waffenart)) {
-      config.waffenart = waffenart
-    }
-    if (verfuegbarkeit) config.verfuegbarkeit = verfuegbarkeit
-    for (const feld of itemParameterFelder(kategorie)) {
-      // INT-000106: „komplexitaet" kommt aus dem Stufen-Panel, nicht aus
-      // einem Textfeld.
-      if (feld.stufenPanel) continue
-      const value = (felder[feld.key] ?? '').trim()
-      if (value) config[feld.key] = value
-    }
-    // INT-000106: Stufe und „Anleitung"-Schalter aus dem Stufen-Panel; nur
-    // gesetzte Angaben werden gespeichert.
-    if (komplexitaetsStufe) config.komplexitaet = komplexitaetsStufe
-    if (komplexitaetAnleitung) config.komplexitaetAnleitung = true
-    // INT-000106: „Attribute" als reine Ankreuzauswahl — nur die aktiven
-    // Kürzel werden gespeichert (keine Modifikator-Werte mehr).
-    if (itemHatAttributePanel(kategorie)) {
-      const attribute = attributAktiv.slice(0, ITEM_MAX_ATTRIBUTE_AKTIV)
-      if (attribute.length > 0) config.attribute = attribute
-    }
-    // Mindestattribute: Panel für Nahkampfwaffe, Fernkampfwaffe, Schild und
-    // Rüstung (nur „Gegenstand" bleibt ohne).
-    if (itemHatMindestattributePanel(kategorie)) {
-      const mindestattribute: Record<string, string> = {}
-      for (const key of mindestAttributAktiv) {
-        const value = (mindestAttributWerte[key] ?? '').trim()
-        if (value) mindestattribute[key] = value
-      }
-      if (Object.keys(mindestattribute).length > 0) config.mindestattribute = mindestattribute
-    }
-    if (kategorie !== DEFAULT_ITEM_KATEGORIE) {
-      // INT-000107: Auswahl als Array der Merkmalsnamen (kanonische Reihen-
-      // folge der Kategorieliste, je Name höchstens einmal); Stufen als
-      // `merkmalStufen` — INT-000109: die bereits umgewandelte römische
-      // Ziffer, nur nicht-leere Einträge werden gespeichert (Speichern ohne
-      // Stufe ist möglich).
-      // Das alte Instanz-Format (Instanz-Zahlen/`merkmalTexte`) wird damit
-      // beim nächsten Speichern abgelöst.
-      const auswahl = itemMerkmale(kategorie)
-        .filter(d => merkmalAktiv.includes(d.name))
-        .map(d => d.name)
-      if (auswahl.length > 0) {
-        config.merkmale = auswahl
-        const stufen: Record<string, string> = {}
-        for (const merkmalName of auswahl) {
-          const stufe = (merkmalStufen[merkmalName] ?? '').trim()
-          if (stufe) stufen[merkmalName] = stufe
+    // INT-000113: Das Speichern läuft in der Schreibkette: Es startet erst,
+    // wenn ein laufender Haken-Vorgang abgeschlossen ist. Damit kann das
+    // Flag „Nachbearbeitet“ nicht verloren gehen, auch wenn während des
+    // Haken-Vorgangs gespeichert wird (Entscheidung 3 / AK 5).
+    // INT-000113: Nur ein erfolgreiches Speichern schließt das Formular — im
+    // Fehlerfall bleibt die Eingabe erhalten.
+    let gespeichert = false
+    try {
+      await schreibketteRef.current.ausfuehren(async () => {
+        // INT-000113: Der config-Aufbau liegt als reine Funktion im
+        // Shared-Bereich (`bautItemConfig`) — dort wird auch das Flag
+        // „Nachbearbeitet“ des bearbeiteten Eintrags übernommen, damit die
+        // Markierung das Speichern übersteht. Der übrige Aufbau ist
+        // unverändert gegenüber INT-000105 bis INT-000111 (nur gesetzte Werte
+        // werden gespeichert, die Reihenfolge der Parameterfelder folgt der
+        // Kategorie).
+        // INT-000113: Das Flag „Nachbearbeitet“ gehört zum Eintrag, nicht zum
+        // Formular: Es wird beim Speichern aus dem aktuellen Serverstand des
+        // bearbeiteten Eintrags gelesen (der Haken kann auch gesetzt werden,
+        // während das Formular für denselben Eintrag offen ist) und mit dem
+        // Formularzustand und dem zuletzt gespeicherten Flag verknüpft. So geht
+        // das Flag beim Speichern nicht verloren — die Markierung kehrt nicht
+        // wieder.
+        const bearbeiteterId = editingId
+        let standConfig: string | null | undefined = bearbeiteterId
+          ? entries.find(e => e.id === bearbeiteterId)?.config
+          : undefined
+        if (bearbeiteterId) {
+          try {
+            const serverStand = await itemServerZugriff.ladeEintrag(bearbeiteterId)
+            if (serverStand) standConfig = serverStand.config
+          } catch {
+            // Der Serverstand ist nicht lesbar — der Listenstand wird verwendet.
+          }
         }
-        if (Object.keys(stufen).length > 0) config.merkmalStufen = stufen
-      }
-    }
-    const body = {
-      name: name.trim(),
-      config: JSON.stringify(config),
-      // INT-000111: Beschreibung ist optional — getrimmt gespeichert, eine
-      // leere Eingabe als null (die vorhandene Beschreibung bleibt beim
-      // Bearbeiten erhalten, solange das Feld gefüllt ist).
-      description: description.trim() || null,
-    }
-    if (editingId) {
-      await fetch(`${API_BASE}/api/library/items/${editingId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        const flagNachbearbeitet = itemNachbearbeitetFlag(
+          standConfig,
+          nachbearbeitet,
+          bearbeiteterId ? nachbearbeitetFlagRef.current[bearbeiteterId] === true : false,
+        )
+        const config = bautItemConfig({
+          kategorie,
+          waffenart,
+          verfuegbarkeit,
+          felder,
+          attributAktiv,
+          mindestAttributAktiv,
+          mindestAttributWerte,
+          komplexitaetsStufe,
+          komplexitaetAnleitung,
+          merkmalAktiv,
+          merkmalStufen,
+          nachbearbeitet: flagNachbearbeitet,
+        })
+        const body = {
+          name: name.trim(),
+          config: JSON.stringify(config),
+          // INT-000111: Beschreibung ist optional — getrimmt gespeichert, eine
+          // leere Eingabe als null (die vorhandene Beschreibung bleibt beim
+          // Bearbeiten erhalten, solange das Feld gefüllt ist).
+          description: description.trim() || null,
+        }
+        if (bearbeiteterId) {
+          // INT-000113: Ein HTTP-Fehlerstatus wird ausgewertet (nicht nur ein
+          // abgelehnter Request) — ein Fehlerstatus wird gemeldet, das Formular
+          // bleibt offen.
+          const ergebnis = await itemSpeichernAusfuehren(async () => {
+            const res = await fetch(`${API_BASE}/api/library/items/${bearbeiteterId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+            return { ok: res.ok, status: res.status }
+          })
+          if (!ergebnis.ok) {
+            reportApiError(ergebnis.meldung ?? MELDUNG_ITEM_SPEICHERN)
+            return
+          }
+        } else {
+          const ergebnis = await itemSpeichernAusfuehren(async () => {
+            const res = await fetch(`${API_BASE}/api/library/items`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+            return { ok: res.ok, status: res.status }
+          })
+          if (!ergebnis.ok) {
+            reportApiError(ergebnis.meldung ?? MELDUNG_ITEM_SPEICHERN)
+            return
+          }
+        }
+        // INT-000113: Das Nachladen der Liste läuft im selben Kettenvorgang —
+        // ein Listen-Schnappschuss kann so nicht parallel zu einem Haken-Vorgang
+        // entstehen und die Markierung wiederherstellen.
+        gespeichert = true
+        await load()
       })
-    } else {
-      await fetch(`${API_BASE}/api/library/items`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
+    } catch {
+      // INT-000113: Ein Fehler beim Speichern wird gemeldet (keine
+      // unbehandelte Promise-Rejection, keine Konsolenfehler).
+      reportApiError(MELDUNG_ITEM_SPEICHERN)
     }
+    // INT-000113: Das Formular wird nur bei einem erfolgreichen Speichern
+    // geschlossen — im Fehlerfall bleibt die Eingabe erhalten, damit der
+    // Vorgang wiederholt werden kann (kein Datenverlust).
+    if (!gespeichert) return
     resetForm()
     setShowForm(false)
-    load()
   }
 
   const handleDelete = async (id: string) => {
@@ -583,6 +736,55 @@ export default function ItemsView() {
     }
   }
 
+  /**
+   * INT-000113: Haken „Nachbearbeitet" setzen — der Eintrag gilt als
+   * nachbearbeitet: Die Markierung verschwindet sofort und kehrt nicht wieder
+   * (auch nicht, wenn später ein Feld geleert wird). Gespeichert wird nur das
+   * Flag `nachbearbeitet` im config-JSON; alle übrigen Angaben des Eintrags
+   * bleiben unverändert (das config wird nicht neu aufgebaut). Der Klick
+   * wählt den Eintrag nicht aus (der Haken liegt außerhalb der
+   * Auswahl-Schaltfläche).
+   *
+   * Fehlerpfad: Ein nicht erreichbarer Server oder ein Fehlerstatus werden
+   * abgefangen und gemeldet (keine unbehandelte Promise-Rejection, keine
+   * Konsolenfehler); das Ankreuzfeld wird kontrolliert an den gespeicherten
+   * Stand gebunden und während des laufenden Vorgangs gesperrt.
+   */
+  const handleNachbearbeitet = async (entry: ItemEntry) => {
+    // INT-000113: Solange ein Vorgang läuft, wird kein zweiter gesendet.
+    if (nachbearbeitetPendingId !== null) return
+    setNachbearbeitetPendingId(entry.id)
+    try {
+      // INT-000113: Der Vorgang läuft in der Schreibkette — er startet erst,
+      // wenn ein laufendes Speichern abgeschlossen ist, und ein während des
+      // Haken-Vorgangs ausgelöstes Speichern startet erst danach. Das Flag
+      // „Nachbearbeitet“ kann dadurch nicht verloren gehen.
+      const ergebnis = await schreibketteRef.current.ausfuehren(() =>
+        setzeNachbearbeitetHaken(itemServerZugriff, entry.id, entry.config),
+      )
+      if (!ergebnis.ok) {
+        reportApiError(ergebnis.meldung ?? MELDUNG_NACHBEARBEITET)
+        return
+      }
+      const config = ergebnis.config ?? entry.config
+      // Der gespeicherte Stand wird sofort übernommen — Markierung und Haken
+      // verschwinden ohne Neuladen der Seite.
+      setEntries(prev => prev.map(e => (e.id === entry.id ? { ...e, config } : e)))
+      // INT-000113: Das gespeicherte Flag wird gemerkt: Ein Speichern im
+      // offenen Formular übernimmt es dadurch, auch wenn der Serverstand noch
+      // nicht wieder gelesen wurde.
+      nachbearbeitetFlagRef.current[entry.id] = true
+      // Ist für diesen Eintrag gerade das Formular offen, wird der
+      // Formularzustand nachgeführt — das Flag darf beim anschließenden
+      // Speichern nicht verloren gehen.
+      if (editingIdRef.current === entry.id) setNachbearbeitet(true)
+    } catch {
+      reportApiError(MELDUNG_NACHBEARBEITET)
+    } finally {
+      setNachbearbeitetPendingId(null)
+    }
+  }
+
   if (loading) return <div style={styles.loading}>Lade...</div>
 
   const gruppen = ITEM_KATEGORIEN.map(k => ({
@@ -601,34 +803,84 @@ export default function ItemsView() {
           // der Preis-Zeile); nur für die beiden Waffenkategorien und nur
           // bei einer gültigen gespeicherten Waffenart.
           const eintragWaffenart = itemWaffenartLabel(eintragKategorie, cfg.waffenart)
+          // INT-000113: Markierung „unvollständig" — der Eintrag ist
+          // unvollständig, wenn mindestens ein Feld seiner Kategorie leer ist,
+          // und sein Flag „Nachbearbeitet" ist nicht gesetzt (dann kehrt die
+          // Markierung nicht wieder).
+          const markiert = itemZeigeUnvollstaendigHinweis({
+            name: entry.name,
+            description: entry.description,
+            config: entry.config,
+          })
           // INT-000108: Karte als echter <button> statt div mit onClick —
           // damit ist jeder Eintrag (auch der alleinige einer Gruppe) im
           // Accessibility-Tree als klickbare Karte (Rolle button,
           // cursor=pointer) erkennbar, per Maus und Tastatur bedienbar und
           // rendert unabhängig von der Gruppengröße identisch.
+          // INT-000113: Der Container nimmt die Optik der Karte auf; die
+          // Auswahl-Schaltfläche darin bleibt eine echte Schaltfläche, damit
+          // die Checkbox „Nachbearbeitet" nicht in einem `button`
+          // verschachtelt sein muss.
           return (
-            <button
+            <div
               key={entry.id}
-              type="button"
               style={{
                 ...styles.card,
+                // INT-000113: Die Auswahl wird über den Rahmen (outline)
+                // angezeigt, damit die Hervorhebung „unvollständig" (Hintergrund
+                // und Rand) auch beim ausgewählten Eintrag sichtbar bleibt.
                 ...(selectedId === entry.id ? styles.cardSelected : {}),
-              }}
-              onClick={(e) => {
-                setSelectedId(entry.id === selectedId ? null : entry.id)
-                ;(e.currentTarget as HTMLElement).blur()
+                ...(markiert ? styles.cardUnvollstaendig : {}),
               }}
             >
-              <span style={styles.cardHeader}>
-                <span style={styles.cardName}>{entry.name}</span>
-                {typeof cfg.preis === 'string' && cfg.preis !== '' && (
-                  <span style={styles.cardMeta}>Preis: {cfg.preis}</span>
-                )}
-                {eintragWaffenart !== '' && (
-                  <span style={styles.cardMeta}>Waffenart: {eintragWaffenart}</span>
-                )}
-              </span>
-            </button>
+              <button
+                type="button"
+                style={styles.cardButton}
+                onClick={(e) => {
+                  setSelectedId(entry.id === selectedId ? null : entry.id)
+                  ;(e.currentTarget as HTMLElement).blur()
+                }}
+              >
+                <span style={styles.cardHeader}>
+                  <span style={styles.cardName}>{entry.name}</span>
+                  {typeof cfg.preis === 'string' && cfg.preis !== '' && (
+                    <span style={styles.cardMeta}>Preis: {cfg.preis}</span>
+                  )}
+                  {eintragWaffenart !== '' && (
+                    <span style={styles.cardMeta}>Waffenart: {eintragWaffenart}</span>
+                  )}
+                  {/* INT-000113: Der Hinweis „unvollständig" steht als Text
+                      in der Karte (zusätzlich zur farblichen Hervorhebung —
+                      Barrierefreiheit). */}
+                  {markiert && (
+                    <span style={styles.cardUnvollstaendigText}>{ITEM_UNVOLLSTAENDIG_HINWEIS}</span>
+                  )}
+                </span>
+              </button>
+              {/* INT-000113: Der Haken „Nachbearbeitet" liegt außerhalb der
+                  Auswahl-Schaltfläche (eine Checkbox darf nicht in einem
+                  `button` stehen) — er ist per Tab erreichbar, mit der
+                  Leertaste umschaltbar und wählt den Eintrag nicht aus. */}
+              {markiert && (
+                <label style={styles.cardNachbearbeitet}>
+                  {/* Das Ankreuzfeld ist kontrolliert an den gespeicherten
+                      Stand gebunden: Solange das Flag nicht gespeichert ist,
+                      ist es nicht angehakt (ein fehlgeschlagener Vorgang
+                      hinterlässt keinen falschen Haken in der Oberfläche);
+                      sobald das Flag gespeichert ist, verschwinden Markierung
+                      und Hakenzeile vollständig. Während des laufenden
+                      Vorgangs ist das Feld gesperrt (kein Doppelversand). */}
+                  <input
+                    type="checkbox"
+                    aria-label={ITEM_NACHBEARBEITET_LABEL}
+                    checked={false}
+                    disabled={nachbearbeitetPendingId !== null}
+                    onChange={() => { void handleNachbearbeitet(entry) }}
+                  />
+                  <span>{ITEM_NACHBEARBEITET_LABEL}</span>
+                </label>
+              )}
+            </div>
           )
         })}
         {eintraege.length === 0 && (
@@ -1471,15 +1723,43 @@ const styles: Record<string, React.CSSProperties> = {
   /* INT-000108: Karte als echter <button> — die ergänzten Resets
      (textAlign, width) stellen sicher, dass der Kartenlook dem bisherigen
      div-basierten Kartenlook entspricht; cursor=pointer bleibt für den
-     Accessibility-Nachweis „klickbare Karte" gesetzt. */
+     Accessibility-Nachweis „klickbare Karte" gesetzt.
+     INT-000113: Der Container (`card`) trägt jetzt die Optik der Karte, die
+     Auswahl-Schaltfläche (`cardButton`) liegt darin — sie ist weiterhin ein
+     echtes <button> (Rolle button, cursor=pointer, per Tastatur bedienbar),
+     bleibt aber ohne eigene Rahmen-/Hintergrundfarben, damit die Karte als
+     Einheit erscheint. */
   card: {
     background: 'var(--bg-secondary)', border: '2px solid var(--border)',
-    borderRadius: 8, padding: '10px 12px', cursor: 'pointer',
+    borderRadius: 8, padding: '10px 12px',
     transition: 'border-color 0.15s, background 0.15s', display: 'flex', flexDirection: 'column', gap: 6,
-    minHeight: 60, outline: 'none', textAlign: 'left', width: '100%',
+    minHeight: 60, width: '100%',
+  },
+  /* INT-000113: Auswahl-Schaltfläche innerhalb des Kartencontainers. */
+  cardButton: {
+    background: 'transparent', border: 'none', padding: 0, margin: 0,
+    display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer',
+    textAlign: 'left', width: '100%',
+    fontFamily: 'inherit', fontSize: 'inherit', color: 'inherit',
+  },
+  /* INT-000113: Farbliche Hervorhebung unvollständiger Einträge (in beiden
+     Themes deutlich erkennbar — eigene Theme-Variablen). */
+  cardUnvollstaendig: {
+    borderColor: 'var(--warning)', background: 'var(--bg-warning)',
+  },
+  /* INT-000113: Sichtbarer Hinweis „unvollständig" als Text (Barrierefreiheit
+     — die Information steht nicht nur in der Farbe). */
+  cardUnvollstaendigText: {
+    fontSize: 11, fontWeight: 700, color: 'var(--text-warning)',
+    letterSpacing: '0.03em',
+  },
+  /* INT-000113: Haken „Nachbearbeitet" unterhalb der Auswahl-Schaltfläche. */
+  cardNachbearbeitet: {
+    display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer',
+    fontSize: 12, color: 'var(--text-secondary)',
   },
   cardSelected: {
-    background: 'rgba(234,179,8,0.12)',
+    outline: '2px solid var(--accent)', outlineOffset: '2px',
   },
   cardHeader: {
     display: 'flex', flexDirection: 'column', gap: 2,
