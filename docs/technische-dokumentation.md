@@ -4109,7 +4109,9 @@ Markierung, Haken, Flag-Übernahme beim Speichern), `frontend/src/theme.ts`
 `backend/src/items/item-vollstaendigkeit.test.ts` sowie
 `backend/src/items/item-nachbearbeitet-ablauf.test.ts` (neu) sowie die Dokumentation;
 keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
-28.12.2026. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
+01.01.2027 (PR #73 gemergt am 01.01.2027; QA-Abnahme abgeschlossen, alle
+Ticket-Testfälle bestanden). Anwendersicht:
+[`anwenderhandbuch.md`](anwenderhandbuch.md).
 
 ### Verhalten
 
@@ -4137,7 +4139,7 @@ keine neue Route, keine Migration, keine Änderung am Datenmodell. Stand:
 |---|---|
 | `shared/src/itemVollstaendigkeit.ts` (neu) | `ITEM_NACHBEARBEITET_KEY`, `ITEM_UNVOLLSTAENDIG_HINWEIS`, `ITEM_NACHBEARBEITET_LABEL`; `itemUnvollstaendigeFelder(eingabe)` — die Labels der leeren Felder (Name, Waffenart, Verfügbarkeit, Parameterfelder, Attribute, Mindestattribute, Merkmale, Beschreibung); `itemIstUnvollstaendig(eingabe)`; `itemZeigeUnvollstaendigHinweis(eingabe)` — Markierung ja/nein (inklusive Flag-Prüfung); `readItemNachbearbeitet(config)` und `itemNachbearbeitetSetzen(config, flag)` — Lesen und Setzen des Flags im config-JSON (übrige Schlüssel bleiben unverändert); `itemNachbearbeitetSetzbar(config)` — kann das Flag für diesen Bestand überhaupt gespeichert werden? Ein nicht verwertbarer config-Text (ungültiges JSON, JSON-Array, JSON-String) wird NICHT überschrieben (kein Datenverlust) — dort bleibt das Flag unverändert; ein leerer Bestand (null/leer) ist unkritisch und wird gefahrlos mit dem Flag befüllt. |
 | `shared/src/itemFormular.ts` (neu) | `ItemFormularZustand` und `bautItemConfig(zustand)` — der config-Aufbau aus dem Formularzustand (unverändert gegenüber INT-000105 bis INT-000111, zusätzlich das Flag „Nachbearbeitet“); `itemNachbearbeitetFlag(standConfig, formularFlag, gespeichertesFlag)` — das beim Speichern zu übernehmende Flag aus Formularzustand, aktuellem Server-/Listenstand und dem zuletzt gespeicherten Flag. Die Auslagerung macht die Regel „Markierung übersteht das Formular-Speichern“ automatisiert prüfbar. |
-| `shared/src/itemNachbearbeitetAblauf.ts` (neu) | `erstelleSchreibkette()` — eine Schreibkette, die die angestoßenen Vorgänge in der Reihenfolge ausführt, in der sie angestoßen wurden (der zweite Vorgang startet erst nach dem ersten; nach einem Fehler läuft die Kette weiter); `ItemServerZugriff` — die beiden HTTP-Aufrufe des Hakens (Eintrag laden, config speichern); `setzeNachbearbeitetHaken(server, id, standConfig)` — setzt das Flag auf dem aktuellen Serverstand und speichert es (bei nicht verwertbarem config wird nichts geschrieben und der Zustand gemeldet); `MELDUNG_NACHBEARBEITET` — die Meldung an den Anwender. |
+| `shared/src/itemNachbearbeitetAblauf.ts` (neu) | `erstelleSchreibkette()` — eine Schreibkette, die die angestoßenen Vorgänge in der Reihenfolge ausführt, in der sie angestoßen wurden (der zweite Vorgang startet erst nach dem ersten; nach einem Fehler läuft die Kette weiter); `ItemServerZugriff` — die beiden HTTP-Aufrufe des Hakens (Eintrag laden, config speichern); `setzeNachbearbeitetHaken(server, id, standConfig)` — setzt das Flag auf dem aktuellen Serverstand und speichert es (bei nicht verwertbarem config wird nichts geschrieben und der Zustand gemeldet); `itemNachbearbeitetFlagMergen()` und `itemNachbearbeitetListeAnwenden()` — die monotone Flag-Behandlung beim Nachladen der Liste (siehe Datenfluss); `itemSpeichernAusfuehren()` — wertet das Formular-Speichern aus (abgelehnter Request und HTTP-Fehlerstatus gleich behandelt, Meldung mit Status); `MELDUNG_NACHBEARBEITET` und `MELDUNG_ITEM_SPEICHERN` — die Meldungen an den Anwender. |
 | `shared/src/index.ts` | Export der drei neuen Module. |
 | `frontend/src/components/library/ItemsView.tsx` | State `nachbearbeitet` und `nachbearbeitetPendingId`; `startEdit` lädt das Flag (`readItemNachbearbeitet`), `resetForm` setzt es zurück (ein neuer Eintrag startet ohne Flag); `handleSubmit` baut den config über `bautItemConfig` und übernimmt das Flag aus Formularzustand, Serverstand und gemerktem Flag (`itemNachbearbeitetFlag`); `handleNachbearbeitet` (PATCH nur mit dem Flag, lokale Aktualisierung, Fehlerbehandlung, Sperre während des Laufs, Formularzustand wird für den gerade bearbeiteten Eintrag nachgeführt); Kartenstruktur (Container + Auswahl-Schaltfläche + Hakenzeile), Markierungs- und Hinweisdarstellung. Die Auswahl des Eintrags wird über `outline` angezeigt, damit die Hervorhebung „unvollständig“ auch beim ausgewählten Eintrag sichtbar bleibt. |
 | `frontend/src/theme.ts` | Neue Variablen `--warning`, `--bg-warning`, `--text-warning` in `darkTheme` und `lightTheme` — die Hervorhebung ist in beiden Themes deutlich erkennbar. |
@@ -4177,6 +4179,20 @@ Reihenfolge aus, in der sie angestoßen wurden:
 - Ein **Haken nach einem Speichern** liest den aktuellen Serverstand — die
   gespeicherte Formularänderung wird nicht überschrieben.
 
+**Nachladen der Liste (monotone Flag-Behandlung):** Das Speichern lädt die
+Liste (`load()`) am Ende desselben Kettenvorgangs — ein Listen-Schnappschuss
+kann so nicht parallel zu einem Haken-Vorgang entstehen. Für alle übrigen
+Nachlade-Wege (Start der Ansicht, Löschen, Import) wird der Flag-Stand
+monoton angewendet (`itemNachbearbeitetListeAnwenden()` mit den gemerkten
+Flags `nachbearbeitetFlagRef`): Ein bereits erfolgreich gespeichertes Flag
+gilt als `serverFlag || lokalFlag` (es wird nie von `true` auf `false`
+zurückgesetzt), und der config eines Eintrags mit lokal gemerktem Flag wird
+um das Flag ergänzt (`itemNachbearbeitetFlagMergen()`; nicht verwertbare
+Bestände werden dabei nicht umgeschrieben). Ein älterer Server-Schnappschuss
+ohne Flag kann eine bereits entfernte Markierung daher nicht
+wiederherstellen — nach einem Haken-Klick verschwinden Markierung und Haken
+sofort und dauerhaft, auch ohne manuelles Neuladen.
+
 ### Validierung
 
 - Die Unvollständigkeitsregel ist eine reine Funktion; sie ist je Kategorie
@@ -4197,9 +4213,16 @@ Reihenfolge aus, in der sie angestoßen wurden:
 ### Fehlerverhalten
 
 - Fehlgeschlagener PATCH beim Setzen des Hakens: ein API-Fehler wird gemeldet
-  (`reportApiError`), der Eintrag bleibt markiert, der Haken bleibt sichtbar.
-- Fehlgeschlagenes Speichern: der Fehler wird gemeldet (`reportApiError`); es
-  entsteht keine unbehandelte Promise-Rejection und kein Konsolenfehler.
+  (`reportApiError`), der Eintrag bleibt markiert; das Ankreuzfeld zeigt danach
+  keinen Haken (es ist kontrolliert an den gespeicherten Stand gebunden,
+  `checked={false}`) und bleibt während eines laufenden Vorgangs gesperrt
+  (kein Doppelversand).
+- Fehlgeschlagenes Speichern: der Fehler wird gemeldet (`reportApiError`);
+  ein abgelehnter Request und ein HTTP-Fehlerstatus werden gleich behandelt
+  (`itemSpeichernAusfuehren()`), der Status erscheint in der Meldung
+  (z. B. „(HTTP 500)“); es entsteht keine unbehandelte Promise-Rejection und
+  kein Konsolenfehler. Das Formular bleibt mit der Eingabe offen — nur ein
+  erfolgreiches Speichern schließt es (danach wird die Liste neu geladen).
 - Nicht erreichbarer Server beim Setzen des Hakens: der Haken wird nicht
   gesetzt; der Bestand des Eintrags bleibt unverändert.
 - Ein config ohne gültiges JSON: `itemNachbearbeitetSetzen` verändert ihn
@@ -4219,8 +4242,13 @@ Reihenfolge aus, in der sie angestoßen wurden:
 
 ### Prüfungen
 
+- Review PR #73: am 01.01.2027 ohne Findings abgenommen (nach drei
+  Rework-Zyklen gemäß PO-Schleifenausstieg mit begrenztem Umfang auf die
+  Korrekturen „Nachladen/Monotonie" und „Fehlerfall beim Speichern");
+  gemergt am 01.01.2027 16:40 UTC.
 - Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
-  und `npm run build --workspace=frontend` — grün (Stand 28.12.2026).
+  und `npm run build --workspace=frontend` — grün (automatisierte Tests grün
+  seit 01.01.2027 16:38 UTC).
 - `backend/src/items/item-vollstaendigkeit.test.ts`: die Unvollständigkeits-
   regel je Kategorie (alle fünf Kategorien vollständig → nicht unvollständig;
   fehlender Name, fehlende Verfügbarkeit, ungültige Verfügbarkeitsstufe, je
@@ -4234,7 +4262,40 @@ Reihenfolge aus, in der sie angestoßen wurden:
 - `backend/src/items/item-nachbearbeitet-ablauf.test.ts`: die Reihenfolge der
   Schreibvorgänge (Schreibkette, Speichern während eines laufenden
   Haken-Vorgangs, Haken nach dem Speichern, die drei Quellen des Flags,
-  Fehlerpfad).
-- Die Ticket-Testfälle IT-UC-01 bis IT-UC-11 (QA-Instanz, nur synthetische
-  Daten) sind für die Abnahme vorgesehen; eine Frontend-Unit-Test-Infrastruktur
-  existiert im Projekt nicht.
+  Fehlerpfad) sowie die PO-geforderten Zusatzfälle: Haken → Nachladen mit
+  einem älteren Schnappschuss ohne Flag (die Markierung wird nicht
+  wiederhergestellt), Speichern → Haken → Nachladen (das Nachladen läuft
+  innerhalb des Kettenvorgangs vor dem Haken), monotone Flags-Behandlung,
+  fehlgeschlagenes Speichern (abgelehnter Request und HTTP-Fehlerstatus)
+  lässt das Formular offen und meldet den Fehler, erfolgreiches Speichern
+  schließt es.
+- Manuelle QA am 01.01.2027 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `6b262e40d3494fce6e5e5a9ce76cc2426e600ade`; nur synthetische
+  Testdaten, alle Testeinträge anschließend wieder entfernt, der Bestand ist
+  unverändert: Katchingi, Heiltrank, Ration, Seil) — **11 von 11 PASSED**:
+  IT-UC-01 (Heiltrank, Ration und Seil markiert mit Text „unvollständig“ und
+  Checkbox „Nachbearbeitet“, leere Felder im Detailbereich nachweisbar),
+  IT-UC-02 (Katchingi unmarkiert, alle Felder gefüllt), IT-UC-03 (neuer
+  Eintrag sofort markiert), IT-UC-04 (vollständig gefüllter Eintrag bleibt
+  unmarkiert, Zusatzschalter „Anleitung“ nicht gesetzt), IT-UC-05 (Haken
+  entfernt Markierung und Haken sofort und nach Neuladen dauerhaft),
+  IT-UC-06 (Markierung übersteht Formular-Speichern und Neuladen), IT-UC-07
+  (Markierung kehrt nach dem Leeren eines Feldes nach gesetztem Haken nicht
+  zurück), IT-UC-08 (Haken-Klick ändert die Auswahl nicht), IT-UC-09 (Karte
+  als alleiniger Gruppeneintrag per Tab/Enter bedienbar, Checkbox separat per
+  Tab/Leertaste), IT-UC-10 („unvollständig“ auf den markierten Karten in
+  hellem und dunklem Theme lesbar, Theme-Umschaltung funktional — die
+  farbliche Deutlichkeit ist gemäß PO-Bewertungsbasis vom 01.01.2027 über
+  Review-Abnahme der Theme-Variablen, grüne automatisierte Tests und
+  PO-visuellen Beleg abgedeckt und die rein visuelle Endabnahme wird dem
+  Auftraggeber in der Abnahmephase vorbehalten), IT-UC-11 (Meisterschaften,
+  Stärken und Items rendern vollständig, Konsole ohne Fehler und Warnungen).
+  Die PO-Zusatzreihenfolgen sind bestätigt: (i) Formular offen → Haken
+  setzen → Speichern: die Markierung bleibt weg; (ii) Speichern → sofort
+  Haken setzen: die Markierung bleibt dauerhaft weg, auch ohne Neuladen;
+  (iii) Speichern mit Netzwerkabbruch bzw. HTTP-Fehlerstatus ist gemäß
+  PO-Beschluss über die automatisierten Tests abgedeckt (ein Transport- oder
+  HTTP-Fehler ist über reine UI-Aktionen nicht erzeugbar).
+- Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
+  UI-Abnahme erfolgte über die Ticket-Testfälle IT-UC-01 bis IT-UC-11 (alle
+  11 PASSED).
