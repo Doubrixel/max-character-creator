@@ -37,6 +37,7 @@ Inhalt:
 - Bibliothek → Items: optionales Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
 - Bibliothek → Items: Gegenstände aus einer Datei importieren (INT-000112 / SF-000033)
 - Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
+- Bibliothek → Items: Markdown-Fettformatierung beim Import ignorieren, „–“ gilt als keine Angabe (INT-000115 / SF-000033)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -3000,6 +3001,14 @@ automatisierte Backend-Tests (`backend/src/items/item-import.test.ts`) den
 Parser und die Feldzuordnung.
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000115 (01.01.2027):** Die Importregeln sind unverändert; ergänzt
+sind zwei Toleranzen, die Markdown-Dateien importierbar machen:
+Markdown-Fettmarkierung `**` in Kopf- und Feldzeilen wird ignoriert
+(`**Nahkampfwaffe**` beginnt wie `Nahkampfwaffe` einen Block), und ein allein
+stehendes „–“ oder "-" in einem wörtlichen Feld (z. B. „Preis: –“) gilt als
+keine Angabe — das Feld bleibt leer, ohne Meldung. Details: Abschnitt
+„Markdown-Fettformatierung beim Import ignorieren“ unten.
+
 ### Voraussetzungen
 
 - Sie erreichen **Bibliothek → Items**.
@@ -3252,3 +3261,128 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
   ausgefüllt und gespeichert, entfällt die Markierung (es sei denn, der Haken
   „Nachbearbeitet“ wurde gesetzt — dann bleibt sie dauerhaft entfernt).
 - Ein gesetzter Haken kann nicht zurückgenommen werden.
+
+---
+
+## Bibliothek → Items: Markdown-Fettformatierung beim Import ignorieren (INT-000115 / SF-000033)
+
+Anwenderhandbuch für die Bibliothek (Stand: 01.01.2027). Importdateien im
+Markdown-Format — etwa mit fett formatierten Zeilen und zwei nachgestellten
+Leerzeichen am Zeilenende — werden beim Import genau wie einfache Textdateien
+eingelesen: Die Fettmarkierung „**“ wird ignoriert, und ein allein stehendes
+„–“ (oder "-") in einem wörtlichen Feld gilt als keine Angabe. Alle übrigen
+Importregeln bleiben unverändert. Das hier beschriebene Verhalten ist
+implementiert und am 01.01.2027 in der QA bestätigt (TC-SF33-115-01 bis
+TC-SF33-115-06, alle 6 Fälle bestanden); ergänzend sichern automatisierte
+Backend-Tests (`backend/src/items/item-import.test.ts`) das `**`-Stripping
+und die „–“-Regel ab. Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Voraussetzungen
+
+- Sie erreichen **Bibliothek → Items** und die Schaltfläche
+  **„Datei importieren“** (siehe Abschnitt „Gegenstände aus einer Datei
+  importieren“ oben).
+- Sie haben eine Datei (`.md` oder `.txt`) mit Gegenstands-Blöcken
+  vorbereitet (UTF-8). Markdown-Zusätze sind erlaubt: `**fett**` in Kopf-
+  und Feldzeilen und zwei nachgestellte Leerzeichen am Zeilenende schaden
+  nicht.
+
+### Worum es geht
+
+1. **Fettmarkierung wird ignoriert:** Vor dem Einlesen wird aus jeder Zeile
+   die Markdown-Fettmarkierung `**` entfernt — gleichermaßen in der
+   Kategorie-Kopfzeile (`**Nahkampfwaffe**` → `Nahkampfwaffe`), im Label
+   (`**Name:** Dornenhandschuh` → Label „Name“, Wert „Dornenhandschuh“),
+   bei `**Waffenkategorie:** Handgemenge` und in reinen Wertanteilen
+   (`**Merkmale:** **Scharf** 2` → „Scharf 2“). Eine Markdown-Datei erzeugt
+   damit dieselben Einträge wie die gleichwertige Textdatei — gleiche
+   Anzahl, gleiche Feldwerte, gleiche Meldungen.
+2. **Nur `**`-Paare werden entfernt:** Ein einzelnes `*` bleibt erhalten —
+   „Merkmale: Teilbar(*)“ bleibt unverändert. Es wird keine weitere
+   Markdown-Syntax interpretiert: keine `#`-Überschriften, kein
+   `*kursiv*`, keine Listenpunkte.
+3. **Nachgestellte Leerzeichen sind unkritisch:** Markdown-Zeilenumbrüche
+   (zwei Leerzeichen am Zeilenende) entfallen durch das übliche Trimmen.
+4. **Text vor der ersten Kopfzeile bleibt unimportiert:** Eine Zeile wie
+   „Name: Waffenliste“ vor der ersten Kategorie-Zeile beginnt keinen Block;
+   sie wird nicht importiert und erscheint in der Meldungsliste („Nicht als
+   Gegenstand erkannt (keine Kategorie-Zeile) und daher nicht importiert:
+   …“).
+5. **„–“ bedeutet keine Angabe:** Ein allein stehendes „–“ oder "-" in einem
+   wörtlichen Feld — Preis, Last, Härte, Schaden, Waffengeschwindigkeit,
+   Reichweite, Verteidigung, Schadensreduktion, Behinderung,
+   Tick-Zuschlag — bedeutet „keine Angabe“: Das Feld bleibt leer und es
+   gibt **keine** Meldung (z. B. „Preis: –“ oder „Härte: –“). Die
+   Komplexität ist ausgenommen: „Komplexität: –“ bleibt unbekannt und wird
+   wie bisher gemeldet. Minuszeichen innerhalb von Werten (z. B.
+   „Schaden: 1W6-1“) bleiben unverändert.
+
+### Schritt für Schritt prüfen
+
+1. Bereiten Sie eine Markdown-Datei vor, deren Kopf- und Feldzeilen fett
+   formatiert sind und mit zwei nachgestellten Leerzeichen enden — z. B.
+   `**Nahkampfwaffe**`, `**Waffenkategorie:** Klingenwaffen`,
+   `**Name:** Khopesh⁵`, `**Preis:** 6 L` usw.; davor darf eine Zeile wie
+   „Name: Waffenliste“ stehen.
+2. Klicken Sie in **Bibliothek → Items** auf **„Datei importieren“** und
+   wählen Sie die Datei.
+3. Lesen Sie die Ergebniszeile: „Import: 6 importiert, 0 übersprungen.“
+   (bei einer Beispieldatei mit sechs Blöcken; sonst entsprechend mehr oder
+   weniger). Die Meldungsliste nennt die Vorzeile sowie — wie bisher — jede
+   unbekannte oder ungültige Angabe einzelner Blöcke; zu Blöcken mit „–“
+   erscheint keine Meldung.
+4. Klicken Sie eine importierte Karte an: Der Detailbereich zeigt die Werte
+   wie bei einer Textdatei ohne Fettmarkierung (Preis „6 L“, Komplexität
+   „Geselle“, Merkmal „Scharf II“, Name ohne hochgestellte Ziffer). Bei
+   „Preis: –“ und „Härte: –“ fehlen die Preis- und Härte-Zeilen.
+5. Importieren Sie dieselbe Datei ein zweites Mal: „Import: 0 importiert,
+   6 übersprungen.“ mit je einer Meldung „übersprungen: Name existiert
+   bereits“ — es entstehen keine Dubletten.
+6. Prüfen Sie zur Kontrolle auch eine Plain-Text-Datei ohne `**`: Sie
+   verhält sich unverändert.
+
+### Erwartete Rückmeldungen
+
+- Eine Markdown-Datei mit `**`-Fettmarkierung wird wie die gleichwertige
+  Plain-Text-Datei importiert: gleiche Einträge, gleiche Feldwerte, gleiche
+  Meldungen.
+- Ein einzelnes `*` in einem Wert bleibt unverändert; die Meldungsliste
+  zitiert solche Werte mit dem Original-Sternzeichen (z. B. „Teilbar(*)“).
+- Zu Feldern mit alleinigem „–“ oder "-" gibt es keine Meldung; das Feld
+  bleibt leer. Solche Einträge sind dann als „unvollständig“ markiert
+  (siehe Abschnitt „Markierung unvollständiger Einträge“) und lassen sich
+  über „Bearbeiten“ ergänzen.
+- Zu „Komplexität: –“ gibt es die bekannte Meldung „Komplexität „–“ ist
+  unbekannt — das Feld bleibt leer.“
+- Die Namen werden wie bisher bereinigt („Khopesh⁵“ → „Khopesh“); Duplikate
+  werden wie bisher übersprungen.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| „Name: Waffenliste“ steht in der Meldungsliste | Erwartet: Text vor der ersten Kategorie-Zeile ist kein Block; er wird gemeldet, aber nicht importiert. Entfernen Sie die Zeile, wenn sie stört. |
+| Ein Feld mit „–“ ist leer und es gibt keine Meldung | Erwartet: „–“ gilt als keine Angabe. Tragen Sie den Wert bei Bedarf über „Bearbeiten“ nach. |
+| Bei „Komplexität: –“ erscheint eine Meldung | Erwartet: Die Komplexität ist ein Stufenfeld; „–“ ist dort keine gültige Stufe und wird wie eine unbekannte Angabe gemeldet. |
+| Ein Sternzeichen fehlt oder ist verändert | Sollte nicht vorkommen: Nur `**`-Paare werden entfernt, einzelne `*` bleiben. Melden Sie den Fall mit dem Dateiausschnitt. |
+| Die Markdown-Datei wird gar nicht importiert („Import: 0 importiert, 0 übersprungen.“) | Die Datei enthält keine — auch nicht fett formatierte — Kategorie-Kopfzeile. Prüfen Sie, ob Zeilen wie `**Nahkampfwaffe**` oder `Nahkampfwaffe` vorkommen. |
+
+### Speicherung
+
+- Gespeichert werden weiterhin die üblichen Item-Angaben; `**`-Stripping und
+  „–“-Regel betreffen nur das Einlesen der Datei, nicht die Speicherformate.
+- Ein Feld mit „–“ bleibt ohne Wert; der Eintrag ist dann unvollständig
+  markiert und über „Bearbeiten“ ergänzbar.
+
+### Grenzen
+
+- Nur die Fettmarkierung `**` wird toleriert. Andere Markdown-Syntax
+  (Überschriften mit `#`, Kursivierung mit einzelnen `*`, Listenpunkte)
+  wird nicht interpretiert — solche Zeichen bleiben Bestandteil des Texts.
+- Die „–“/“-“-Regel gilt nur für allein stehende Zeichen in wörtlichen
+  Parameterfeldern; nicht für Name, Waffenkategorie, Attribute,
+  Mindestattribute und Merkmale (dort gelten die bestehenden Regeln) und
+  nicht für die Komplexität.
+- Alle übrigen Importregeln (Feldzuordnung je Kategorie, Meldungen,
+  Duplikate, Ergebnisanzeige) sind unverändert.

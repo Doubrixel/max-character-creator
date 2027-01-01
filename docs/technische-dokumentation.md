@@ -39,6 +39,7 @@ Inhalt:
 - Bibliothek → Items: optionales, mehrzeiliges Beschreibungsfeld als letztes Formularfeld, Anzeige nur im Detailbereich (INT-000111 / SF-000032)
 - Bibliothek → Items: Import aus Datei mit Block-Parser, Feldzuordnung je Kategorie und Ergebnismeldungen (INT-000112 / SF-000033)
 - Bibliothek → Items: Markierung unvollständiger Einträge mit Haken „Nachbearbeitet“ (INT-000113 / SF-000033)
+- Bibliothek → Items: Import toleriert Markdown-Fettformatierung (`**`-Stripping vor Block-Erkennung und Feldzuordnung), „–“/“-“ als keine Angabe in wörtlichen Parameterfeldern (INT-000115 / SF-000033)
 
 ---
 
@@ -3910,6 +3911,15 @@ Nicht im Umfang: die farbliche Markierung unvollständiger Einträge und der
 Haken „Nachbearbeitet“ (eigenes internes Ticket). Der Import setzt keine
 Markierungs- oder „Nachbearbeitet“-Flags.
 
+**Stand INT-000115 (01.01.2027):** Markdown-Fettmarker `**` werden vor der
+Block-Erkennung und der Feldzuordnung aus jeder Zeile entfernt —
+`**Nahkampfwaffe**` beginnt nun einen Block und `**Name:** Khopesh` ergibt
+Label und Wert wie ohne Fettmarkierung. Zusätzlich gilt Annahme A2: Ein
+allein stehendes „–“ oder "-" in einem wörtlichen Parameterfeld bedeutet
+„keine Angabe“ (Feld bleibt leer, keine Meldung; „Komplexität: –“ behält die
+Unbekannt-Meldung). Details und QA-Belege: Abschnitt „Bibliothek → Items:
+Import toleriert Markdown-Fettformatierung (INT-000115)“ unten.
+
 ### Verhalten
 
 | Bereich | Umsetzung |
@@ -4299,3 +4309,146 @@ sofort und dauerhaft, auch ohne manuelles Neuladen.
 - Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
   UI-Abnahme erfolgte über die Ticket-Testfälle IT-UC-01 bis IT-UC-11 (alle
   11 PASSED).
+
+---
+
+## Bibliothek → Items: Import toleriert Markdown-Fettformatierung (INT-000115 / SF-000033)
+
+Ziel-Ticket INT-000115 (SF-000033, Auftraggeber-Meldung vom 01.01.2027): Der
+Import schlug bei einer Markdown-Datei fehl, deren Kategorie-Kopfzeilen als
+`**Nahkampfwaffe**` und deren Feldzeilen als `**Name:** …` bzw.
+`**Waffenkategorie:** …` fett formatiert sind, je Zeile zwei nachgestellte
+Leerzeichen tragen und vor der ersten Kopfzeile die Zeile „Name:
+Waffenliste“ steht. Ursache (belegt durch TC-SF33-13/14 aus INT-000112): Ein
+Block beginnt nur mit einer Zeile, die nach Trimmen exakt einem
+Kategorie-Label entspricht — `**Nahkampfwaffe**` matchte nicht, es wurden
+keine Blöcke erkannt. Umfang: ausschließlich `shared/src/itemImport.ts`
+(Stripping-Hilfsfunktion, Anwendung in `parseItemImport`, „–“-Regel A2) und
+der Backend-Test `backend/src/items/item-import.test.ts`; das Frontend nutzt
+unverändert ausschließlich `parseItemImport` (keine zweite Parsing-Stelle);
+keine Route-, Schema- oder Datenmodell-Änderung. Stand: 01.01.2027.
+Dokumentiert ist ausschließlich das implementierte und QA-geprüfte Verhalten
+(PR #75, Review APPROVED ohne Findings, gemergt 01.01.2027 23:18 UTC;
+automatisierte Tests grün seit 01.01.2027 23:16 UTC (`automatedTestsGreenAt`
+des Tickets); QA-Testfälle TC-SF33-115-01 bis TC-SF33-115-06 am 01.01.2027
+auf QA-Commit `b1d7a00da1755d8e494c8e640c048a9f25b6f6a5` **6 von 6 PASSED**).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md).
+
+Nicht im Umfang: alle Feld- und Fehlerregeln des Imports aus INT-000112
+(bleiben unverändert wirksam) und jede Interpretation weiterer
+Markdown-Syntax — das Stripping beschränkt sich bewusst auf `**`-Paare
+(Annahme A1); Annahme A2 („–“ als keine Angabe) ist ausdrücklich als nicht
+vom Auftraggeber bestätigt markiert und in der QA sichtbar gemacht.
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Fettmarker-Stripping | `itemImportFettmarkerEntfernen(zeile)` entfernt `**` global (`replace(/\*\*/g, '')`) und wird in `parseItemImport` **vor** der Block-Erkennung auf jede Zeile angewendet; die gestrippten Zeilen landen gleichermaßen in den Blockzeilen und im Vorspann. Damit sind Kategorie-Kopfzeile (`**Nahkampfwaffe**`), Label-Präfix (`**Name:** Khopesh`) und reiner Wertanteil (`**Merkmale:** **Scharf** 2` → „Scharf 2“) abgedeckt. |
+| Nur `**`-Paare | Ein einzelnes `*` bleibt unverändert — „Teilbar(*)“ wird nicht verfälscht (automatisierter Test; QA TC-SF33-115-04 zitiert den Wert unverändert in der Meldung). Keine weitere Markdown-Syntax wird interpretiert (`#`, `*kursiv*`, Listenpunkte bleiben Text). |
+| Nachgestellte Leerzeichen | Zwei Leerzeichen am Zeilenende (Markdown-Zeilenumbruch) sind durch das bestehende Trimming abgedeckt (INT-000112 A5); keine Sonderbehandlung. |
+| Vorspann | „Name: Waffenliste“ vor der ersten Kategorie-Zeile bleibt kein Block: nicht importiert, eine Meldung mit Zeilenausschnitt („Nicht als Gegenstand erkannt (keine Kategorie-Zeile) und daher nicht importiert: …“) — QA TC-SF33-115-01/02/06. |
+| „–“ als keine Angabe (A2) | `istKeineAngabeTextfeld(key, wert)` liefert `true`, wenn der Wert exakt `–` (En-Dash) oder `-` ist; angewendet ausschließlich an der generischen Parameterfeld-Zuordnung — das sind alle Parameterfelder außer `komplexitaet` (Preis, Last, Härte, Schaden, Waffengeschwindigkeit, Reichweite, Verteidigung, Schadensreduktion, Behinderung, Tick-Zuschlag; gegen `PARAMETER_FELDER` in `shared/src/itemKategorien.ts` verifiziert). Das Feld bleibt leer, es gibt **keine** Meldung. Name, Waffenkategorie, Attribute, Mindestattribute und Merkmale laufen über eigene Codezweige und sind nicht betroffen (dort gelten die bestehenden „–“-Regeln). |
+| Komplexitäts-Ausnahme | `komplexitaet` ist das einzige Parameterfeld ohne wörtlichen Textwert (Stufen-Panel): „Komplexität: –“ behält die bestehende Unbekannt-Meldung (eigener Zweig vor der generischen Zuordnung; automatisierter Test). |
+| Minus in Werten | Allein stehende Minuszeichen innerhalb von Werten (z. B. „1W6-1“) bleiben unverändert (automatisierter Test). |
+| Unverändert | Plain-Text ohne `**` verhält sich unverändert (das Stripping ist ein No-op); alle übrigen INT-000112-Regeln (Feldzuordnung je Kategorie, unbekannte/ungültige Angaben leer + Meldung, Duplikate, Ergebniszeile, Meldungstexte) bleiben unverändert. |
+
+### Datenformate
+
+- Kein neuer config-Schlüssel und keine neue Spalte: Stripping und
+  „–“-Regel wirken nur beim Einlesen; ein Feld mit „–“ wird gar nicht erst
+  in den config geschrieben.
+- Keine Migration: Bestandseinträge bleiben unverändert; der Import wirkt
+  nur auf neu angelegte Einträge.
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/itemImport.ts` | Neu: `itemImportFettmarkerEntfernen` (exportiert, globales Entfernen von `**`) — angewendet in `parseItemImport` vor Block-Erkennung und Feldzuordnung; neu: `istKeineAngabeTextfeld` (intern, `komplexitaet`-Ausnahme). Der Modul-Kommentar dokumentiert beide INT-000115-Regeln. |
+| `frontend/src/components/library/ItemsView.tsx` | Unverändert: das Frontend nutzt ausschließlich `parseItemImport`; Meldungs- und Ergebnisanzeige unverändert. |
+| `backend/src/items/item-import.test.ts` | Sechs neue automatisierte Tests (siehe „Prüfungen“); die bestehenden INT-000112-Tests bleiben unverändert grün. |
+
+### Datenfluss
+
+1. Datei lesen → `parseItemImport`: je Zeile zuerst
+   `itemImportFettmarkerEntfernen`, dann Block-Erkennung
+   (`itemImportKategorieVonZeile`) bzw. Ablage in Blockzeilen/Vorspann.
+2. `**Nahkampfwaffe**` wird wie `Nahkampfwaffe` als Kopfzeile erkannt;
+   `**Name:** Dornenhandschuh` wird wie `Name: Dornenhandschuh` zugeordnet.
+3. Parameterfelder: vor dem Schreiben in den config prüft
+   `istKeineAngabeTextfeld` — bei „–“/“-“ entfällt das Feld (ohne Meldung),
+   sonst gilt die bestehende Zuordnung.
+4. Plan und Lauf (`planItemImport`, `fuehreItemImportAus`) sind unverändert;
+   Duplikaterkennung, Ergebniszeile und Meldungsliste arbeiten wie zuvor
+   (QA TC-SF33-115-05: Zweitimport derselben Markdown-Datei → „0 importiert,
+   6 übersprungen.“, keine Dubletten).
+
+### Validierung
+
+- Der Parser bricht weiterhin nie ab; das Stripping verändert keine
+  Meldungstexte (das einzelne `*` im zitierten Wert bleibt erhalten — QA
+  TC-SF33-115-04: keine Meldung mit verfälschtem Zitat).
+- Es gibt keine serverseitige Importroute und keine serverseitige
+  Validierung des Dateiformats — unverändert reine Client-Funktion.
+
+### Fehlerverhalten
+
+- Vorspann ohne Kategorie-Label (z. B. „Name: Waffenliste“) erzeugt
+  weiterhin genau eine Meldung mit gekürztem Zeilenausschnitt.
+- „Komplexität: –“ → bestehende Unbekannt-Meldung („Komplexität „–“ ist
+  unbekannt — das Feld bleibt leer.“).
+- Alle übrigen Fehlerpfade (fehlgeschlagener POST, leere Datei, Datei ohne
+  Kategorie-Zeile) bleiben unverändert (QA TC-SF33-115-06 für die Datei
+  ohne Kategorie-Zeile).
+
+### Persistenz
+
+- Keine Migration, keine neue Route, keine Änderung am Datenmodell; der
+  Bestand (Katchingi, Heiltrank, Ration, Seil) bleibt unverändert (je
+  QA-Fall geprüft).
+
+### Sicherheitsgrenzen
+
+- Reiner Parser im Browser: keine neuen Endpunkte und keine neuen
+  Berechtigungswege; übertragen werden wie zuvor ausschließlich Name,
+  Beschreibung (`null`) und das config-JSON über POST `/api/library/items`.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- Projektprüfungen laut Profil: automatisierte Tests grün seit 01.01.2027
+  23:16 UTC (`automatedTestsGreenAt` des Tickets); laut Arbeitsauftrag
+  (AK 8) sind `npm test`, `npm run typecheck --workspace=backend` und
+  `npm run build --workspace=frontend` grün.
+- `backend/src/items/item-import.test.ts`: sechs neue automatisierte Tests —
+  Fettformatierung in der Kopfzeile, im Label-Präfix, in gemischten Werten,
+  Erhalt des einzelnen `*` („Teilbar(*)“, „*kursiv*“), A2 („–“ und „-“),
+  Werte mit Minuszeichen („1W6-1“) und die Komplexitäts-Ausnahme. Die
+  bestehenden INT-000112-Tests bleiben unverändert.
+- Review INT-000115 (PR #75): APPROVED ohne Findings (01.01.2027) — geprüft
+  wurden die Anwendung des Strippings vor Block-Erkennung und Feldzuordnung,
+  die Beschränkung auf `**`-Paare, die A2-Grenze gegen `PARAMETER_FELDER`,
+  die Unverändertheit der übrigen Zweige (u. a. „Komplexität: –“), die
+  Regressionsfreiheit für Plain-Text und die Frontend-Nutzung von
+  `parseItemImport` als einzige Parsing-Stelle; gemergt am 01.01.2027
+  23:18 UTC.
+- Manuelle QA am 01.01.2027 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `b1d7a00da1755d8e494c8e640c048a9f25b6f6a5`; nur synthetische
+  Testdaten „QA-*“, alle Testeinträge je Fall wieder entfernt, Bestand
+  unverändert bei 4 Items: Katchingi, Heiltrank, Ration, Seil, Konsole je
+  Fall ohne Fehler) — **6 von 6 PASSED**: TC-SF33-115-01 Markdown-Datei mit
+  `**`-Fettmarkierung und Vorzeile „Name: Waffenliste“ (6 Blöcke): „Import:
+  6 importiert, 0 übersprungen.“, Meldungsliste mit Vorzeilen-Meldung,
+  „Parierwaffe“-Stufe 0 verworfen, Komplexität „A“ unbekannt, „Handgemenge“
+  ungültig und unbekanntes Merkmal „Teilbar(*)“; keine Meldung zum Block mit
+  „Preis: –“/„Härte: –“; alle sechs Einträge „unvollständig“, Zähler 4 →
+  10 Items; TC-SF33-115-02 Detailprüfung (Name ohne „⁵“, Preis 6 L,
+  Komplexität „Geselle“, Attribute GEW/KRA, „Scharf II“; Block mit „–“:
+  keine Preis-/Härte-Zeile, keine Komplexitäts- und keine Merkmalsangabe);
+  TC-SF33-115-03 Plain-Text-Regression ohne `**` (3 Blöcke) unverändert
+  korrekt; TC-SF33-115-04 einzelnes `*` bleibt erhalten, „**Scharf** 2“ →
+  Merkmal „Scharf II“; TC-SF33-115-05 Zweitimport: „Import: 0 importiert,
+  6 übersprungen.“ mit je „übersprungen: Name existiert bereits“, keine
+  Dubletten; TC-SF33-115-06 Datei ohne Kategorie-Zeile: „0 importiert,
+  0 übersprungen.“ mit Vorspann-Meldung, kein Eintrag.
