@@ -5,6 +5,7 @@ import {
   ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN,
   ITEM_IMPORT_UEBERSPRUNGEN_GRUND,
   fuehreItemImportAus,
+  itemImportFettmarkerEntfernen,
   itemImportNameBereinigen,
   itemImportNameSchluessel,
   parseItemImport,
@@ -31,6 +32,11 @@ import {
  * 5. Duplikaterkennung (Bestand und innerhalb des Laufs), leere Namen und
  *    Blöcke ohne Namen.
  * 6. Leere Datei / Datei ohne Kopfzeile: keine Ausnahme, keine Einträge.
+ *
+ * INT-000115 (SF-000033): Markdown-Fettformatierung wird toleriert —
+ * `**`-Paare werden aus Kopfzeilen, Label-Präfixen und Wertanteilen entfernt,
+ * einzelne `*` bleiben erhalten; ein allein stehendes „–“/„-“ in
+ * wörtlichen Textfeldern bedeutet „keine Angabe“ (Annahme A2).
  */
 
 /** Die drei Beispielblöcke aus SF-000033. */
@@ -497,4 +503,263 @@ test('INT-000112: ein HTTP-Fehlerstatus wird wie ein Transportfehler behandelt',
   assert.equal(lauf.imported, 0);
   assert.equal(lauf.meldungen.length, 1);
   assert.equal(lauf.meldungen[0].grund, ITEM_IMPORT_SPEICHERN_FEHLGESCHLAGEN);
+});
+
+/* ------------------------------------------------------------------ */
+/* INT-000115: Markdown-Fettformatierung und „keine Angabe“ (A2)        */
+/* ------------------------------------------------------------------ */
+
+test('INT-000115: itemImportFettmarkerEntfernen entfernt nur `**`-Paare', () => {
+  assert.equal(itemImportFettmarkerEntfernen('**Nahkampfwaffe**'), 'Nahkampfwaffe');
+  assert.equal(itemImportFettmarkerEntfernen('**Name:** Khopesh'), 'Name: Khopesh');
+  assert.equal(
+    itemImportFettmarkerEntfernen('**Waffenkategorie:** Handgemenge'),
+    'Waffenkategorie: Handgemenge',
+  );
+  assert.equal(itemImportFettmarkerEntfernen('Merkmale: **Scharf** 2'), 'Merkmale: Scharf 2');
+  // Ein einzeln stehendes `*` bleibt erhalten; keine weitere Markdown-Syntax.
+  assert.equal(itemImportFettmarkerEntfernen('Merkmale: Teilbar(*)'), 'Merkmale: Teilbar(*)');
+  assert.equal(itemImportFettmarkerEntfernen('*kursiv*'), '*kursiv*');
+  assert.equal(itemImportFettmarkerEntfernen('# Überschrift'), '# Überschrift');
+});
+
+test('INT-000115: eine Markdown-Datei im Format des Auftraggebers wird vollständig importiert', () => {
+  // Nachbau der QA-Datei „qa-items-markdown-fett.md“ (TC-SF33-115-01):
+  // `**`-Fettmarkierung, zwei nachgestellte Leerzeichen je Kopf-/Feldzeile,
+  // Vorzeile „Name: Waffenliste“.
+  const datei = [
+    'Name: Waffenliste',
+    '',
+    '**Nahkampfwaffe**  ',
+    '**Waffenkategorie:** Klingenwaffen  ',
+    '',
+    '**Name:** QA-Khopesh⁵  ',
+    '**Preis:** 6 L  ',
+    '**Last:** 2  ',
+    '**Härte:** 6  ',
+    '**Komplexität:** G  ',
+    '**Schaden:** 1W10+1  ',
+    '**Waffengeschwindigkeit:** 7  ',
+    '**Attribute:** BEW+STÄ  ',
+    '**Mindestattribute:** BEW 2, STÄ 3  ',
+    '**Merkmale:** Scharf 2  ',
+    '',
+    '**Nahkampfwaffe**  ',
+    '**Waffenkategorie:** Klingenwaffen  ',
+    '',
+    '**Name:** QA-Parierdolch  ',
+    '**Preis:** 4 L  ',
+    '**Last:** 1  ',
+    '**Härte:** 5  ',
+    '**Komplexität:** U  ',
+    '**Schaden:** 1W6  ',
+    '**Waffengeschwindigkeit:** 6  ',
+    '**Attribute:** BEW+INT  ',
+    '**Mindestattribute:** BEW 2  ',
+    '**Merkmale:** Parierwaffe 0  ',
+    '',
+    '**Nahkampfwaffe**  ',
+    '**Waffenkategorie:** Klingenwaffen  ',
+    '',
+    '**Name:** QA-Fulnisch  ',
+    '**Preis:** 3 L  ',
+    '**Last:** 1  ',
+    '**Härte:** 5  ',
+    '**Komplexität:** A  ',
+    '**Schaden:** 1W6  ',
+    '**Waffengeschwindigkeit:** 6  ',
+    '**Attribute:** INT  ',
+    '**Mindestattribute:** INT 1  ',
+    '**Merkmale:** –  ',
+    '',
+    '**Nahkampfwaffe**  ',
+    '**Waffenkategorie:** Handgemenge  ',
+    '',
+    '**Name:** QA-Dornring  ',
+    '**Preis:** 8 L  ',
+    '**Last:** 1  ',
+    '**Härte:** 6  ',
+    '**Komplexität:** G  ',
+    '**Schaden:** 1W4  ',
+    '**Waffengeschwindigkeit:** 7  ',
+    '**Attribute:** STÄ  ',
+    '**Mindestattribute:** STÄ 2  ',
+    '**Merkmale:** –  ',
+    '',
+    '**Nahkampfwaffe**  ',
+    '**Waffenkategorie:** Klingenwaffen  ',
+    '',
+    '**Name:** QA-Sternwert  ',
+    '**Preis:** 2 L  ',
+    '**Last:** 1  ',
+    '**Härte:** 4  ',
+    '**Komplexität:** F  ',
+    '**Schaden:** 1W4  ',
+    '**Waffengeschwindigkeit:** 5  ',
+    '**Attribute:** STÄ  ',
+    '**Mindestattribute:** STÄ 1  ',
+    '**Merkmale:** Teilbar(*)  ',
+    '',
+    '**Nahkampfwaffe**  ',
+    '**Waffenkategorie:** Klingenwaffen  ',
+    '',
+    '**Name:** QA-Ohneangabe  ',
+    '**Preis:** –  ',
+    '**Last:** 1  ',
+    '**Härte:** –  ',
+    '**Schaden:** 1W8  ',
+    '**Waffengeschwindigkeit:** 5  ',
+    '**Attribute:** STÄ  ',
+    '**Merkmale:** –',
+  ].join('\n');
+
+  const ergebnis = parseItemImport(datei);
+  assert.equal(ergebnis.bloecke.length, 6);
+  // Die Vorzeile bleibt gemäß INT-000112 A1 kein Block und wird gemeldet.
+  assert.equal(ergebnis.meldungen.length, 1);
+  assert.match(ergebnis.meldungen[0].grund, /Nicht als Gegenstand erkannt/);
+  assert.match(ergebnis.meldungen[0].grund, /Waffenliste/);
+
+  const [khopesh, parierdolch, fulnisch, dornring, sternwert, ohneangabe] = ergebnis.bloecke;
+
+  // QA-Khopesh: alle Angaben werden übernommen („BEW“→GEW, „STÄ“→KRA).
+  assert.equal(khopesh.name, 'QA-Khopesh');
+  assert.equal(khopesh.config.waffenart, 'klingenwaffen');
+  assert.equal(khopesh.config.preis, '6 L');
+  assert.equal(readItemKomplexitaetsStufe(khopesh.config.komplexitaet), 'geselle');
+  assert.deepEqual(khopesh.config.attribute, ['GEW', 'KRA']);
+  const mindestKhopesh = readItemMindestattribute(khopesh.config.mindestattribute);
+  assert.deepEqual(mindestKhopesh.aktiv, ['GEW', 'KRA']);
+  assert.deepEqual(mindestKhopesh.werte, { GEW: '2', KRA: '3' });
+  assert.deepEqual(readItemMerkmalAuswahl(khopesh.config.merkmale), ['Scharf']);
+  assert.deepEqual(readItemMerkmalStufenAngezeigt(khopesh.config.merkmalStufen), { Scharf: 'II' });
+  assert.equal(khopesh.meldungen.length, 0);
+
+  // QA-Parierdolch: „Parierwaffe 0“ → Merkmal ohne Stufe + Meldung.
+  assert.equal(parierdolch.name, 'QA-Parierdolch');
+  assert.deepEqual(readItemMerkmalAuswahl(parierdolch.config.merkmale), ['Parierwaffe']);
+  assert.equal(parierdolch.config.merkmalStufen, undefined);
+  const meldungenParierdolch = parierdolch.meldungen.map(m => m.grund).join(' ');
+  assert.match(meldungenParierdolch, /Parierwaffe/);
+  assert.match(meldungenParierdolch, /0/);
+
+  // QA-Fulnisch: „Komplexität: A“ → leer + Meldung.
+  assert.equal(fulnisch.config.komplexitaet, undefined);
+  assert.match(fulnisch.meldungen.map(m => m.grund).join(' '), /„A"/);
+
+  // QA-Dornring: „Handgemenge“ ist keine gültige Nahkampf-Waffenart — die
+  // Waffenart bleibt leer, der Eintrag wird trotzdem angelegt.
+  assert.equal(dornring.config.waffenart, undefined);
+  assert.match(dornring.meldungen.map(m => m.grund).join(' '), /Handgemenge/);
+
+  // QA-Sternwert: das einzelne `*` in „Teilbar(*)“ bleibt unverändert.
+  assert.match(sternwert.meldungen.map(m => m.grund).join(' '), /Teilbar\(\*\)/);
+
+  // QA-Ohneangabe: „–“ in Preis und Härte ist „keine Angabe“ (Annahme A2),
+  // es gibt keine Meldung zu diesem Eintrag.
+  assert.equal(ohneangabe.name, 'QA-Ohneangabe');
+  assert.equal(ohneangabe.config.preis, undefined);
+  assert.equal(ohneangabe.config.haerte, undefined);
+  assert.equal(ohneangabe.config.last, '1');
+  assert.equal(ohneangabe.config.schaden, '1W8');
+  assert.deepEqual(readItemMerkmalAuswahl(ohneangabe.config.merkmale), []);
+  assert.equal(ohneangabe.meldungen.length, 0);
+
+  // Der Importplan legt alle sechs Blöcke an (0 übersprungen, 0 doppelt).
+  const plan = planItemImport(ergebnis, []);
+  assert.equal(plan.importieren.length, 6);
+  assert.equal(plan.ueberspringen.length, 0);
+  assert.equal(plan.doppelt.length, 0);
+});
+
+test('INT-000115: Fettmarker im Wertanteil werden entfernt, ein einzelner Stern bleibt', () => {
+  const ergebnis = parseItemImport([
+    '**Nahkampfwaffe**',
+    '**Waffenkategorie:** Klingenwaffen',
+    '',
+    '**Name:** QA-Sternschild',
+    '**Merkmale:** **Scharf** 2',
+    '',
+    '**Nahkampfwaffe**',
+    '**Waffenkategorie:** Klingenwaffen',
+    '',
+    '**Name:** QA-Sternwert',
+    '**Merkmale:** Teilbar(*)',
+  ].join('\n'));
+  assert.equal(ergebnis.bloecke.length, 2);
+
+  const [sternschild, sternwert] = ergebnis.bloecke;
+  // „**Scharf** 2“ wurde zu „Scharf 2“ ausgewertet und als gültiges Merkmal
+  // mit Stufe angelegt.
+  assert.deepEqual(readItemMerkmalAuswahl(sternschild.config.merkmale), ['Scharf']);
+  assert.deepEqual(readItemMerkmalStufenAngezeigt(sternschild.config.merkmalStufen), { Scharf: 'II' });
+  assert.equal(sternschild.meldungen.length, 0);
+
+  // „Teilbar(*)“ wird durch das Stripping nicht verfälscht (es wurde nur das
+  // `**`-Paar entfernt, nicht das einzelne Sternzeichen).
+  assert.equal(sternwert.meldungen.length, 1);
+  assert.match(sternwert.meldungen[0].grund, /Teilbar\(\*\)/);
+});
+
+test('INT-000115: ein allein stehendes „–“ oder „-“ in Textfeldern bedeutet „keine Angabe“ (Annahme A2)', () => {
+  const ergebnis = parseItemImport([
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    'Name: Testkeine Angabe',
+    'Preis: –',
+    'Last: 1',
+    'Härte: -',
+    'Schaden: 1W8',
+    '',
+    'Schild',
+    'Name: Testkeine Angabe Schild',
+    'Preis: -',
+    'Verteidigung: –',
+    'Behinderung: -',
+    'Tick-Zuschlag: –',
+  ].join('\n'));
+  assert.equal(ergebnis.bloecke.length, 2);
+
+  const [waffe, schild] = ergebnis.bloecke;
+  assert.equal(waffe.config.preis, undefined);
+  assert.equal(waffe.config.haerte, undefined);
+  assert.equal(waffe.config.last, '1');
+  assert.equal(waffe.config.schaden, '1W8');
+  assert.equal(waffe.meldungen.length, 0);
+
+  assert.equal(schild.config.preis, undefined);
+  assert.equal(schild.config.verteidigung, undefined);
+  assert.equal(schild.config.behinderung, undefined);
+  assert.equal(schild.config.tickZuschlag, undefined);
+  assert.equal(schild.meldungen.length, 0);
+});
+
+test('INT-000115: Minuszeichen innerhalb von Werten bleiben unverändert', () => {
+  const ergebnis = parseItemImport([
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    'Name: Testminus im Wert',
+    'Schaden: 1W6-1',
+    'Preis: 2 L',
+  ].join('\n'));
+  const block = ergebnis.bloecke[0];
+  assert.equal(block.config.schaden, '1W6-1');
+  assert.equal(block.config.preis, '2 L');
+  assert.equal(block.meldungen.length, 0);
+});
+
+test('INT-000115: „Komplexität: –“ bleibt bei der bestehenden Unbekannt-Meldung (kein Textfeld)', () => {
+  // „Komplexität“ ist ein Stufen-Panel und gehört nicht zu den wörtlichen
+  // Textfeldern der Annahme A2 — der allein stehende Strich wird gemeldet.
+  const ergebnis = parseItemImport([
+    'Nahkampfwaffe',
+    'Waffenkategorie: Klingenwaffen',
+    'Name: Testkomplexitaet Strich',
+    'Komplexität: –',
+  ].join('\n'));
+  const block = ergebnis.bloecke[0];
+  assert.equal(block.config.komplexitaet, undefined);
+  assert.equal(block.meldungen.length, 1);
+  assert.match(block.meldungen[0].grund, /Komplexität/);
+  assert.match(block.meldungen[0].grund, /–/);
 });
