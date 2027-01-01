@@ -21,6 +21,16 @@
  * Der Parser ist rein (kein Netzzugriff, kein Zustand) und deshalb direkt
  * automatisiert testbar; die Duplikaterkennung und das Anlegen der Einträge
  * passieren im Frontend (Muster des Reiters „Stärken“).
+ *
+ * INT-000115 (SF-000033): Markdown-Fettformatierung wird toleriert. Vor der
+ * Block-Erkennung und der Feldzuordnung werden `**`-Fettmarker aus jeder
+ * Zeile entfernt — „**Nahkampfwaffe**“ ist damit dieselbe Kopfzeile wie
+ * „Nahkampfwaffe“, „**Name:** Khopesh“ ergibt Label „Name“ und Wert
+ * „Khopesh“. Nur `**`-Paare werden entfernt; ein einzeln stehendes `*`
+ * bleibt erhalten (z. B. „Teilbar(*)“). Keine weitere Markdown-Syntax wird
+ * interpretiert (keine `#`-Überschriften, kein `*kursiv*`, keine
+ * Listenpunkte). Nachgestellte doppelte Leerzeichen (Markdown-Zeilenumbruch)
+ * sind durch das bestehende Trimming abgedeckt.
  */
 
 import { ATTRIBUTE_KEYS, type AttributeKey } from './attributes'
@@ -153,6 +163,20 @@ export function itemImportKategorieVonZeile(zeile: string): ItemKategorieKey | n
   return KATEGORIE_NACH_LABEL.get(zeile.trim().toLowerCase()) ?? null
 }
 
+/**
+ * INT-000115 (SF-000033): Entfernt Markdown-Fettmarker aus einer Zeile.
+ *
+ * Es werden ausschließlich die beiden Sterne eines Fett-Markers (`**`)
+ * entfernt — bei „**Nahkampfwaffe**“ (Kopfzeile), „**Name:** Khopesh“
+ * (Label-Präfix) und „Merkmale: **Scharf** 2“ (reiner Wertanteil) gleicher-
+ * maßen. Ein einzeln stehendes `*` bleibt unverändert, damit Werte wie
+ * „Teilbar(*)“ nicht verfälscht werden. Keine weitere Markdown-Syntax wird
+ * interpretiert (keine `#`-Überschriften, kein `*kursiv*`, keine Listenpunkte).
+ */
+export function itemImportFettmarkerEntfernen(zeile: string): string {
+  return zeile.replace(/\*\*/g, '')
+}
+
 /** Bildet ein Attribut-Kürzel (inkl. „BEW“/„STÄ“) auf das App-Schema ab. */
 function attributKeyAusToken(token: string): AttributeKey | null {
   const norm = token.trim().toUpperCase()
@@ -171,6 +195,24 @@ function komplexitaetKey(wert: string): string | null {
     s => s.label.toUpperCase() === wert.trim().toUpperCase() || s.key.toUpperCase() === norm,
   )
   return ausgeschrieben ? ausgeschrieben.key : null
+}
+
+/**
+ * INT-000115 (Annahme A2): Ein allein stehendes „–“ (En-Dash) oder „-“ in
+ * einem wörtlichen Textfeld bedeutet „keine Angabe“ — das Feld bleibt leer
+ * und es gibt keine Meldung (konsistent zu den bereits entschiedenen
+ * „–“-Regeln bei Merkmalen und Mindestattributen). Allein stehende
+ * Minuszeichen innerhalb von Werten (z. B. „1W6-1“) bleiben unverändert.
+ *
+ * Betrifft genau die Parameter-Textfelder (Preis, Last, Härte, Schaden,
+ * Waffengeschwindigkeit, Reichweite, Verteidigung, Schadensreduktion,
+ * Behinderung, Tick-Zuschlag); „Komplexität“ ist das einzige Parameterfeld
+ * ohne wörtlichen Textwert (Stufen-Panel) — dort gilt die bestehende
+ * Unbekannt-Meldung.
+ */
+function istKeineAngabeTextfeld(key: string, wert: string): boolean {
+  if (key === 'komplexitaet') return false
+  return wert === '–' || wert === '-'
 }
 
 /* ------------------------------------------------------------------ */
@@ -192,7 +234,11 @@ export function parseItemImport(text: string): ItemImportParseErgebnis {
   const vorspann: string[] = []
   let aktuell: RawBlock | null = null
 
-  for (const zeile of zeilen) {
+  for (const rohZeile of zeilen) {
+    // INT-000115: Markdown-Fettmarker (`**`) werden vor der Block-Erkennung
+    // und der Feldzuordnung entfernt — gleichermaßen für Kategorie-Kopfzeilen,
+    // Label-Präfixe und reine Wertanteile.
+    const zeile = itemImportFettmarkerEntfernen(rohZeile)
     const kategorie = itemImportKategorieVonZeile(zeile)
     if (kategorie) {
       aktuell = { kategorie, zeilen: [] }
@@ -320,7 +366,9 @@ function parseItemImportBlock(raw: RawBlock): ItemImportBlock {
       )
       continue
     }
-    if (wert !== '') config[key] = wert
+    // INT-000115 (Annahme A2): Ein allein stehendes „–“ oder „-“ bedeutet
+    // „keine Angabe“ — das Feld bleibt leer, ohne Meldung.
+    if (wert !== '' && !istKeineAngabeTextfeld(key, wert)) config[key] = wert
   }
 
   // 5. Attribute (nur bei den beiden Waffenkategorien).
