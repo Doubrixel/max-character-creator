@@ -17,9 +17,12 @@ import {
   itemMerkmalStufeEingabeWert,
   itemMerkmalStufeRoemisch,
   itemNachbearbeitetFlag,
+  itemNachbearbeitetListeAnwenden,
+  itemSpeichernAusfuehren,
   erstelleSchreibkette,
   setzeNachbearbeitetHaken,
   MELDUNG_NACHBEARBEITET,
+  MELDUNG_ITEM_SPEICHERN,
   type ItemServerZugriff,
   itemParameterFelder,
   itemVerfuegbarkeitLabel,
@@ -310,11 +313,18 @@ export default function ItemsView() {
       importBekannteNamenRef.current = sorted.map(entry => entry.name)
       // INT-000113: Das gespeicherte Flag „Nachbearbeitet“ je Eintrag merken —
       // es wird beim Speichern im Formular übernommen (die Markierung geht
-      // sonst verloren).
-      const flags: Record<string, boolean> = {}
-      for (const entry of sorted) flags[entry.id] = readItemNachbearbeitet(entry.config)
-      nachbearbeitetFlagRef.current = { ...nachbearbeitetFlagRef.current, ...flags }
-      setEntries(sorted)
+      // sonst verloren). Das Flag wird dabei MONOTON behandelt: Ein bereits
+      // erfolgreich gespeichertes Flag wird durch einen älteren
+      // Server-Schnappschuss ohne Flag nicht zurückgesetzt — die Markierung
+      // kehrt dadurch nicht wieder (AK 4).
+      const angewendet = itemNachbearbeitetListeAnwenden(
+        sorted.map(entry => ({ id: entry.id, config: entry.config })),
+        nachbearbeitetFlagRef.current,
+      )
+      nachbearbeitetFlagRef.current = { ...nachbearbeitetFlagRef.current, ...angewendet.flags }
+      setEntries(
+        sorted.map((entry, index) => ({ ...entry, config: angewendet.eintraege[index].config ?? null })),
+      )
       setLoading(false)
     } catch {
       setLoading(false)
@@ -542,6 +552,9 @@ export default function ItemsView() {
     // wenn ein laufender Haken-Vorgang abgeschlossen ist. Damit kann das
     // Flag „Nachbearbeitet“ nicht verloren gehen, auch wenn während des
     // Haken-Vorgangs gespeichert wird (Entscheidung 3 / AK 5).
+    // INT-000113: Nur ein erfolgreiches Speichern schließt das Formular — im
+    // Fehlerfall bleibt die Eingabe erhalten.
+    let gespeichert = false
     try {
       await schreibketteRef.current.ausfuehren(async () => {
         // INT-000113: Der config-Aufbau liegt als reine Funktion im
@@ -598,27 +611,52 @@ export default function ItemsView() {
           description: description.trim() || null,
         }
         if (bearbeiteterId) {
-          await fetch(`${API_BASE}/api/library/items/${bearbeiteterId}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
+          // INT-000113: Ein HTTP-Fehlerstatus wird ausgewertet (nicht nur ein
+          // abgelehnter Request) — ein Fehlerstatus wird gemeldet, das Formular
+          // bleibt offen.
+          const ergebnis = await itemSpeichernAusfuehren(async () => {
+            const res = await fetch(`${API_BASE}/api/library/items/${bearbeiteterId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+            return { ok: res.ok, status: res.status }
           })
+          if (!ergebnis.ok) {
+            reportApiError(ergebnis.meldung ?? MELDUNG_ITEM_SPEICHERN)
+            return
+          }
         } else {
-          await fetch(`${API_BASE}/api/library/items`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
+          const ergebnis = await itemSpeichernAusfuehren(async () => {
+            const res = await fetch(`${API_BASE}/api/library/items`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+            return { ok: res.ok, status: res.status }
           })
+          if (!ergebnis.ok) {
+            reportApiError(ergebnis.meldung ?? MELDUNG_ITEM_SPEICHERN)
+            return
+          }
         }
+        // INT-000113: Das Nachladen der Liste läuft im selben Kettenvorgang —
+        // ein Listen-Schnappschuss kann so nicht parallel zu einem Haken-Vorgang
+        // entstehen und die Markierung wiederherstellen.
+        gespeichert = true
+        await load()
       })
     } catch {
       // INT-000113: Ein Fehler beim Speichern wird gemeldet (keine
       // unbehandelte Promise-Rejection, keine Konsolenfehler).
-      reportApiError('Der Eintrag konnte nicht gespeichert werden')
+      reportApiError(MELDUNG_ITEM_SPEICHERN)
     }
+    // INT-000113: Das Formular wird nur bei einem erfolgreichen Speichern
+    // geschlossen — im Fehlerfall bleibt die Eingabe erhalten, damit der
+    // Vorgang wiederholt werden kann (kein Datenverlust).
+    if (!gespeichert) return
     resetForm()
     setShowForm(false)
-    load()
   }
 
   const handleDelete = async (id: string) => {

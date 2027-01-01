@@ -29,10 +29,17 @@
  * `backend/src/items/item-nachbearbeitet-ablauf.test.ts`).
  */
 
-import { itemNachbearbeitetSetzen, itemNachbearbeitetSetzbar } from './itemVollstaendigkeit'
+import {
+  itemNachbearbeitetSetzen,
+  itemNachbearbeitetSetzbar,
+  readItemNachbearbeitet,
+} from './itemVollstaendigkeit'
 
 /** Meldung an den Anwender, wenn der Haken nicht gespeichert werden konnte. */
 export const MELDUNG_NACHBEARBEITET = 'Der Haken „Nachbearbeitet" konnte nicht gespeichert werden'
+
+/** Meldung an den Anwender, wenn ein Eintrag nicht gespeichert werden konnte. */
+export const MELDUNG_ITEM_SPEICHERN = 'Der Eintrag konnte nicht gespeichert werden'
 
 /**
  * Die Schreibkette: Sie führt die angestoßenen Vorgänge nacheinander aus.
@@ -142,4 +149,115 @@ export async function setzeNachbearbeitetHaken(
   }
   if (!ok) return { ok: false, config: null, meldung: MELDUNG_NACHBEARBEITET }
   return { ok: true, config, meldung: null }
+}
+
+/**
+ * INT-000113 (SF-000033): Das Flag „Nachbearbeitet“ beim Nachladen der Liste.
+ *
+ * Ein Listen-Nachladen (GET der Items) kann einen älteren Server-Schnappschuss
+ * liefern, der das inzwischen gespeicherte Flag „Nachbearbeitet“ noch nicht
+ * enthält. Ein solcher Schnappschuss darf das Flag nicht zurücksetzen — die
+ * Markierung würde sonst wiederkehren, obwohl der Eintrag nachbearbeitet ist
+ * (Verstoß gegen Entscheidung 3 und Abnahmekriterium 4).
+ *
+ * Das Flag wird deshalb monoton behandelt: Ein bereits erfolgreich
+ * gespeichertes Flag bleibt erhalten, und der config des Eintrags wird um das
+ * Flag ergänzt (der übrige Inhalt des Serverstands bleibt unverändert).
+ */
+export function itemNachbearbeitetFlagMergen(
+  config: string | null | undefined,
+  flagGespeichert: boolean,
+): string | null | undefined {
+  if (!flagGespeichert) return config
+  if (readItemNachbearbeitet(config)) return config
+  const roh = config ?? ''
+  const gemergt = itemNachbearbeitetSetzen(roh, true)
+  // Ein nicht verwertbarer Bestand bleibt unverändert (kein Datenverlust) —
+  // das Flag lässt sich dort nicht setzen.
+  if (gemergt === roh) return config
+  return gemergt
+}
+
+/** Ein Eintrag der Item-Liste (für das Nachladen). */
+export interface ItemListenEintrag {
+  id: string
+  config: string | null | undefined
+}
+
+/**
+ * Das Ergebnis des Nachladens der Item-Liste: die anzuzeigenden Einträge und
+ * die gemerkten Flags „Nachbearbeitet“ je Eintrag.
+ */
+export interface ItemListenAnwendung {
+  /** Die Einträge der Liste (mit dem ggf. ergänzten Flag). */
+  eintraege: ItemListenEintrag[]
+  /** Die Flags je Eintrag (monoton: einmal gesetzt, immer gesetzt). */
+  flags: Record<string, boolean>
+}
+
+/**
+ * Wendet einen Serverstand der Item-Liste auf den lokalen Stand an.
+ *
+ * Für jeden Eintrag gilt: Das Flag „Nachbearbeitet“ ist gesetzt, wenn der
+ * Serverstand es enthält ODER wenn es lokal erfolgreich gespeichert wurde. Der
+ * config des Eintrags wird um das Flag ergänzt, damit die Markierung und der
+ * Haken nicht wiederkehren (der Rest des Serverstands bleibt unverändert).
+ */
+export function itemNachbearbeitetListeAnwenden(
+  serverEintraege: ItemListenEintrag[],
+  gespeicherteFlags: Record<string, boolean>,
+): ItemListenAnwendung {
+  const flags: Record<string, boolean> = {}
+  const eintraege = serverEintraege.map(entry => {
+    const lokalFlag = gespeicherteFlags[entry.id] === true
+    const serverFlag = readItemNachbearbeitet(entry.config)
+    flags[entry.id] = serverFlag || lokalFlag
+    return { ...entry, config: itemNachbearbeitetFlagMergen(entry.config, lokalFlag) }
+  })
+  return { eintraege, flags }
+}
+
+/** Die Antwort des Servers auf einen Speichervorgang. */
+export interface ItemSpeichernAntwort {
+  /** War der Vorgang erfolgreich (`res.ok`)? */
+  ok: boolean
+  /** Der HTTP-Status (für die Meldung an den Anwender). */
+  status?: number
+}
+
+/** Das Ergebnis eines Speichervorgangs im Formular. */
+export interface ItemSpeichernErgebnis {
+  /** Wurde gespeichert? Nur dann wird das Formular geschlossen. */
+  ok: boolean
+  /** Meldung an den Anwender (nur wenn `ok` false). */
+  meldung: string | null
+  /** Der HTTP-Status des Fehlers (falls vorhanden). */
+  status: number | null
+}
+
+/**
+ * Führt einen Speichervorgang aus und wertet ihn aus.
+ *
+ * Ein abgelehnter Request (Netzwerkabbruch) und ein HTTP-Fehlerstatus werden
+ * gleich behandelt: Das Ergebnis meldet den Fehler, das Formular bleibt offen
+ * (die Eingabe geht nicht verloren, der Vorgang kann wiederholt werden). Nur
+ * ein erfolgreiches Speichern schließt das Formular.
+ */
+export async function itemSpeichernAusfuehren(
+  speichern: () => Promise<ItemSpeichernAntwort>,
+): Promise<ItemSpeichernErgebnis> {
+  let antwort: ItemSpeichernAntwort
+  try {
+    antwort = await speichern()
+  } catch {
+    // Der Server ist nicht erreichbar — der Vorgang ist fehlgeschlagen.
+    return { ok: false, meldung: MELDUNG_ITEM_SPEICHERN, status: null }
+  }
+  if (antwort.ok) return { ok: true, meldung: null, status: null }
+  const status = typeof antwort.status === 'number' ? antwort.status : null
+  return {
+    ok: false,
+    meldung: status !== null ? `${MELDUNG_ITEM_SPEICHERN} (HTTP ${status})` : MELDUNG_ITEM_SPEICHERN,
+    status,
+  }
 }
