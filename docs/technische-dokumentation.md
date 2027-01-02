@@ -5055,3 +5055,158 @@ Regeltext) sowie jede Änderung am Datenmodell der Bibliothek.
   Findings, gemergt am 02.01.2027 12:58 UTC.
 - Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
   UI-Abnahme erfolgte über die QA-Testfälle TC-AUSR-01 bis TC-AUSR-16.
+
+---
+
+## Ausrüstungs-Reiter: Beschreibungsbereich sticky beim vertikalen Scrollen (INT-000126 / SF-000035)
+
+Ziel-Ticket INT-000126 (SF-000035, Nacharbeit zum abgeschlossenen INT-000125 auf
+Basis eines Auftraggeberkommentars vom 02.01.2027; Umfang ausschließlich dieser
+eine Verhaltensfix): Im Ausrüstungs-Reiter der Chronik bleibt der
+Beschreibungsbereich (drittes Drittel) beim vertikalen Scrollen der Shop-Liste
+(Shop offen, Warenkorb im zweiten Drittel) und der Inventarliste (Shop
+geschlossen) im sichtbaren Bereich, sodass die Beschreibung eines unten
+angeklickten Items ohne Zurückscrollen lesbar ist. Alle übrigen Verhaltensweisen
+des Reiters — Geldbeutel, Shop-Liste mit Filtern, Warenkorb, Kauf,
+Angelegt-Schieberegler, Verkauf, Ressourcen-Anzeige — bleiben unverändert
+(Regression INT-000125). Stand: 02.01.2027. Dokumentiert ist ausschließlich das
+implementierte und QA-geprüfte Verhalten (PR #83, Review APPROVED ohne Findings,
+gemergt 02.01.2027 17:41 UTC; automatisierte Tests grün seit 02.01.2027 17:37 UTC
+(`automatedTestsGreenAt` des Tickets); QA-Testfälle am 02.01.2027 18:05 UTC auf
+QA-Commit `18ab445cbaf44a0e0828f07ab5c86705506ccdeb` **9 von 9 PASSED**).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: jede fachliche, speichernde oder backendseitige Änderung (kein
+Datenmodell- und kein Backend-Change), neue Funktionalität über den Sticky-Fix
+hinaus sowie jede Änderung am Charakterbogen-Reiter oder an der Bibliothek.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Sticky (Fensterbreite ≥ 1280 px) | Der Beschreibungsbereich klebt beim vertikalen Scrollen sticky im sichtbaren Viewport — mit offenem Shop (Shop-Liste und Warenkorb scrollen) und geschlossenem Shop (Inventarliste scrollt); die Beschreibung eines unten angeklickten Items erscheint sofort im sichtbaren Bereich (TC-AUSR-STICKY-SHOP, TC-AUSR-STICKY-INVENTAR). |
+| Klebe-Abstand | Der Abstand zum oberen Rand orientiert sich an den ebenfalls sticky klebenden Balken „Attribute“/„Abgeleitete Werte“ (INT-000095; `.chronicle-bars` klebt bei `top: 0` mit opakem Hintergrund): `top: calc(var(--ausruestung-balken-hoehe, 0px) + 20px)` — der opak klebende Balken verdeckt die Beschreibungskarte nicht (TC-AUSR-STICKY-CONTROLS). |
+| Kartenhöhe | Die Beschreibungskarte ist auf `max-height: calc(100vh − Balkenhöhe − 40px)` begrenzt und scrollt bei sehr langen Beschreibungen innen (`overflow-y: auto`) — die Karte bleibt vollständig im Viewport (A1/A3). |
+| Verdeckungsfreiheit | Shop-Liste, Warenkorb (Mengenänderung, Entfernen, Kaufen), Geldbeutel-Felder, Verkaufen- und Shop-Buttons bleiben erreichbar; kein überlappendes Abschneiden von Text (TC-AUSR-STICKY-CONTROLS). |
+| Schmale Viewports (< 1280 px) | Keine Sticky-Regeln: Die Drittel bleiben gestapelt im normalen Seitenfluss; gefordert und geprüft ist nur ein lesbares, unverschnittenes, bedienbares Layout (TC-AUSR-STICKY-SCHMAL; gemäß Arbeitsauftrag freigestellt, ob sticky dort greift). |
+| Regression | Der gesamte Ausrüstungs-Reiter bleibt funktionsfähig: Geldbeutleintrag mit Umrechnungshinweis, Shop-Filter und Namenssuche, Warenkorb-Persistenz beim Schließen, Kauf mit/ohne ausreichend Geld, Angelegt-Schieberegler, Verkauf mit Stückzahl-Dialog und Lunare-Gutschrift, Ressourcen ohne „Zuweisen“-Button; Charakterbogen-Reiter und Bibliothek unverändert (TC-AUSR-REG-* und TC-AUSR-NEG-*). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Messung der Balkenhöhe: `balkenRef` am gemeinsamen Balkenbereich (`.chronicle-bars`, in beiden Reitern gerendert, solange Attribute bzw. abgeleitete Werte vorhanden sind) und `ausruestungPanelRef` am Tabpanel `panel-ausruestung`. Ein `useEffect` an `[aktiverReiter]` setzt die gemessene `offsetHeight` als CSS-Variable `--ausruestung-balken-hoehe` am Panel (`style.setProperty`); ein `ResizeObserver` am Balken hält die Variable nach (die Balkenhöhe hängt von Kachel-Reihen und Fensterbreite ab); ohne Balken greift ein `0px`-Fallback. Im Bogen-Reiter existiert das Panel nicht — der Effekt endet frühzeitig (no-op). |
+| `frontend/src/components/chronicle/AusruestungView.tsx` | Das dritte Drittel trägt zusätzlich die Klasse `ausruestung-detail-slot`, die Beschreibungskarte (section mit `styles.karte` und `aria-label="Beschreibung"`) zusätzlich `ausruestung-beschreibung-karte`; `styles.karte` setzt keine Inline-Eigenschaft, die diese Klassen überschreiben würde. Alle sonstigen Inhalte, Zustände und Aktionen der View sind unverändert. |
+| `frontend/src/theme.css` | Neuer, namensraumgetrennter INT-000126-Block, ausschließlich innerhalb `@media (min-width: 1280px)`: `.ausruestung-detail-slot { position: sticky; top: calc(var(--ausruestung-balken-hoehe, 0px) + 20px); }` und `.ausruestung-beschreibung-karte { max-height: calc(100vh − var(--ausruestung-balken-hoehe, 0px) − 40px); overflow-y: auto; }`. |
+| Layout-Basis (INT-000125, unverändert) | `.ausruestung-layout` (Flex mit `gap: 20px`, `align-items: flex-start`) gibt dem sticky Flex-Kind den Reiseraum im Container; `.ausruestung-drittel` bleibt `flex: 1 1 0`; unterhalb von 1280 px stapelt das bestehende `@media (max-width: 1279px)` die Drittel. |
+| Scrollpfad (Review-Prüfung) | Auf dem Pfad `app-container → app-main → chronicle-layout → chronicle-sheet → tabpanel → ausruestung-layout` gibt es keinen `overflow`-Ahnen — Sticky wirkt auf den Viewport-Scroll, gleiches Muster wie die produktiven Stickies der Chronik (INT-000095/096). |
+
+### Datenfluss
+
+1. Reiter „Ausrüstung“ öffnen → das Tabpanel `panel-ausruestung` (mit
+   `ausruestungPanelRef`) wird gerendert; Kopf- und Balkenbereich stehen darüber.
+2. Der Mess-Effekt (`useEffect` an `[aktiverReiter]`) liest die `offsetHeight`
+   des Balkenbereichs und setzt `--ausruestung-balken-hoehe` am Panel; der
+   `ResizeObserver` hält die Variable nach; ohne Balken bleibt sie `0px`.
+3. `.ausruestung-detail-slot` klebt bei `Balkenhöhe + 20px`; die
+   Beschreibungskarte bleibt mit ihrer Höhenbegrenzung vollständig im Viewport,
+   sehr lange Beschreibungen scrollen innerhalb der Karte.
+4. Auswahl eines Items am Ende einer langen Shop- oder Inventarliste → der
+   Karteninhalt wechselt sofort; die klebende Karte liegt im sichtbaren
+   Bereich, ohne Zurückscrollen (A1/A2).
+5. Reiterwechsel → der Effekt läuft erneut und misst neu; im Bogen-Reiter endet
+   er ohne Panel als No-op (verhaltensneutral).
+
+### Validierung
+
+- Reine Darstellungslogik: keine neue Eingabe-, Speicher- oder Geschäftsregel;
+  kein Backend- und kein Datenmodell-Change; der Diff ist rein additiv
+  (Klassen, Refs, namensraumgetrennter CSS-Block).
+- Sticky-Regeln gelten ausschließlich ab 1280 px Fensterbreite — deckungsgleich
+  mit dem bestehenden Stapel-Breakpoint (`max-width: 1279px`) und der
+  Sticky-Grenze der Balken (INT-000095).
+- Die CSS-Variable ist überall mit `0px`-Fallback gelesen
+  (`var(--ausruestung-balken-hoehe, 0px)`); es gibt keine harte Abhängigkeit
+  vom Vorhandensein der Balken.
+
+### Fehlerverhalten
+
+- Kein Balkenbereich (leere Attribut- und abgeleitete-Werte-Listen):
+  `0px`-Fallback — die Karte klebt direkt unterhalb des Kopfbereichs; kein
+  Fehlerzustand.
+- Sehr lange Beschreibungen: Innen-Scroll der Karte; die Karte verlässt den
+  Viewport nicht.
+- Schmale Viewports: keine Sticky-Regeln — normaler Seitenfluss, alle Inhalte
+  erreichbar und unverschnitten (TC-AUSR-STICKY-SCHMAL).
+- Kein neuer Fehlerpfad: alle bestehenden Lade- und Aktionsfehler des Reiters
+  (API-Ausfall, abgewiesener Kauf, Verkaufs-Sperre) bleiben unverändert.
+
+### Persistenz
+
+- Keine Änderung an gespeicherten Daten, Datenbankschema, Routen oder
+  Migration: Die Sticky-Anzeige wird bei jedem Öffnen aus dem Layout berechnet;
+  Geldbeutel, Inventar, Stückzahlen und Angelegt-Markierungen bleiben wie in
+  INT-000125 im Charakterzustand gespeichert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; die Änderung ist
+  reines Client-/CSS-Layout und verarbeitet keine Geheimnisse oder sensiblen
+  Daten.
+
+### Betroffene Dateien
+
+| Datei | Änderung |
+|---|---|
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | `balkenRef` am Balkenbereich, `ausruestungPanelRef` am Ausrüstungs-Tabpanel, Mess-Effekt (`useEffect` an `[aktiverReiter]`, `ResizeObserver`, `0px`-Fallback) samt INT-000126-Kommentar. |
+| `frontend/src/components/chronicle/AusruestungView.tsx` | Klassen `ausruestung-detail-slot` (drittes Drittel) und `ausruestung-beschreibung-karte` (Beschreibungskarte) samt Kommentar; sonst unverändert. |
+| `frontend/src/theme.css` | Namensraumgetrennter INT-000126-CSS-Block (sticky Slot, Kartenhöhe mit Innen-Scroll, `@media (min-width: 1280px)`). |
+| `docs/anwenderhandbuch.md` | Ausrüstungs-Abschnitt: Sticky-Verhalten des Beschreibungsbereichs dokumentiert (Stand-Hinweis, drittes Drittel, Schritt 10, Erwartete Rückmeldungen). |
+| `docs/technische-dokumentation.md` | Dieser Abschnitt. |
+| `README.md` | Doku-Kurzreferenz: INT-000126 ergänzt. |
+
+### Prüfungen
+
+- Projektprüfungen laut Profil: `npm test`,
+  `npm run typecheck --workspace=backend` und
+  `npm run build --workspace=frontend` — grün (automatisierte Tests grün seit
+  02.01.2027 17:37 UTC, `automatedTestsGreenAt` des Tickets). Der Diff ist
+  frontendseitig rein additiv; die Backend-Tests sind davon unberührt.
+- Review INT-000126 (PR #83): APPROVED ohne Findings — geprüft wurden die
+  Sticky-Mechanik (sticky Flex-Kind mit Reiseraum durch `align-items:
+  flex-start`, kein `overflow`-Ahne auf dem Scrollpfad, gleiches Muster wie
+  INT-000095/096), die Verdeckungsfreiheit (opak klebende Balken, gemessener
+  Klebe-Abstand mit `ResizeObserver` und `0px`-Fallback, Kartenhöhe mit
+  Innen-Scroll, keine überschreibenden Inline-Styles), die schmalen Viewports
+  (Sticky-Regeln nur `@media (min-width: 1280px)`, passend zum
+  Stapel-Breakpoint), die Regression (Diff rein additiv; Geldbeutel,
+  Shop-Filter, Warenkorb, Kauf, Schieberegler, Verkauf, Ressourcen,
+  Charakterbogen-Reiter und das INT-000096-Detailfenster unverändert; der
+  Ref-Anbau ist im Bogen-Reiter verhaltensneutral) und die Testabdeckung (kein
+  Frontend-Unit-Test-Harness vorhanden — projektübliche manuelle QA für
+  Layout-Änderungen).
+- Manuelle QA am 02.01.2027 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `18ab445cbaf44a0e0828f07ab5c86705506ccdeb`, per `/api/health`
+  verifiziert; Charakter „QA-Ausruestung-T01“, Desktop-Viewport,
+  Accessibility Tree inkl. Bounding-Boxen; ausschließlich synthetische
+  Testdaten, Bestandsdaten wurden testkonform geändert) — **9 von 9 PASSED**:
+  TC-AUSR-STICKY-SHOP Klick auf „Zweihänder“ am Ende der 22-zeiligen
+  Shop-Liste zeigt die Beschreibung sofort im Viewport (Box top 254, bottom
+  648 bei 720 px Höhe), kein Zurückscrollen nötig; TC-AUSR-STICKY-INVENTAR
+  dasselbe mit geschlossenem Shop in der 22-zeiligen Inventarliste (letzter
+  Eintrag „Skavona ×1“, bottom 677 ≤ 720); die Beschreibung folgt der Auswahl;
+  TC-AUSR-STICKY-CONTROLS keine verdeckten bedienbaren Inhalte —
+  Kaufen-Klick, Shop-Mengenpfeile und alle Warenkorb-Steuerungen am Listenende
+  klickbar und wirksam, nichts gekauft; TC-AUSR-STICKY-SCHMAL 1000×720:
+  Drittel-Stapel lesbar und bedienbar, keine Überlappungen und keine
+  abgeschnittenen Texte, Sticky dort freigestellt; TC-AUSR-REG-FILTER
+  Waffenart-Filter, Namenssuche, Leer-Hinweis und Warenkorb-Persistenz beim
+  Schließen/Wiederöffnen; TC-AUSR-REG-KAUF Kauf mit ausreichend Geld
+  (Inventar +1, Lunare exakt gesenkt, Solare/Telare unverändert);
+  TC-AUSR-REG-VERKAUF Angelegt-Sperre mit Hinweistext, Stückzahl-Dialog,
+  Erlös in Lunaren, Ressourcen ohne „Zuweisen“-Button; TC-AUSR-NEG-KAUF-GELD
+  abgewiesener Kauf ohne Abbuchung mit `role="alert"`;
+  TC-AUSR-NEG-VERKAUF-ANGELEGT angelegtes Item nicht verkaufbar (deaktivierter
+  Button mit Hinweistext, kein Dialog). Einziger Konsolenfehler war der
+  erwartete abgewiesene Kauf-Request des Negativfalls.
