@@ -226,6 +226,17 @@
     saving the entry in the form. Covered by five new automated tests in
     `backend/src/items/item-nachbearbeitet-ablauf.test.ts`; QA on 2027-01-02
     passed all 7 cases TC-INT116-01 to TC-INT116-07; PR #77 was merged on
+    2027-01-02. It also covers the reworked resources (INT-000117 / SF-000034):
+    the renaming of Geld → Vermögen, Ruf → Ansehen, Organisation → Zuflucht and
+    Lehrmeister → Mentor everywhere (ancestry, creation steps 6 and 8, chronicle
+    sheet and info texts), including existing characters, whose stored values are
+    shown under the new names without loss or duplicates; the new resource
+    „Stand“, which is selectable only in the resource point distribution of steps
+    6 and 8 (never in the ancestry) and starts at 0; and the eight new library
+    entries in the tab „Ressourcen“ with their verbatim rule texts (the existing
+    Lebensenergie, Ausdauer and Astralkraft entries stay unchanged), whose text
+    the resource info window in the chronicle sheet shows. QA on 2027-01-02
+    passed all 13 cases SF34-TC01 to SF34-TC13; PR #79 was merged on
     2027-01-02.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
@@ -393,7 +404,16 @@
     after reloading), a complete entry removes marking and hook immediately
     and permanently, and an existing marking survives saving the entry in the
     form until the hook is set. QA passed all 7 cases TC-INT116-01 to
-    TC-INT116-07 on 2027-01-02.
+    TC-INT116-07 on 2027-01-02. It also explains the reworked resources
+    (INT-000117 / SF-000034): the new names Vermögen (formerly Geld), Ansehen
+    (formerly Ruf), Zuflucht (formerly Organisation) and Mentor (formerly
+    Lehrmeister) in the ancestry options, in the steps „6. Ausbildung" and
+    „8. Hobbybedarf" and in the chronicle sheet; the new resource „Stand",
+    which can be raised in steps 6 and 8 but is never offered in the ancestry;
+    the fact that existing characters keep their values under the new names; and
+    the eight new entries in the library tab „Ressourcen", whose rule texts are
+    shown in the resource info window of the chronicle sheet. QA passed all 13
+    cases SF34-TC01 to SF34-TC13 on 2027-01-02.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
