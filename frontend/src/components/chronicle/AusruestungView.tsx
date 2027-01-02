@@ -58,6 +58,12 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
  * und der Geldbeutel bis zur Antwort gesperrt; schlägt die Anfrage fehl, wird
  * der Bonus zurückgenommen. Manuelle Geldeinträge können so die einmaligen
  * 10 Lunare nicht mehr überschreiben.
+ *
+ * INT-000126: Der Beschreibungsbereich (drittes Drittel) ist beim vertikalen
+ * Scrollen sticky und klebt unterhalb der ebenfalls sticky Balken; die
+ * Beschreibung eines unten in der Shop- oder Inventarliste angeklickten Items
+ * ist dadurch ohne Zurückscrollen lesbar. Alles andere Verhalten bleibt
+ * unverändert.
  */
 
 interface BibliothekItem {
@@ -854,9 +860,20 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
       {/* ---------------------------------------------------------------
           Drittes Drittel: Beschreibung des ausgewählten Inventar- oder
           Shop-Items, konsistent zum Detailmuster der Bibliothek (A10).
+          INT-000126: Die Spalte klebt beim vertikalen Scrollen sticky
+          unterhalb der Balken (CSS-Klasse .ausruestung-detail-slot), damit
+          die Beschreibung eines unten angeklickten Items ohne Zurück-
+          scrollen lesbar bleibt.
           --------------------------------------------------------------- */}
-      <div className="ausruestung-drittel">
-        <section style={styles.karte} aria-label="Beschreibung">
+      <div className="ausruestung-drittel ausruestung-detail-slot">
+        {/* .ausruestung-beschreibung-karte begrenzt die Kartenhöhe auf den
+            Viewport (Innen-Scroll bei sehr langen Beschreibungen), damit die
+            Karte beim Sticky vollständig sichtbar bleibt. */}
+        <section
+          style={styles.karte}
+          className="ausruestung-beschreibung-karte"
+          aria-label="Beschreibung"
+        >
           <h3 style={styles.kartenTitel}>Beschreibung</h3>
           {beschreibungsInhalt}
         </section>

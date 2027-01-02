@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useAppContext } from '../../context/AppContext'
@@ -71,6 +71,37 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
   // „Attribute“/„Abgeleitete Werte“ bleiben in beiden Reitern sichtbar
   // (Klärung Antwort „1a“).
   const [aktiverReiter, setAktiverReiter] = useState<'bogen' | 'ausruestung'>('bogen')
+
+  // INT-000126: Der Beschreibungsbereich des Ausrüstungs-Reiters klebt beim
+  // Scrollen sticky unterhalb der Balken. Auf breiten Viewports sind die
+  // Balken selbst sticky (INT-000095) und würden mit ihrem opaken Hintergrund
+  // die klebende Beschreibungskarte verdecken. Ihre gemessene Höhe wird
+  // deshalb dem Ausrüstungs-Panel als CSS-Variable bereitgestellt
+  // (--ausruestung-balken-hoehe), von der .ausruestung-detail-slot den
+  // Klebe-Abstand und die Höhenbegrenzung ableitet.
+  const balkenRef = useRef<HTMLDivElement | null>(null)
+  const ausruestungPanelRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const panel = ausruestungPanelRef.current
+    if (!panel) return
+    const balken = balkenRef.current
+    if (!balken) {
+      // Ohne Balken klebt die Beschreibung direkt unterhalb des Kopfbereichs.
+      panel.style.setProperty('--ausruestung-balken-hoehe', '0px')
+      return
+    }
+    const uebernehmen = () => {
+      panel.style.setProperty('--ausruestung-balken-hoehe', `${balken.offsetHeight}px`)
+    }
+    uebernehmen()
+    // ResizeObserver statt fixem Maß: die Balkenhöhe hängt von den
+    // Kachel-Reihen (Fensterbreite, abgeleitete Werte) und Font-Metriken ab.
+    const observer = new ResizeObserver(uebernehmen)
+    observer.observe(balken)
+    return () => observer.disconnect()
+    // Das Panel (und damit die Refs) existiert nur im Reiter „Ausrüstung“;
+    // beim Reiterwechsel wird neu gemessen.
+  }, [aktiverReiter])
 
   const [skillMap, setSkillMap] = useState<Record<string, TalentBibliothekEintrag>>({})
   // INT-000089 (Rework): Bibliothekstexte der abgeleiteten Werte (Beschreibung
@@ -812,7 +843,7 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
   // bzw. Kürzel + Wert) und bleiben auf breiten Viewports beim vertikalen
   // Scrollen sticky am oberen Rand sichtbar (CSS-Klasse .chronicle-bars).
   const balkenBereich = (attributListe.length > 0 || derivedEintraege.length > 0) ? (
-    <div className="chronicle-bars">
+    <div className="chronicle-bars" ref={balkenRef}>
       {attributListe.length > 0 && (
         <div className="chronicle-bar" role="group" aria-label="Attribute">
           <div style={styles.barLabel}>Attribute</div>
@@ -1006,7 +1037,12 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
             Platz: Geldbeutel mit Shop-Zugang und Ressourcen, Inventar
             (bzw. Warenkorb bei geöffnetem Shop) und der Beschreibungsbereich. */}
         {aktiverReiter === 'ausruestung' && (
-          <div role="tabpanel" id="panel-ausruestung" aria-labelledby="reiter-ausruestung">
+          <div
+            role="tabpanel"
+            id="panel-ausruestung"
+            aria-labelledby="reiter-ausruestung"
+            ref={ausruestungPanelRef}
+          >
             {kopfBereich}
             {balkenBereich}
             <AusruestungView characterId={characterId} />

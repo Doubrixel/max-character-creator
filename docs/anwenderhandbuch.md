@@ -3703,7 +3703,16 @@ Der Reiter ist in drei Spalten geteilt:
    Ist der Shop geöffnet, steht hier stattdessen der **Warenkorb**.
 3. **Beschreibung (drittes Drittel):** Die Beschreibung des gerade
    angewählten Gegenstands — im selben Muster wie die Detailansicht in der
-   Bibliothek.
+   Bibliothek. Auf breiten Viewports (Fensterbreite ab 1280 px) bleibt dieser
+   Bereich beim vertikalen Scrollen **sichtbar** (sticky, INT-000126):
+   Scrollen Sie in einer langen Shop- oder Inventarliste nach unten und
+   klicken Sie dort einen Gegenstand an, erscheint seine Beschreibung sofort
+   im sichtbaren Bereich — ohne Zurückscrollen. Die Karte klebt dabei direkt
+   unterhalb der Balken „Attribute“ und „Abgeleitete Werte“ und verdeckt
+   keine Liste, keinen Warenkorb und keine Schaltflächen. Bei sehr langen
+   Beschreibungen scrollt der Text innerhalb der Karte. Auf schmalen
+   Fenstern (unter 1280 px) stehen die drei Drittel untereinander im
+   normalen Seitenfluss.
 
 Kopfbereich (Name und XP) sowie die Balken „Attribute“ und „Abgeleitete Werte“
 bleiben auch im Reiter „Ausrüstung“ sichtbar. Der Reiter „Charakterbogen“ ist
@@ -3755,7 +3764,9 @@ unverändert.
 10. **Beschreibung lesen:** Klicken Sie einen Gegenstand im Inventar oder im
     Shop an — im dritten Drittel erscheinen seine Beschreibung und seine
    Angaben (Kategorie, Parameter, Waffenart, Attribute, Mindestattribute,
-    Merkmale).
+    Merkmale). Der Bereich bleibt beim Scrollen sichtbar: auch am Ende einer
+   langen Liste sehen Sie die Beschreibung des angeklickten Gegenstands
+   sofort, ohne zurückscrollen zu müssen (INT-000126).
 11. **Verkaufen:** Wählen Sie im Inventar einen Gegenstand an und klicken Sie
     auf **„Verkaufen“**. Ein Fenster fragt ab, **wie viele** Stücke verkauft
     werden sollen (höchstens so viele, wie Sie besitzen), und nennt den
@@ -3770,6 +3781,12 @@ unverändert.
 - Neben der Überschrift stehen die Reiter „Charakterbogen“ und „Ausrüstung“;
   im Ausrüstungs-Reiter bleiben Name/XP sowie die Balken „Attribute“ und
   „Abgeleitete Werte“ sichtbar.
+- Klicken Sie am Ende einer langen Shop- oder Inventarliste einen Gegenstand
+  an, erscheint seine Beschreibung sofort im sichtbaren Bereich — sie bleibt
+  beim Scrollen sticky stehen, klebt unterhalb der Balken und verdeckt weder
+  Liste noch Warenkorb noch Schaltflächen (INT-000126). Auf schmalen
+  Fenstern (unter 1280 px) erreichen Sie die Beschreibung durch normales
+  Scrollen.
 - Die Geldbeutel-Felder sind untereinander angeordnet (Solare, Lunare,
   Telare), sind frei editierbar und behalten nach dem Neuladen Ihre Werte.
 - Ein Charakter ohne Startgeld erhält beim ersten Öffnen des Reiters genau
