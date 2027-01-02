@@ -154,13 +154,14 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
   // würde als ganzer Beutel zurückgeschrieben — die 10 Lunare gingen verloren.
   // Initial gesperrt, bis der Mount-Effekt den gespeicherten Stand geladen hat.
   const [beutelGesperrt, setBeutelGesperrt] = useState(true)
-  const montiert = useRef(true)
   // Aktionen werden serialisiert: jede Anfrage wartet auf die vorherige, damit
   // die serverseitigen Read-modify-write-Schreibvorgänge in Reihenfolge bleiben.
+  // Antwort-Übernahme erfolgt bedingungslos (wie im etablierten Muster von
+  // XpPanel.tsx): setState nach einem echten Unmount ist ab React 18 harmlos —
+  // ein Unmount-Ref wäre mit dem aktiven StrictMode (Doppelmount im Dev-Modus)
+  // unvereinbar und hat Aktionen nach dem Mount sonst dauerhaft blockiert.
   const aktionsWarteschlange = useRef<Promise<AktionErgebnis>>(Promise.resolve({ ok: true }))
   const [ressourcenRegeltexteMap, setRessourcenRegeltexteMap] = useState<Record<string, string>>({})
-
-  useEffect(() => () => { montiert.current = false }, [])
 
   const sendeAktion = (body: Record<string, unknown>): Promise<AktionErgebnis> => {
     const anfrage = aktionsWarteschlange.current.then(async (): Promise<AktionErgebnis> => {
@@ -327,7 +328,6 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
     // Antwort NICHT übernommen — während der Anfrage kann weiter getippt
     // worden sein, der lokale Stand ist führend.
     void sendeAktion({ aktion: 'geld', ...neu }).then((ergebnis) => {
-      if (!montiert.current) return
       if (!ergebnis.ok && ergebnis.fehler) reportApiError(ergebnis.fehler)
     })
   }
@@ -402,7 +402,6 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
         aktion: 'kaufen',
         positionen: warenkorb.map(p => ({ itemId: p.itemId, menge: p.menge })),
       })
-      if (!montiert.current) return
       if (ergebnis.ok && ergebnis.antwort) {
         // Erfolgreicher Kauf: Items in den Charakter, Preis abgezogen, Shop
         // und Warenkorb geschlossen, Inventarliste wieder sichtbar.
@@ -416,14 +415,13 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
         setKaufFehler(ergebnis.fehler)
       }
     } finally {
-      if (montiert.current) setBusy(false)
+      setBusy(false)
     }
   }
 
   // --- Anlegen/Ablegen (Schieberegler, reine Markierung) ---
   const umschaltenAngelegt = (eintrag: InventarEintrag) => {
     void sendeAktion({ aktion: 'anlegen', itemId: eintrag.itemId, angelegt: !eintrag.angelegt }).then((ergebnis) => {
-      if (!montiert.current) return
       if (ergebnis.ok && ergebnis.antwort) uebernehmeAntwort(ergebnis.antwort)
       else if (ergebnis.fehler) reportApiError(ergebnis.fehler)
     })
@@ -469,7 +467,6 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
     setBusy(true)
     try {
       const ergebnis = await sendeAktion({ aktion: 'verkaufen', itemId: eintrag.itemId, menge: verkaufAnzahlWert })
-      if (!montiert.current) return
       if (ergebnis.ok && ergebnis.antwort) {
         uebernehmeAntwort(ergebnis.antwort)
         setVerkaufOffen(false)
@@ -481,7 +478,7 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
         reportApiError(ergebnis.fehler)
       }
     } finally {
-      if (montiert.current) setBusy(false)
+      setBusy(false)
     }
   }
 
