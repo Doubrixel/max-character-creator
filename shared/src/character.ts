@@ -1,4 +1,5 @@
 import type { SchicksalDelta, RasseDelta, AbstammungDelta, KulturDelta, PickedItem, PickedSpell } from './steps'
+import type { Geldbeutel, InventarEintrag } from './ausruestung'
 import { attributeModifier } from './attributes'
 
 // INT-000087: Kanonische Schlüssel des 10-Attribute-Schemas. Altbestände mit
@@ -77,4 +78,13 @@ export interface FinalCharacter {
   meisterschaften: PickedItem[]
   spells: PickedSpell[]
   xp: number
+  /**
+   * INT-000125 (SF-000035): Ausrüstung des Charakters. Neu erstellte
+   * Charaktere erhalten bei der Erstellung einmalig das Startgeld (10 Lunare)
+   * — der Startgeld-Flag verhindert, dass Bestandscharaktere beim ersten
+   * Öffnen des Ausrüstungs-Reiters ein zweites Mal bedacht werden.
+   */
+  geldbeutel?: Geldbeutel
+  inventar?: InventarEintrag[]
+  startgeldVergeben?: boolean
 }

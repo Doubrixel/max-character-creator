@@ -2,6 +2,7 @@ import { parseChoiceKey, GENERIC_SKILL_NAMES } from './herkunft'
 import { attributeModifier, normalizeAttributeKey } from './attributes'
 import { normiereRessourcenBestand } from './resources'
 import { gewaehrteStaerken } from './cultures'
+import { startGeldbeutel } from './ausruestung'
 import { CharacterState, FinalCharacter, DerivedValues, FINAL_CHARACTER_VERSION, geschwindigkeit } from './character'
 import {
   StepKey,
@@ -340,5 +341,11 @@ export function buildFinalCharacter(name: string, steps: StepDeltas): FinalChara
     meisterschaften: steps.Zauber?.pflicht?.map((p) => p.meisterschaft) ?? [],
     spells: steps.Zauber?.spells ?? [],
     xp: 15,
+    // INT-000125 (SF-000035): Neu erstellte Charaktere erhalten ab Erstellung
+    // einmalig 10 Lunare Startgeld (Antwort „3a"); Bestandscharaktere ohne
+    // Geldbeutel werden beim ersten Öffnen des Ausrüstungs-Reiters bedacht.
+    geldbeutel: startGeldbeutel(),
+    startgeldVergeben: true,
+    inventar: [],
   };
 }

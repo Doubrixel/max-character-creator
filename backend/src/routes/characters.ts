@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { db } from '../db'
-import { characters, characterXpLog, characterSteps, strengths, masteries } from '../db/schema'
+import { characters, characterXpLog, characterSteps, strengths, masteries, items } from '../db/schema'
 import { eq, and } from 'drizzle-orm'
 import {
   recalculateStats,
@@ -19,6 +19,21 @@ import {
   zaehleAuswahlen,
   normalizeAttributeKey,
   normiereRessourcenBestand,
+  normalisiereGeldbeutel,
+  normalisiereInventar,
+  geldbeutelInTelaren,
+  bucheKaufAb,
+  bucheVerkaufGut,
+  fuegeInventarHinzu,
+  verkaufeAusInventar,
+  parseItemPreisInLunaren,
+  preisInTelaren,
+  formatLunarenBetrag,
+  readItemKategorie,
+  readItemWaffenart,
+  vergibStartgeld,
+  type Geldbeutel,
+  type InventarEintrag,
 } from '@mcc/shared'
 
 const app = new Hono()
@@ -498,6 +513,171 @@ app.post('/api/characters/:id/xp/spend', async (c) => {
     .returning()
 
   return c.json(updated[0])
+})
+
+/**
+ * INT-000125 (SF-000035): Ausrüstungs-Reiter der Chronik — Geldbeutel,
+ * Startgeld, Shop-Kauf, Verkauf und der Angelegt-Schieberegler. Alle Aktionen
+ * ändern den gespeicherten Charakterzustand serverseitig, damit Geldprüfung,
+ * Abbuchung und Besitzstand nicht am Frontend vorbei manipulierbar sind.
+ *
+ * Geldregel (verbindliche Klärung): ein Kauf ist nur möglich, wenn die Summe
+ * aller Münzen (in Lunare umgerechnet) reicht; abgezogen wird immer zuerst aus
+ * den Lunaren — siehe `bucheKaufAb` in @mcc/shared. Manuelles Eintragen bleibt
+ * möglich; negative oder nicht ganzzahlige Werte werden abgewiesen.
+ */
+app.post('/api/characters/:id/ausruestung', async (c) => {
+  const id = c.req.param('id')
+  const body = await c.req.json().catch(() => null)
+
+  const character = await db.select().from(characters).where(eq(characters.id, id))
+  if (character.length === 0) {
+    return c.json({ error: 'Character not found' }, 404)
+  }
+
+  const state = character[0].state
+    ? normalizeStateKeys(JSON.parse(character[0].state) as Record<string, unknown>)
+    : {}
+
+  const aktion = typeof body?.aktion === 'string' ? body.aktion : ''
+
+  /** Ganze Zahl ab 0 — Geldbeutel-Felder und Stückzahlen bleiben ganzzahlig. */
+  const istGanzeZahlAbNull = (wert: unknown): wert is number =>
+    typeof wert === 'number' && Number.isInteger(wert) && wert >= 0
+
+  if (aktion === 'geld') {
+    const { solare, lunare, telare } = (body ?? {}) as Record<string, unknown>
+    if (!istGanzeZahlAbNull(solare) || !istGanzeZahlAbNull(lunare) || !istGanzeZahlAbNull(telare)) {
+      return c.json({ error: 'Geldbeutel-Werte müssen ganze Zahlen ab 0 sein' }, 400)
+    }
+    state.geldbeutel = { solare, lunare, telare } satisfies Geldbeutel
+  } else if (aktion === 'startgeld') {
+    // Einmaliges Startgeld: neu erstellte Charaktere haben es bereits (Flag);
+    // Bestandscharaktere ohne Flag erhalten genau einmalig 10 Lunare. Der
+    // Beutel wird über denselben Helfer aufgebaut wie die optimistische
+    // Übernahme im Frontend (Review-Rework INT-000125, Startgeld-Race).
+    if (state.startgeldVergeben !== true) {
+      state.geldbeutel = vergibStartgeld(normalisiereGeldbeutel(state.geldbeutel))
+      state.startgeldVergeben = true
+    }
+  } else if (aktion === 'kaufen') {
+    const rohPositionen = Array.isArray(body?.positionen) ? body.positionen : []
+    const positionen: { itemId: string; menge: number }[] = []
+    for (const roh of rohPositionen) {
+      const itemId = typeof roh?.itemId === 'string' ? roh.itemId : ''
+      const menge = typeof roh?.menge === 'number' ? roh.menge : 0
+      if (!itemId || !istGanzeZahlAbNull(menge) || menge < 1) {
+        return c.json({ error: 'Ungültige Warenkorb-Position' }, 400)
+      }
+      positionen.push({ itemId, menge })
+    }
+    if (positionen.length === 0) {
+      return c.json({ error: 'Der Warenkorb ist leer' }, 400)
+    }
+
+    // Preisprüfung anhand der Bibliothek: nur Items mit eindeutig numerischem
+    // Preis sind kaufbar (Antwort „4a"); die Kosten werden in Lunaren gerechnet.
+    let gesamtTelaren = 0
+    const neueEintraege: InventarEintrag[] = []
+    for (const pos of positionen) {
+      const rows = await db.select().from(items).where(eq(items.id, pos.itemId))
+      const row = rows[0]
+      if (!row) {
+        return c.json({ error: 'Ein Item des Warenkorbs wurde nicht gefunden' }, 400)
+      }
+      let cfg: Record<string, unknown> = {}
+      try { cfg = row.config ? JSON.parse(row.config) : {} } catch { cfg = {} }
+      const preis = parseItemPreisInLunaren(cfg.preis)
+      if (preis === null) {
+        return c.json({ error: `„${row.name}" hat keinen gültigen Preis und kann nicht gekauft werden` }, 400)
+      }
+      const kategorie = readItemKategorie(row.config)
+      gesamtTelaren += preisInTelaren(preis) * pos.menge
+      neueEintraege.push({
+        itemId: row.id,
+        name: row.name,
+        kategorie,
+        waffenart: readItemWaffenart(kategorie, cfg.waffenart),
+        preis,
+        beschreibung: row.description ?? '',
+        config: cfg,
+        menge: pos.menge,
+        angelegt: false,
+      })
+    }
+
+    // Kauf nur, wenn die Gesamtsumme der Münzen reicht — ohne Abbuchung wird
+    // nichts geändert (klare Fehlermeldung).
+    const beutel = normalisiereGeldbeutel(state.geldbeutel)
+    if (geldbeutelInTelaren(beutel) < gesamtTelaren) {
+      return c.json({
+        error: `Nicht genug Geld: Der Kauf kostet ${formatLunarenBetrag(gesamtTelaren)}, verfügbar sind ${formatLunarenBetrag(geldbeutelInTelaren(beutel))}.`,
+      }, 400)
+    }
+
+    const neuerBeutel = bucheKaufAb(beutel, gesamtTelaren)
+    if (!neuerBeutel) {
+      return c.json({ error: 'Nicht genug Geld: Der Kauf konnte nicht gebucht werden.' }, 400)
+    }
+    let inventar = normalisiereInventar(state.inventar)
+    for (const eintrag of neueEintraege) {
+      inventar = fuegeInventarHinzu(inventar, eintrag, eintrag.menge)
+    }
+    state.geldbeutel = neuerBeutel
+    state.inventar = inventar
+  } else if (aktion === 'verkaufen') {
+    const itemId = typeof body?.itemId === 'string' ? body.itemId : ''
+    const menge = typeof body?.menge === 'number' ? body.menge : 0
+    if (!itemId) return c.json({ error: 'Es ist kein Item ausgewählt' }, 400)
+    if (!istGanzeZahlAbNull(menge) || menge < 1) {
+      return c.json({ error: 'Ungültige Stückzahl' }, 400)
+    }
+    const inventar = normalisiereInventar(state.inventar)
+    const eintrag = inventar.find((e) => e.itemId === itemId)
+    if (!eintrag) {
+      return c.json({ error: 'Das Item ist nicht im Inventar' }, 400)
+    }
+    // Festgehaltene Annahme der Klärung: angelegte Items können erst nach dem
+    // Ablegen verkauft werden.
+    if (eintrag.angelegt) {
+      return c.json({ error: `„${eintrag.name}" ist angelegt und muss erst abgelegt werden, bevor es verkauft werden kann.` }, 400)
+    }
+    if (menge > eintrag.menge) {
+      return c.json({ error: `Nur ${eintrag.menge} Stück von „${eintrag.name}" sind im Inventar.` }, 400)
+    }
+    // Verkauf zum vollen Kaufpreis, gebucht in Lunaren (Antwort „2a").
+    const erloesTelaren = (eintrag.preis !== null ? preisInTelaren(eintrag.preis) : 0) * menge
+    const rest = verkaufeAusInventar(inventar, itemId, menge)
+    if (!rest) return c.json({ error: 'Ungültige Stückzahl' }, 400)
+    state.inventar = rest
+    state.geldbeutel = bucheVerkaufGut(normalisiereGeldbeutel(state.geldbeutel), erloesTelaren)
+  } else if (aktion === 'anlegen') {
+    const itemId = typeof body?.itemId === 'string' ? body.itemId : ''
+    const angelegt = body?.angelegt === true
+    if (!itemId) return c.json({ error: 'Es ist kein Item ausgewählt' }, 400)
+    const inventar = normalisiereInventar(state.inventar)
+    if (!inventar.some((e) => e.itemId === itemId)) {
+      return c.json({ error: 'Das Item ist nicht im Inventar' }, 400)
+    }
+    // Reine Markierung ohne Wirkung auf Werte und ohne Begrenzung gleich-
+    // zeitig angelegter Items (Antwort „6a"); der Regler gilt für das Item
+    // gesamt (Antwort „7a").
+    state.inventar = inventar.map((e) =>
+      e.itemId === itemId ? { ...e, angelegt } : e,
+    )
+  } else {
+    return c.json({ error: 'Unbekannte Aktion' }, 400)
+  }
+
+  await db.update(characters)
+    .set({ state: JSON.stringify(state), updatedAt: Date.now() })
+    .where(eq(characters.id, id))
+
+  return c.json({
+    geldbeutel: normalisiereGeldbeutel(state.geldbeutel),
+    inventar: normalisiereInventar(state.inventar),
+    startgeldVergeben: state.startgeldVergeben === true,
+  })
 })
 
 app.get('/api/characters/:id/steps/:step', async (c) => {

@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useAppContext } from '../../context/AppContext'
 import XpPanel from './XpPanel'
+import AusruestungView from './AusruestungView'
 import { readMehrfachConfig, zaehleAuswahlen, displayNameWithCount } from '@mcc/shared'
 import {
   attributeModifier,
@@ -63,6 +64,13 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
   const [loadError, setLoadError] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<DetailInfo | null>(null)
+  // INT-000125 (SF-000035): Reiterleiste neben der Überschrift. Der bisherige
+  // Bogen bleibt unverändert im Reiter „Charakterbogen“; der Reiter
+  // „Ausrüstung“ zeigt die drei Drittel mit Geldbeutel, Shop/Warenkorb,
+  // Inventar und Beschreibungsbereich. Kopfbereich (Name/XP) und die Balken
+  // „Attribute“/„Abgeleitete Werte“ bleiben in beiden Reitern sichtbar
+  // (Klärung Antwort „1a“).
+  const [aktiverReiter, setAktiverReiter] = useState<'bogen' | 'ausruestung'>('bogen')
 
   const [skillMap, setSkillMap] = useState<Record<string, TalentBibliothekEintrag>>({})
   // INT-000089 (Rework): Bibliothekstexte der abgeleiteten Werte (Beschreibung
@@ -758,122 +766,162 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
     </Section>
   )
 
+  // ---------------------------------------------------------------
+  // INT-000125 (SF-000035): Kopfbereich (Name/XP mit Identitätsangaben) und
+  // die Balken „Attribute“/„Abgeleitete Werte“ sind in beiden Reitern
+  // sichtbar (Klärung Antwort „1a“) — sie werden einmal gebaut und in
+  // „Charakterbogen“ sowie „Ausrüstung“ gerendert.
+  // ---------------------------------------------------------------
+  const kopfBereich = (
+    <div className="chronicle-head">
+      <div className="chronicle-head-main">
+        <XpPanel
+          characterId={characterId}
+          name={characterName}
+          identity={identityRows}
+          knownSkills={Object.entries(skills).map(([id, value]) => ({ id, name: skillMap[id]?.name ?? SKILL_NAMES[id] ?? id, value }))}
+          learnableSkills={Object.entries(skillMap)
+            .filter(([id]) => !(id in skills))
+            .map(([id, m]) => ({ id, name: m.name }))}
+          learnableStrengths={Object.entries(strengthMap)
+            .filter(([id, m]) => {
+              // INT-000023: mehrfach wählbare Stärken bleiben bis zur
+              // Obergrenze zum regulären Preis erwerbbar.
+              const mehrfach = readMehrfachConfig(strengthConfigs[id])
+              const anzahl = zaehleAuswahlen(staerken, { id, namen: [m.name] })
+              return mehrfach.aktiv && mehrfach.max !== null
+                ? anzahl < mehrfach.max
+                : anzahl === 0
+            })
+            .map(([id, m]) => ({ id, name: m.name }))}
+          onChanged={load}
+        />
+      </div>
+      {(rassenVorteileBereich || rassenNachteileBereich || staerkenBereich) && (
+        <div className="chronicle-head-side">
+          {rassenVorteileBereich}
+          {rassenNachteileBereich}
+          {staerkenBereich}
+        </div>
+      )}
+    </div>
+  )
+
+  // INT-000095: Balken für Attribute und abgeleitete Werte über den
+  // Inhaltsspalten. Beide Balken zeigen klickbare Kacheln (Wert + Modifikator
+  // bzw. Kürzel + Wert) und bleiben auf breiten Viewports beim vertikalen
+  // Scrollen sticky am oberen Rand sichtbar (CSS-Klasse .chronicle-bars).
+  const balkenBereich = (attributListe.length > 0 || derivedEintraege.length > 0) ? (
+    <div className="chronicle-bars">
+      {attributListe.length > 0 && (
+        <div className="chronicle-bar" role="group" aria-label="Attribute">
+          <div style={styles.barLabel}>Attribute</div>
+          <div className="chronicle-bar-tiles chronicle-bar-tiles-attribute">
+            {/* INT-000087: Wert und Modifikator stehen appweit im
+                einheitlichen Format „12 (+1)" gemeinsam sichtbar.
+                INT-000089: Jedes Attribut ist anklickbar und öffnet das
+                Info-/Detailfenster mit Erklärung und aktuellem Wert. */}
+            {attributListe.map(({ key, value }: { key: string; value: number | string }) => {
+              // Review INT-000087: Altbestände können Attributwerte auch als
+              // String speichern. Für die Anzeige werden ganzzahlige Strings
+              // in Zahlen überführt, damit Wert und Modifikator weiterhin im
+              // einheitlichen Format „12 (+1)" gemeinsam erscheinen; andere
+              // nicht-numerische Werte werden wert-erhaltend angezeigt.
+              const numeric = typeof value === 'number'
+                ? value
+                : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+                  ? parseInt(value.trim(), 10)
+                  : null
+              const fullName = ATTRIBUTE_FULL_NAMES[normalizeAttributeKey(key) as AttributeKey] ?? key
+              const display = numeric !== null
+                ? `${numeric} (${formatAttributeModifier(attributeModifier(numeric))})`
+                : String(value)
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className="chronicle-tile chronicle-tile-attr"
+                  onClick={() => openAttributeDetail(key, value)}
+                >
+                  <span className="chronicle-tile-name">{fullName}</span>
+                  <span className="chronicle-tile-value">{display}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+      {derivedEintraege.length > 0 && (
+        <div className="chronicle-bar" role="group" aria-label="Abgeleitete Werte">
+          <div style={styles.barLabel}>Abgeleitete Werte</div>
+          <div className="chronicle-bar-tiles chronicle-bar-tiles-derived">
+            {/* INT-000089 (Rework, Finding 7): Die Kacheln sind echte
+                Buttons und öffnen das Info-/Detailfenster mit Regeltext
+                und Formel aus der Bibliothek – wie die Attribute. */}
+            {derivedEintraege.map(([key, val]) => (
+              <button
+                key={key}
+                type="button"
+                className="chronicle-tile"
+                onClick={() => openDerivedDetail(key, val)}
+              >
+                <span className="chronicle-tile-name">{key}</span>
+                <span className="chronicle-tile-value">{val}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  ) : null
+
   return (
     <div className="chronicle-layout">
       <div className="chronicle-sheet">
         <div style={styles.sheetHeader}>
           <h2 style={styles.sheetTitle}>Charakterbogen</h2>
+          {/* INT-000125: Reiterleiste neben der Überschrift — semantische
+              Tab-Rolle mit aria-selected, damit QA die Umschaltung über den
+              Accessibility-Tree prüfen kann. Nur der aktive Reiter wird
+              gerendert (keine doppelten Bedienelemente im a11y-Baum). */}
+          <div className="chronicle-tabs" role="tablist" aria-label="Charakteransicht">
+            <button
+              type="button"
+              role="tab"
+              id="reiter-charakterbogen"
+              aria-selected={aktiverReiter === 'bogen'}
+              aria-controls="panel-charakterbogen"
+              className="chronicle-tab"
+              onClick={() => setAktiverReiter('bogen')}
+            >
+              Charakterbogen
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="reiter-ausruestung"
+              aria-selected={aktiverReiter === 'ausruestung'}
+              aria-controls="panel-ausruestung"
+              className="chronicle-tab"
+              onClick={() => setAktiverReiter('ausruestung')}
+            >
+              Ausrüstung
+            </button>
+          </div>
           <button style={styles.deleteBtn} onClick={() => setDeleteConfirm(true)}>
             Löschen
           </button>
         </div>
 
-        {/* INT-000095: Kopfbereich des Bogens. Spalte 1 = Feld für Name,
-            Level und EXP mit den integrierten Identitätsangaben; Spalte 2 =
-            Rassen-Vorteile/-Nachteile (INT-000096) und Stärken neben dem
-            EXP-Feld. Der bisherige separate Info-Zeilen-Block unter dem
-            XP-Panel entfällt (keine Dopplung der Labels). */}
-        <div className="chronicle-head">
-          <div className="chronicle-head-main">
-            <XpPanel
-              characterId={characterId}
-              name={characterName}
-              identity={identityRows}
-              knownSkills={Object.entries(skills).map(([id, value]) => ({ id, name: skillMap[id]?.name ?? SKILL_NAMES[id] ?? id, value }))}
-              learnableSkills={Object.entries(skillMap)
-                .filter(([id]) => !(id in skills))
-                .map(([id, m]) => ({ id, name: m.name }))}
-              learnableStrengths={Object.entries(strengthMap)
-                .filter(([id, m]) => {
-                  // INT-000023: mehrfach wählbare Stärken bleiben bis zur
-                  // Obergrenze zum regulären Preis erwerbbar.
-                  const mehrfach = readMehrfachConfig(strengthConfigs[id])
-                  const anzahl = zaehleAuswahlen(staerken, { id, namen: [m.name] })
-                  return mehrfach.aktiv && mehrfach.max !== null
-                    ? anzahl < mehrfach.max
-                    : anzahl === 0
-                })
-                .map(([id, m]) => ({ id, name: m.name }))}
-              onChanged={load}
-            />
-          </div>
-          {(rassenVorteileBereich || rassenNachteileBereich || staerkenBereich) && (
-            <div className="chronicle-head-side">
-              {rassenVorteileBereich}
-              {rassenNachteileBereich}
-              {staerkenBereich}
-            </div>
-          )}
-        </div>
-
-        {/* INT-000095: Balken für Attribute und abgeleitete Werte über den
-            Inhaltsspalten 1+2. Beide Balken zeigen klickbare Kacheln
-            (Wert + Modifikator bzw. Kürzel + Wert) und bleiben auf breiten
-            Viewports beim vertikalen Scrollen sticky am oberen Rand sichtbar
-            (CSS-Klasse .chronicle-bars, theme.css). */}
-        {(attributListe.length > 0 || derivedEintraege.length > 0) && (
-          <div className="chronicle-bars">
-            {attributListe.length > 0 && (
-              <div className="chronicle-bar" role="group" aria-label="Attribute">
-                <div style={styles.barLabel}>Attribute</div>
-                <div className="chronicle-bar-tiles chronicle-bar-tiles-attribute">
-                  {/* INT-000087: Wert und Modifikator stehen appweit im
-                      einheitlichen Format „12 (+1)" gemeinsam sichtbar.
-                      INT-000089: Jedes Attribut ist anklickbar und öffnet das
-                      Info-/Detailfenster mit Erklärung und aktuellem Wert. */}
-                  {attributListe.map(({ key, value }: { key: string; value: number | string }) => {
-                    // Review INT-000087: Altbestände können Attributwerte auch als
-                    // String speichern. Für die Anzeige werden ganzzahlige Strings
-                    // in Zahlen überführt, damit Wert und Modifikator weiterhin im
-                    // einheitlichen Format „12 (+1)" gemeinsam erscheinen; andere
-                    // nicht-numerische Werte werden wert-erhaltend angezeigt.
-                    const numeric = typeof value === 'number'
-                      ? value
-                      : typeof value === 'string' && /^-?\d+$/.test(value.trim())
-                        ? parseInt(value.trim(), 10)
-                        : null
-                    const fullName = ATTRIBUTE_FULL_NAMES[normalizeAttributeKey(key) as AttributeKey] ?? key
-                    const display = numeric !== null
-                      ? `${numeric} (${formatAttributeModifier(attributeModifier(numeric))})`
-                      : String(value)
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        className="chronicle-tile chronicle-tile-attr"
-                        onClick={() => openAttributeDetail(key, value)}
-                      >
-                        <span className="chronicle-tile-name">{fullName}</span>
-                        <span className="chronicle-tile-value">{display}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            {derivedEintraege.length > 0 && (
-              <div className="chronicle-bar" role="group" aria-label="Abgeleitete Werte">
-                <div style={styles.barLabel}>Abgeleitete Werte</div>
-                <div className="chronicle-bar-tiles chronicle-bar-tiles-derived">
-                  {/* INT-000089 (Rework, Finding 7): Die Kacheln sind echte
-                      Buttons und öffnen das Info-/Detailfenster mit Regeltext
-                      und Formel aus der Bibliothek – wie die Attribute. */}
-                  {derivedEintraege.map(([key, val]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className="chronicle-tile"
-                      onClick={() => openDerivedDetail(key, val)}
-                    >
-                      <span className="chronicle-tile-name">{key}</span>
-                      <span className="chronicle-tile-value">{val}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {aktiverReiter === 'bogen' && (
+          <div role="tabpanel" id="panel-charakterbogen" aria-labelledby="reiter-charakterbogen">
+            {/* INT-000095: Kopfbereich des Bogens. Spalte 1 = Feld für Name,
+                Level und EXP mit den integrierten Identitätsangaben; Spalte 2 =
+                Rassen-Vorteile/-Nachteile (INT-000096) und Stärken neben dem
+                EXP-Feld. Der bisherige separate Info-Zeilen-Block unter dem
+                XP-Panel entfällt (keine Dopplung der Labels). */}
+            {kopfBereich}
+            {balkenBereich}
 
         {/* INT-000095: Talentverteilung auf zwei Inhaltsspalten: Spalte 1 =
             Fertigkeiten (+ „Weitere Talente" des Altbestands), Spalte 2 =
@@ -950,6 +998,20 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
             </table>
           </Section>
         )}
+          </div>
+        )}
+
+        {/* INT-000125 (SF-000035): Reiter „Ausrüstung" — Kopfbereich und
+            Balken bleiben sichtbar, darunter teilen sich die drei Drittel den
+            Platz: Geldbeutel mit Shop-Zugang und Ressourcen, Inventar
+            (bzw. Warenkorb bei geöffnetem Shop) und der Beschreibungsbereich. */}
+        {aktiverReiter === 'ausruestung' && (
+          <div role="tabpanel" id="panel-ausruestung" aria-labelledby="reiter-ausruestung">
+            {kopfBereich}
+            {balkenBereich}
+            <AusruestungView characterId={characterId} />
+          </div>
+        )}
 
         {deleteConfirm && (
           <div style={styles.modalOverlay} onClick={() => setDeleteConfirm(false)}>
@@ -975,8 +1037,12 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
           (kein 1440-px-Deckel mehr). Der Platzhalter wird immer
           gerendert — dadurch bleibt die Geometrie des Bogens beim Öffnen und
           Schließen des Fensters unverändert (kein Reflow, kein Sprung). Bei
-          geschlossenem Fenster bleibt der reservierte Bereich leer. */}
-      <div className="chronicle-detail-slot">
+          geschlossenem Fenster bleibt der reservierte Bereich leer.
+          INT-000125: Im Reiter „Ausrüstung" teilen sich die drei Drittel die
+          volle Breite; der Beschreibungsbereich ist dort das dritte Drittel,
+          das reservierte Detailfenster entfällt. */}
+      {aktiverReiter === 'bogen' && (
+        <div className="chronicle-detail-slot">
         {selectedDetail && (
           <>
             {/* INT-000089: Auf schmalen Viewports legt das CSS den Drawer als
@@ -1048,7 +1114,8 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
             </aside>
           </>
         )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -1065,7 +1132,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const styles: Record<string, React.CSSProperties> = {
   loading: { color: 'var(--text-tertiary)', padding: 40 },
   error: { color: 'var(--danger)', padding: 40 },
-  sheetHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  // INT-000125: Überschrift, Reiterleiste und Löschen-Button in einer Zeile;
+  // die Reiter stehen direkt neben der Überschrift „Charakterbogen".
+  sheetHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20 },
   sheetTitle: { fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', margin: 0 },
   deleteBtn: {
     background: 'transparent', border: '1px solid var(--danger)',
