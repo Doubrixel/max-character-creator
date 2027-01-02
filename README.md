@@ -237,7 +237,24 @@
     Lebensenergie, Ausdauer and Astralkraft entries stay unchanged), whose text
     the resource info window in the chronicle sheet shows. QA on 2027-01-02
     passed all 13 cases SF34-TC01 to SF34-TC13; PR #79 was merged on
-    2027-01-02.
+    2027-01-02. It also covers the equipment tab of the chronicle
+    (INT-000125 / SF-000035): a tab bar „Charakterbogen | Ausrüstung“ next to
+    the sheet heading, with the head area and the attribute/derived-value
+    bars visible in both tabs; three thirds in the equipment tab — purse
+    (solare/lunare/telare, editable, whole non-negative numbers only) with
+    shop access and the resources „Vermögen“/„Artefakt“ (level and rule text,
+    no „Zuweisen“ button), the inventory (each item once with its quantity,
+    equippable weapons, armours and shields with an equipped toggle that
+    changes no values) or the shopping cart while the shop is open (total
+    value, per-position quantity and removal), and a description area for the
+    selected item; a one-time start purse of 10 lunare for every character;
+    buying only items with a uniquely numeric library price, prices always
+    shown in lunare, the total deducted from the lunare first and a rejected
+    purchase without any deduction when the money is insufficient; selling
+    items at full purchase price to the lunare; and the persistence of purse,
+    inventory, quantities and equipped markers in the stored character state.
+    QA on 2027-01-02 passed all 16 cases TC-AUSR-01 to TC-AUSR-16; PR #81 was
+    merged on 2027-01-02.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -413,7 +430,16 @@
     the fact that existing characters keep their values under the new names; and
     the eight new entries in the library tab „Ressourcen", whose rule texts are
     shown in the resource info window of the chronicle sheet. QA passed all 13
-    cases SF34-TC01 to SF34-TC13 on 2027-01-02.
+    cases SF34-TC01 to SF34-TC13 on 2027-01-02. It also explains the equipment
+    tab of the chronicle (INT-000125 / SF-000035): the tab bar „Charakterbogen |
+    Ausrüstung" next to the sheet heading, the three thirds of the equipment
+    tab (purse with the three coin fields and the start purse of 10 lunare,
+    shop with category, weapon-type and name filters, shopping cart with
+    total value, inventory with the equipped toggle, description area for the
+    selected item), buying and selling items, the visible limits (no
+    „Zuweisen" for the resources, equipping changes no values) and what is
+    stored with the character. QA passed all 16 cases TC-AUSR-01 to
+    TC-AUSR-16 on 2027-01-02.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).

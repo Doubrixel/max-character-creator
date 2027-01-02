@@ -39,7 +39,8 @@ Inhalt:
 - Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
 - Bibliothek → Items: Markdown-Fettformatierung beim Import ignorieren, „–“ gilt als keine Angabe (INT-000115 / SF-000033)
 - Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen die Vollständigkeit; weiterhin unvollständige Einträge bleiben markiert (INT-000116 / SF-000033)
-- Ressourcen: neue Namen (Vermögen, Ansehen, Zuflucht, Mentor), die Ressource „Stand“ und die Regeltexte in der Bibliothek (INT-000117 / SF-000034)
+- Ressourcen: neue Namen (Vermögen, Ansehen, Zuflucht, Mentor), die Ressource „Stand" und die Regeltexte in der Bibliothek (INT-000117 / SF-000034)
+- Ausrüstungs-Reiter in der Chronik: Geldbeutel, Shop, Inventar und Verkauf (INT-000125 / SF-000035)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -3672,3 +3673,158 @@ bestanden). Technische Details:
 - „Vermögen“ erhöht das Startkapital nicht automatisch — die Anwendung
   rechnet aus dem Ressourcenwert keine Lunare, Startkapital oder sonstigen
   Werte aus.
+
+---
+
+## Der Ausrüstungs-Reiter in der Chronik: Geldbeutel, Shop, Inventar und Verkauf (INT-000125 / SF-000035)
+
+Anwenderhandbuch zum Reiter **„Ausrüstung“** in der Chronik (Stand:
+02.01.2027). Neben der Überschrift „Charakterbogen“ gibt es jetzt eine zweite
+Reiterleiste mit **„Charakterbogen“** und **„Ausrüstung“**. Im Reiter
+„Ausrüstung“ pflegen Sie den Geldbeutel, kaufen im Shop Gegenstände, legen
+Waffen, Rüstungen und Schilde an und verkaufen Items wieder. Das hier
+beschriebene Verhalten ist implementiert und am 02.01.2027 in der QA bestätigt
+(TC-AUSR-01 bis TC-AUSR-16, alle 16 Fälle bestanden). Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+Der Reiter ist in drei Spalten geteilt:
+
+1. **Geldbeutel (erstes Drittel):** Drei Zahlenfelder untereinander — oben
+   **Solare**, mitte **Lunare**, unten **Telare**. Darunter steht der Hinweis
+   „1 Solare = 10 Lunare · 1 Lunare = 10 Telare“ (reine Information). Es folgen
+   die Schaltflächen **„Shop öffnen“** und **„Verkaufen“** und — wenn der Shop
+   offen ist — das Shop-Fenster. Ganz unten stehen die Ressourcen **„Vermögen“**
+   und **„Artefakt“** mit ihrer Stufe und ihrem Regeltext.
+2. **Inventar (zweites Drittel):** Alle Gegenstände, die Ihr Charakter besitzt —
+   jeder genau einmal mit seiner Stückzahl (z. B. „Dolch ×3“). Waffen, Rüstungen
+   und Schilde haben zusätzlich einen Schieberegler **„Angelegt“/„Abgelegt“**.
+   Ist der Shop geöffnet, steht hier stattdessen der **Warenkorb**.
+3. **Beschreibung (drittes Drittel):** Die Beschreibung des gerade
+   angewählten Gegenstands — im selben Muster wie die Detailansicht in der
+   Bibliothek.
+
+Kopfbereich (Name und XP) sowie die Balken „Attribute“ und „Abgeleitete Werte“
+bleiben auch im Reiter „Ausrüstung“ sichtbar. Der Reiter „Charakterbogen“ ist
+unverändert.
+
+### Voraussetzungen
+
+- Sie haben die App geöffnet, in der Seitenleiste **„Chronik“** gewählt und
+  einen Charakter über seine Karte geöffnet.
+- Für den Shop: In der Bibliothek („Bibliothek“ → „Items“) müssen Gegenstände
+  mit einem **Preis** angelegt sein. Nur diese erscheinen im Shop.
+- Für einen Verkauf: Ihr Charakter muss mindestens einen Gegenstand besitzen.
+
+### Schritt für Schritt
+
+1. Öffnen Sie in der **Chronik** Ihren Charakter und klicken Sie neben der
+   Überschrift auf den Reiter **„Ausrüstung“**.
+2. **Geldbeutel:** Tragen Sie Ihre Münzen in die drei Felder ein (z. B.
+   Solare 1, Lunare 3, Telare 0). Die Felder nehmen nur ganze Zahlen an;
+   negative Zahlen und Text werden abgewiesen, das Feld behält seinen
+   bisherigen Wert.
+3. **Startgeld:** Beim ersten Öffnen des Reiters bekommt ein Charakter, der
+   noch kein Startgeld hat, genau **10 Lunare** einmalig gutgeschrieben. Ein
+   neu erstellter Charakter bringt die 10 Lunare bereits ab Erstellung mit.
+   Nach dem Neuladen wird **kein** zweites Startgeld vergeben.
+4. **Shop öffnen:** Klicken Sie auf **„Shop öffnen“**. Das Shop-Fenster öffnet
+   sich unter der Schaltfläche und listet alle kaufbaren Gegenstände mit dem
+   Preis in Lunaren (z. B. „Kurzschwert — 8 L“).
+5. **Filtern:** Über die Schaltflächen **„Alle“**, **„Waffe“**, **„Rüstung“**,
+   **„Schild“** und **„Gegenstand“** blenden Sie die Liste ein. Hinter
+   „Waffe“ erscheinen zusätzlich die Waffenarten (z. B. „Klingenwaffen“,
+   „Wurfwaffen“). Das Feld **„Namenssuche“** grenzt zusätzlich nach dem Namen
+   ein.
+6. **Menge wählen und in den Warenkorb legen:** Neben jedem Gegenstand
+   erhöhen bzw. verringern die Pfeile **▲** und **▼** die Stückzahl (mindestens
+   1). Ein Klick auf **„Kaufen“** legt diese Stückzahl in den Warenkorb — es
+   wird dabei noch nichts bezahlt.
+7. **Warenkorb prüfen und kaufen:** Der Warenkorb ersetzt im zweiten Drittel
+   die Inventarliste. Oben steht der **Gesamtwert**; je Position können Sie
+   die Menge ändern oder die Position mit **„Entfernen“** streichen. Mit
+   **„Kaufen“** wird der gesamte Warenkorb bezahlt.
+8. **Nach dem Kauf:** Die gekauften Gegenstände stehen mit ihrer Stückzahl im
+   Inventar, der Preis ist vom Geld abgezogen, Shop und Warenkorb sind
+   geschlossen und die Inventarliste ist wieder sichtbar.
+9. **Anlegen/Ablegen:** Klicken Sie bei einer Waffe, Rüstung oder einem Schild
+   auf den Schieberegler, um zwischen „Angelegt“ und „Abgelegt“ umzuschalten.
+   Das verändert **keine** Werte des Charakters; mehrere Gegenstände dürfen
+   gleichzeitig angelegt sein.
+10. **Beschreibung lesen:** Klicken Sie einen Gegenstand im Inventar oder im
+    Shop an — im dritten Drittel erscheinen seine Beschreibung und seine
+   Angaben (Kategorie, Parameter, Waffenart, Attribute, Mindestattribute,
+    Merkmale).
+11. **Verkaufen:** Wählen Sie im Inventar einen Gegenstand an und klicken Sie
+    auf **„Verkaufen“**. Ein Fenster fragt ab, **wie viele** Stücke verkauft
+    werden sollen (höchstens so viele, wie Sie besitzen), und nennt den
+    Erlös. Nach dem Bestätigen sinkt die Stückzahl im Inventar und der Erlös
+    wird den **Lunaren** gutgeschrieben.
+12. **Shop schließen:** Ein erneuter Klick auf **„Shop öffnen“/„Shop
+    schließen“** schließt das Shop-Fenster. Der Inhalt des Warenkorbs geht
+    dabei **nicht** verloren: Beim nächsten Öffnen steht er wieder bereit.
+
+### Erwartete Rückmeldungen
+
+- Neben der Überschrift stehen die Reiter „Charakterbogen“ und „Ausrüstung“;
+  im Ausrüstungs-Reiter bleiben Name/XP sowie die Balken „Attribute“ und
+  „Abgeleitete Werte“ sichtbar.
+- Die Geldbeutel-Felder sind untereinander angeordnet (Solare, Lunare,
+  Telare), sind frei editierbar und behalten nach dem Neuladen Ihre Werte.
+- Ein Charakter ohne Startgeld erhält beim ersten Öffnen des Reiters genau
+  10 Lunare; danach kommt kein weiterer Bonus.
+- Der Shop listet nur Gegenstände mit einem Preis in Lunaren; Gegenstände
+  ohne Preis (z. B. „Heiltrank“, „Ration“, „Seil“) fehlen in der Liste.
+- Der Warenkorb zeigt den addierten Gesamtwert; nach einem erfolgreichen
+  Kauf sind Shop und Warenkorb geschlossen, das Inventar enthält die
+  Gegenstände mit Stückzahl, und die Summe Ihrer Münzen ist **exakt** um den
+  Preis gesunken (z. B. 13 Lunare → 5 Lunare bei einem Kauf über 8 L).
+- Das Inventar führt jeden Gegenstand **einmal** mit Stückzahl; Waffen,
+  Rüstungen und Schilde haben einen Schieberegler.
+- „Vermögen“ und „Artefakt“ stehen mit Stufe und Regeltext im ersten Drittel;
+  es gibt dort **keine** Schaltfläche „Zuweisen“.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Eine Eingabe im Geldbeutel wird nicht übernommen | Es sind nur ganze Zahlen ab 0 möglich. „-3“ oder „abc“ werden abgewiesen; das Feld behält seinen bisherigen Wert, und der gespeicherte Stand bleibt unverändert. |
+| Der Kauf wird mit „Nicht genug Geld …“ abgelehnt | Ihr Geldbeutel reicht nicht für den Warenkorb. Erhöhen Sie einen Münzstand (oder verkaufen Sie etwas) und versuchen Sie es erneut. Es wurde **nichts** abgebucht und das Inventar ist unverändert. |
+| Ein Gegenstand fehlt im Shop | Nur Gegenstände mit einem eindeutig numerischen Preis sind kaufbar. Gegenstände ohne Preis sowie Preise wie „8-12“ erscheinen nicht im Shop. Tragen Sie in der Bibliothek einen Preis ein („Bearbeiten“ → „Preis“). |
+| Der Warenkorb ist nach dem Schließen des Shops leer | Das sollte nicht passieren: Der Inhalt bleibt erhalten und steht beim erneuten Öffnen wieder bereit. Prüfen Sie die Version der Instanz und laden Sie die Seite neu. |
+| „Verkaufen“ ist nicht aktiv | Sie müssen zuerst einen Gegenstand im Inventar anklicken. Angelegte Gegenstände lassen sich erst nach dem Ablegen verkaufen — der Hinweis dazu steht unter der Schaltfläche. |
+| Ein Verkauf wird nicht angenommen | Entweder ist die Stückzahl größer als Ihr Besitzstand, oder der Gegenstand ist angelegt. Legen Sie ihn ab und verkaufen Sie höchstens so viele Stücke, wie Sie besitzen. |
+| Ein Gegenstand ist nicht anklickbar | Jede Zeile im Inventar und im Shop ist ein Name-Button; klicken Sie direkt auf den Namen. Das dritte Drittel zeigt dann die Beschreibung. |
+| Die Ressourcen zeigen keinen Wert | „Vermögen“ und „Artefakt“ erscheinen nur, wenn Ihr Charakter diese Ressource besitzt. Eine Stufenänderung ist in diesem Reiter nicht vorgesehen. |
+
+### Speicherung
+
+- Geldbeutel, Inventar (Gegenstände, Stückzahlen und die Markierung
+  „Angelegt“), das Startgeld-Kennzeichen und die Verkäufe werden mit dem
+  Charakter gespeichert und stehen nach dem Neuladen unverändert wieder da.
+- Ein Kauf wird erst nach dem Klick auf **„Kaufen“** im Warenkorb bezahlt;
+  das bloße Einlegen in den Warenkorb verändert weder Geld noch Inventar.
+- Ein Verkauf wird erst nach dem Bestätigen im Abfragefenster gebucht; der
+  Erlös erscheint danach in den Lunaren.
+- Es gibt keine rückwirkende Änderung Ihrer übrigen Charakterwerte: Das
+  Anlegen verändert keine Attribute und keine abgeleiteten Werte.
+
+### Grenzen
+
+- Gegenstände gelangen **nur** über den Shop ins Inventar; eine manuelle
+  Inventar-Eingabe gibt es nicht.
+- Das Anlegen ist eine reine Markierung: Es gibt (noch) keine Boni, keine
+  Werteffekte und keine Begrenzung, wie viele Gegenstände gleichzeitig
+  angelegt sein dürfen.
+- Eine „Zuweisen“-Schaltfläche für „Vermögen“ oder „Artefakt“ gibt es in
+  diesem Reiter **nicht**; die Stufen dieser Ressourcen lassen sich hier nicht
+  ändern.
+- Die Ressource „Vermögen“ erhöht das Startgeld **nicht** automatisch. Jeder
+  Charakter erhält genau einmalig 10 Lunare; der Regeltext „25 Lunare pro
+  Vermögen-Stufe“ ist eine Regel für Ihre Spielgruppe, keine automatische
+  Berechnung der App.
+- Preise werden immer in **Lunaren** angegeben; kleinere Beträge werden beim
+  Abbuchen in Telare umgerechnet, wobei alle Felder ganze Zahlen bleiben.
+- Der Shop zeigt nur die fünf Kategorien der Bibliothek; der Waffenart-Filter
+  erscheint nur, wenn „Waffe“ gewählt ist.
