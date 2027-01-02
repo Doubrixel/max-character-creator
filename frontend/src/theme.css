@@ -357,6 +357,33 @@ a {
 }
 
 /* ---------------------------------------------------------------
+   INT-000126: Der Beschreibungsbereich (drittes Drittel) klebt beim
+   vertikalen Scrollen sticky im sichtbaren Bereich, damit die
+   Beschreibung eines unten in der Shop- oder Inventarliste angeklickten
+   Items ohne Zurückscrollen lesbar ist. Technik wie beim Info-/Detail-
+   fenster des Bogens (INT-000096): das Flex-Kind selbst ist sticky und
+   reist innerhalb des Flex-Containers .ausruestung-layout. Der Klebe-
+   Abstand orientiert sich an den ebenfalls sticky klebenden Balken
+   (INT-000095) — ihre gemessene Höhe liefert das Ausrüstungs-Panel als
+   CSS-Variable --ausruestung-balken-hoehe, damit der opake Balken die
+   Beschreibungskarte nicht verdeckt. Die Karte erhält eine Höhen-
+   begrenzung mit Innen-Scroll, damit sie (auch bei langen Beschreibun-
+   gen) vollständig im Viewport bleibt. Auf schmalen Viewports (gesta-
+   pelte Drittel) bleibt alles im Seitenfluss stehen — Bedienbarkeit vor
+   Klebrigkeit; dort genügt erreichbares, unverschnittenes Layout.
+   --------------------------------------------------------------- */
+@media (min-width: 1280px) {
+  .ausruestung-detail-slot {
+    position: sticky;
+    top: calc(var(--ausruestung-balken-hoehe, 0px) + 20px);
+  }
+  .ausruestung-beschreibung-karte {
+    max-height: calc(100vh - var(--ausruestung-balken-hoehe, 0px) - 40px);
+    overflow-y: auto;
+  }
+}
+
+/* ---------------------------------------------------------------
    Bibliothek → Items: Merkmale-Raster (INT-000106, INT-000107). Etwa
    5 Elemente pro Zeile auf Desktop-Viewports (Auftraggeber: „versuch
    mal 5 in eine zeile zu machen damit es nicht wieder so lang wird");
