@@ -41,7 +41,8 @@ Inhalt:
 - Bibliothek → Items: Markierung unvollständiger Einträge mit Haken „Nachbearbeitet“ (INT-000113 / SF-000033)
 - Bibliothek → Items: Import toleriert Markdown-Fettformatierung (`**`-Stripping vor Block-Erkennung und Feldzuordnung), „–“/“-“ als keine Angabe in wörtlichen Parameterfeldern (INT-000115 / SF-000033)
 - Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen erneut die Vollständigkeit; weiterhin unvollständige Einträge bleiben markiert, bestehende Markierungen überstehen Formular-Speichern (INT-000116 / SF-000033)
-- Ressourcen: Umbenennung (Vermögen, Ansehen, Zuflucht, Mentor), neue Ressource „Stand“ und acht Bibliothekseinträge (INT-000117 / SF-000034)
+- Ressourcen: Umbenennung (Vermögen, Ansehen, Zuflucht, Mentor), neue Ressource „Stand" und acht Bibliothekseinträge (INT-000117 / SF-000034)
+- Ausrüstungs-Reiter in der Chronik: Geldbeutel, Shop/Warenkorb, Inventar mit Anlegen/Ablegen und Verkauf (INT-000125 / SF-000035)
 
 ---
 
@@ -4826,3 +4827,231 @@ normale Regeltext-Wörter und bleiben unverändert.
   wortgetreuen Bibliothekseinträge und der idempotente Seed-Sync.
 - Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
   UI-Abnahme erfolgte über die QA-Testfälle SF34-TC01 bis SF34-TC13.
+
+---
+
+## Ausrüstungs-Reiter in der Chronik: Geldbeutel, Shop/Warenkorb, Inventar und Verkauf (INT-000125 / SF-000035)
+
+Ziel-Ticket INT-000125 (SF-000035): In der Chronik erhält der
+Charakterbogen neben der Überschrift einen zweiten Reiter **„Ausrüstung“**. Der
+Reiter ist in drei Drittel geteilt: erstes Drittel mit Geldbeutel (Solare,
+Lunare, Telare), Shop-Zugang und der Anzeige der Ressourcen „Vermögen“ und
+„Artefakt“; zweites Drittel mit Inventarliste (bei geöffnetem Shop dem
+Warenkorb); drittes Drittel als Beschreibungsbereich für das jeweils
+ausgewählte Item. Stand: 02.01.2027. Dokumentiert ist ausschließlich das
+implementierte und QA-geprüfte Verhalten (PR #81, Review in drei Runden — zwei
+Findings in den Runden 1 und 2, beide behoben; Re-Review APPROVED ohne
+Findings, gemergt 02.01.2027 12:58 UTC; automatisierte Tests grün seit
+02.01.2027 12:54 UTC (`automatedTestsGreenAt` des Tickets); QA-Testfälle
+TC-AUSR-01 bis TC-AUSR-16 am 02.01.2027 auf QA-Commit
+`cfbaf184172ded42c24c6487bd6ca4768351d639` **16 von 16 PASSED**).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang: die zurückgestellte „Zuweisen“-Funktion für die Ressourcen
+Vermögen/Artefakt (es gibt keine Stufenänderung und keine XP-Kosten),
+automatische Werteffekte des Anlegens, eine automatische Vergabe von Geld aus
+der Ressource „Vermögen“ (der Regeltext „25 Lunare pro Vermögen-Stufe“ bleibt
+Regeltext) sowie jede Änderung am Datenmodell der Bibliothek.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Reiter | Neben der Überschrift steht die Reiterleiste „Charakterbogen | Ausrüstung“ (`CharacterSheet.tsx`, Zustand `aktiverReiter: 'bogen' \| 'ausruestung'`). „Charakterbogen“ zeigt den bisherigen Bogen unverändert; „Ausrüstung“ zeigt die drei Drittel. Kopfbereich (Name/XP) und die Balken „Attribute“/„Abgeleitete Werte“ bleiben in **beiden** Reitern sichtbar. |
+| Erstes Drittel | Geldbeutel (Solare oben, Lunare, Telare unten — je ein editierbares Zahlenfeld) mit informativem Umrechnungshinweis „1 Solare = 10 Lunare · 1 Lunare = 10 Telare“; darunter die Schaltflächen **„Shop öffnen“/„Shop schließen“** und **„Verkaufen“**; darunter (bei geöffnetem Shop) das Shop-Fenster; unten die Ressourcen „Vermögen“ und „Artefakt“ mit Stufe und Regeltext. |
+| Zweites Drittel | Inventarliste: jedes Item **einmal** mit Stückzahl (z. B. „Dolch ×3“); ausrüstbare Items (Nahkampfwaffe, Fernkampfwaffe, Schild, Rüstung) mit Schieberegler „Angelegt“/„Abgelegt“ (`role="switch"`). Ist der Shop geöffnet, nimmt der **Warenkorb** dieses Drittel ein und die Inventarliste ist ausgeblendet. |
+| Drittes Drittel | „Beschreibung“: Name, Kategorie, Verfügbarkeit, Parameter, Waffenart, Attribute, Mindestattribute, Merkmale und der Regeltext des ausgewählten Inventar- oder Shop-Items — im Muster des Detailbereichs von Bibliothek → Items. Ohne Auswahl: Platzhalter „Klicke ein Item an, um die Details zu lesen.“ |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Reiterleiste neben der Überschrift, Zustand `aktiverReiter`; rendert je Reiter den Bogen bzw. `AusruestungView`. |
+| `frontend/src/components/chronicle/AusruestungView.tsx` | Die drei Drittel, Geldbeutel-Eingaben, Shop mit Filtern und Mengenfeld, Warenkorb, Inventar mit Schieberegler, Verkaufsdialog, Ressourcenanzeige, Beschreibungsbereich (`ItemDetailAnzeige`). Alle Änderungen laufen über `POST /api/characters/:id/ausruestung`; die Aktionen werden clientseitig serialisiert (Aktions-Warteschlange), damit die serverseitigen Read-modify-write-Schreibvorgänge sich nicht überholen. |
+| `shared/src/ausruestung.ts` | Reine Logik: `TELARE_PRO_LUNARE`/`TELARE_PRO_SOLARE`, `STARTGELD_LUNARE`, `Geldbeutel`, `LEERER_GELD_BEUTEL`, `startGeldbeutel`, `vergibStartgeld`, `normalisiereGeldbeutel`, `geldbeutelInTelaren`, `parseItemPreisInLunaren`, `preisInTelaren`, `formatLunarenBetrag`, `bucheKaufAb`, `bucheVerkaufGut`, `InventarEintrag`, `normalisiereInventar`, `fuegeInventarHinzu`, `verkaufeAusInventar`, `istAusruestbareKategorie`. |
+| `shared/src/reducers.ts` | `buildFinalCharacter` legt bei neu erstellten Charakteren `geldbeutel: startGeldbeutel()` (10 Lunare) und `startgeldVergeben: true` an sowie `inventar: []`. |
+| `backend/src/routes/characters.ts` | `POST /api/characters/:id/ausruestung` mit den Aktionen `geld`, `startgeld`, `kaufen`, `verkaufen`, `anlegen`; alle Geldprüfungen, Abbuchungen und Bestandsänderungen laufen serverseitig. Die Antwort liefert `geldbeutel`, `inventar` und `startgeldVergeben`. |
+| `backend/src/ausruestung/ausruestung-logik.test.ts`, `backend/src/routes/characters-ausruestung.test.ts` (+ `characters-ausruestung-test-child.ts`) | Automatisierte Prüfungen (siehe „Prüfungen“). |
+
+### Datenfluss
+
+1. **Reiter öffnen:** `AusruestungView` lädt beim Mounten den frischen Stand über
+   `GET /api/characters/:id/state` (Geldbeutel, Inventar, Ressourcenbestand),
+   die Shop-Liste über `GET /api/library/items` und die Ressourcen-Regeltexte
+   über `GET /api/library/resources`. Der Stand ist damit nach einem
+   Reiterwechsel nicht veraltet.
+2. **Startgeld:** Liegt `startgeldVergeben !== true` vor (Bestandscharakter),
+   übernimmt der Client den gewährten Beutel optimistisch über `vergibStartgeld`
+   und sendet die Aktion `startgeld`; der Server vergibt über denselben Helfer
+   10 Lunare und setzt `startgeldVergeben = true`. Route und Client bauen den
+   Beutel damit garantiert gleich auf (Fix der Review-Runde 1, siehe
+   „Fehlerverhalten“). Der Geldbeutel ist während des Ladens und der
+   Startgeld-Anfrage gesperrt (`beutelGesperrt`).
+3. **Manueller Geldeintrag:** Die Eingabe wird clientseitig auf Ziffern
+   beschränkt (`/^\d*$/`) und als Aktion `geld` mit dem **gesamten** Beutel
+   gesendet; der Server prüft, dass alle drei Werte ganze Zahlen ≥ 0 sind,
+   und ersetzt `state.geldbeutel`.
+4. **Shop:** Aus der Bibliotheksliste werden nur Items mit eindeutig numerischem
+   Preis übernommen (`parseItemPreisInLunaren(cfg.preis) !== null`; „8 L“ → 8,
+   „15“ → 15; preislose Items und Preisbereiche entfallen). Die Filter
+   (Kategorie „Waffe/Rüstung/Schild/Gegenstand“, Waffenart, Namenssuche)
+   wirken auf diese Liste.
+5. **Warenkorb:** „Kaufen“ an einem Shop-Item überträgt die über die Pfeile
+   gewählte Menge in den clientseitigen Warenkorb (Positionen mit Item, Name,
+   Menge und Preis); der Warenkorb zeigt den addierten Gesamtwert in Lunaren.
+   Schließen des Shops verwirft den Warenkorb **nicht** — er steht beim
+   erneuten Öffnen wieder bereit; erst ein erfolgreicher Kauf leert ihn.
+6. **Kauf:** „Kaufen“ im Warenkorb sendet die Aktion `kaufen` mit den
+   Positionen. Der Server liest die Items aus der Bibliothek, prüft je Position
+   den **aktuellen** Preis (nicht-numerisch → 400), berechnet die Gesamtsumme
+   in Telaren, prüft die verfügbare Geldmenge (reicht sie nicht → 400 mit
+   Klartextmeldung, **keine** Abbuchung) und bucht über `bucheKaufAb` ab:
+   zuerst aus den Lunaren, bei Bedarf werden größere Münzen wertgleich in
+   kleinere gebrochen, die Telare zuletzt. Danach werden die Items über
+   `fuegeInventarHinzu` ins Inventar übernommen (ein Eintrag je Item, Menge
+   summiert). Clientseitig werden Shop und Warenkorb geschlossen und die
+   Inventarliste wieder angezeigt.
+7. **Verkauf:** Der ausgewählte Inventar-Eintrag wird mit `itemId` und `menge`
+   verkauft; der Server prüft Besitzstand und die Angelegt-Sperre, bucht den
+   Erlös zum **vollen** Kaufpreis über `bucheVerkaufGut` (Gutschrift auf die
+   Lunare) und reduziert die Stückzahl.
+8. **Anlegen/Ablegen:** Die Aktion `anlegen` setzt nur die
+   Angelegt-Markierung eines Inventar-Eintrags — ohne Wirkung auf Werte und
+   ohne Begrenzung gleichzeitig angelegter Items. Der Regler gilt für das Item
+   gesamt.
+9. **Ressourcen:** „Vermögen“ und „Artefakt“ werden aus dem gelesenen
+   Ressourcenbestand mit Stufe und dem Regeltext der Bibliothek angezeigt.
+   Eine Stufenänderung gibt es nicht.
+
+### Validierung
+
+- **Geldbeutel (Client und Server):** nur ganze Zahlen ≥ 0; negative Werte
+  („-3“) und nicht-numerische Eingaben („abc“) werden abgewiesen — der
+  gespeicherte Zustand bleibt unverändert (TC-AUSR-03). Der Server antwortet
+  bei ungültigen Werten mit 400 („Geldbeutel-Werte müssen ganze Zahlen ab 0
+  sein“).
+- **Preis der Bibliotheksitems:** kaufbar ist nur, was `parseItemPreisInLunaren`
+  eindeutig numerisch liest (einzelner Zahlenwert, optional mit „L“/„Lunare“).
+  Preise mit mehr als einer Nachkommastelle werden kaufmännisch auf Telare
+  gerundet (dokumentierte Regel; die QA-Bibliothek nutzt ganze/halbe Lunare).
+- **Kauf:** Warenkorbpositionen müssen eine Item-Id und eine ganze Menge ≥ 1
+  haben; ein leerer Warenkorb, ein unbekanntes Item oder ein Item ohne
+  gültigen Preis werden mit 400 abgelehnt. Ist die Summe aller Münzen (in
+  Lunare umgerechnet) kleiner als der Gesamtpreis, antwortet der Server mit
+  400; es wird nichts abgezogen und nichts ins Inventar geschrieben
+  (TC-AUSR-08).
+- **Verkauf:** die Stückzahl muss ganzzahlig ≥ 1 sein und darf den Besitzstand
+  nicht übersteigen; angelegte Items sind gesperrt (400 mit Hinweistext).
+- **Anlegen:** nur Items, die im Inventar liegen, lassen sich umschalten;
+  sonst 400.
+- **Datenmodell der Bibliothek:** unverändert — der Preis bleibt ein freies
+  Textfeld im Item-Formular; es wurde kein Pflichtfeld ergänzt (TC-AUSR-16).
+
+### Fehlerverhalten
+
+- **Startgeld-Race (Review-Runde 1, behoben):** Ein manueller Geldeintrag im
+  Zeitfenster der laufenden Startgeld-Anfrage schrieb zuvor den alten
+  Beutel zurück und machte die 10 Lunare verloren. Jetzt übernehmen Route und
+  Client denselben Helfer `vergibStartgeld`, der Beutel ist während des Ladens
+  und der Startgeld-Anfrage gesperrt, und bei Fehlschlag wird der optimistische
+  Bonus zurückgenommen. Die Abfolge „startgeld → geld“ und „kein zweiter
+  Bonus“ sind automatisiert abgesichert.
+- **StrictMode-Inkompatibilität (Review-Runde 2, behoben):** Ein
+  „montiert“-Ref hätte im Dev-Modus (React 19 StrictMode, Doppel-Mount) die
+  Antwortübernahme dauerhaft blockiert. Der Ref ist entfernt; Antworten werden
+  bedingungslos übernommen (etabliertes Muster aus `XpPanel.tsx`).
+- **Shop-Liste:** Items ohne eindeutig numerischen Preis erscheinen nicht im
+  Shop; ein fehlgeschlagenes Laden der Bibliotheksdaten meldet den Fehler und
+  der Hinweis „Shop wird geladen…“ bleibt stehen (als Randbeobachtung aus dem
+  Review dokumentiert).
+- **Zu wenig Geld:** Der Kauf wird mit einer Klartextmeldung abgelehnt
+  („Nicht genug Geld: Der Kauf kostet …, verfügbar sind ….“); es erfolgt keine
+  Abbuchung, das Inventar bleibt unverändert — auch nach dem Neuladen.
+- **Angelegtes Item verkaufen:** Der Verkauf wird abgelehnt mit dem Hinweis,
+  dass das Item zuerst abgelegt werden muss; die Oberfläche zeigt denselben
+  Hinweis bereits am „Verkaufen“-Button.
+- **Defekte gespeicherte Daten:** `normalisiereGeldbeutel` und
+  `normalisiereInventar` lesen defensiv — nicht-numerische oder negative
+  Werte ergeben 0, gebrochene Zahlen werden abgerundet, beschädigte
+  Inventar-Einträge und Bestände ≤ 0 entfallen; es geht kein Bestand verloren,
+  es entsteht kein Absturz.
+- **Parallel-Edits:** Die Aktionen laufen clientseitig serialisiert; ein
+  mandantenübergreifender gleichzeitiger Schreibvorgang folgt dem etablierten
+  Read-modify-write-Muster der bestehenden Endpunkte (Randbeobachtung aus dem
+  Review).
+
+### Persistenz
+
+- Alles liegt im bestehenden JSON-Zustand des Charakters (`characters.state`):
+  `geldbeutel` (`solare`, `lunare`, `telare`), `inventar` (Array von
+  Inventar-Einträgen mit `itemId`, `name`, `kategorie`, `waffenart`, `preis`,
+  `beschreibung`, `config`, `menge`, `angelegt`) und `startgeldVergeben`.
+- Keine neuen Datenbankspalten, keine Migration, keine neue Tabelle.
+- Neu erstellte Charaktere starten mit 10 Lunaren und leerem Inventar
+  (`buildFinalCharacter`); Bestandscharaktere erhalten die 10 Lunare genau
+  einmalig beim ersten Öffnen des Ausrüstungs-Reiters (Flag
+  `startgeldVergeben`). Nach dem Neuladen kommt kein zweiter Bonus
+  (TC-AUSR-04, TC-AUSR-15).
+- Der Inventar-Eintrag hält einen Schnappschuss von `config`, `beschreibung`,
+  `preis`, `kategorie` und `waffenart` des gekauften Items — die Anzeige bleibt
+  dadurch stabil, auch wenn der Bibliothekseintrag später geändert wird. Das
+  **Datenmodell der Bibliothek selbst** wird nicht verändert (TC-AUSR-16).
+
+### Sicherheitsgrenzen
+
+- Alle Mutationen laufen ausschließlich serverseitig über
+  `POST /api/characters/:id/ausruestung`; es gibt keinen clientseitigen Weg,
+  die Geldprüfung, die Abbuchung oder den Besitzstand zu umgehen.
+- Serverseitig geprüft werden: Ganzzahligkeit und Nichtnegativität der
+  Geldwerte, Gültigkeit der Warenkorbpositionen, Kaufbarkeit nur bei
+  eindeutig numerischem Preis, die Angelegt-Sperre beim Verkauf und die
+  Stückzahlgrenze (Besitzstand). Unbekannte Aktionen und unbekannte
+  Charakter-Ids werden mit 400 bzw. 404 abgelehnt.
+- Es gibt keine neuen Berechtigungswege und keine Geheimnisse; betroffen sind
+  ausschließlich Spielwerte eines Charakters.
+- Der Preis wird **nicht** aus dem Client übernommen: Der Server liest ihn aus
+  der Bibliothek, sodass ein manipulierter Client keinen beliebigen Preis
+  erzwingen kann.
+
+### Prüfungen
+
+- `backend/src/ausruestung/ausruestung-logic.test.ts`: automatisierte Tests der
+  reinen Logik — Preis-Parsing („8 L“, „15“, „8L“, „8 Lunaren“, „8,5“, „0“;
+  nicht-numerisch und Preisbereiche ergeben keine Kaufbarkeit), Startgeld
+  (`startGeldbeutel`, `vergibStartgeld`, keine Doppelvergabe), Geldrechnung
+  (`bucheKaufAb` inkl. Abnahmebeispiel TC-AUSR-09: Solare 1 / Lunare 3 →
+  Kauf 8 L → Solare 0, Lunare 5, Telare 0; ganzzahliger Münzwechsel;
+  `bucheVerkaufGut`), Inventar-Operationen (`fuegeInventarHinzu`,
+  `verkaufeAusInventar`) sowie `istAusruestbareKategorie`.
+- `backend/src/routes/characters-ausruestung.test.ts` (mit
+  `characters-ausruestung-test-child.ts`, isolierte SQLite-Temp-DB): Startgeld,
+  Geldbeutel, Kauf, Anlegen und Verkauf über die Route — einschließlich der
+  Abfolge „startgeld → geld“ und der 400-Pfade.
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün (automatisierte Tests grün
+  seit 02.01.2027 12:54 UTC, `automatedTestsGreenAt` des Tickets).
+- Manuelle QA am 02.01.2027 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `cfbaf184172ded42c24c6487bd6ca4768351d639`, per `/api/health`
+  verifiziert; nur synthetische Testdaten) — **16 von 16 PASSED**:
+  TC-AUSR-01 Reiterleiste und Drei-Drittel-Layout mit sichtbarem Kopf- und
+  Balkenbereich; TC-AUSR-02 editierbare Geldbeutel-Felder mit Umrechnungshinweis
+  und Persistenz; TC-AUSR-03 Abweisung negativer und nicht-numerischer Eingaben;
+  TC-AUSR-04 einmaliges Startgeld von 10 Lunaren ohne zweiten Bonus;
+  TC-AUSR-05 Shop nur mit kaufbaren Items, Preise in Lunaren, preislose Items
+  fehlen; TC-AUSR-06 Kategorie-, Waffenart- und Namensfilter; TC-AUSR-07
+  Mengenfeld und Übertragung in den Warenkorb mit Gesamtwert; TC-AUSR-08
+  Kaufabbruch bei zu wenig Geld ohne Abbuchung; TC-AUSR-09 erfolgreicher Kauf
+  mit exakter Absenkung der Münzsumme; TC-AUSR-10 Warenkorb-Erhalt beim
+  Schließen und Leeren nach dem Kauf; TC-AUSR-11 Inventar mit Schiebereglern
+  ohne Werteffekt; TC-AUSR-12 Verkauf mit Stückzahlabfrage und Erlös in
+  Lunaren; TC-AUSR-13 Beschreibungsbereich für Inventar- und Shop-Item;
+  TC-AUSR-14 Ressourcen mit Stufe und Regeltext ohne „Zuweisen“-Button;
+  TC-AUSR-15 Persistenz von Geld, Inventar, Stückzahlen und Markierungen;
+  TC-AUSR-16 keine Regression an Charakterbogen, Bibliothek und Erstellung.
+- Review INT-000125 (PR #81): drei Runden. Runde 1 meldete ein LOW-Finding
+  (Startgeld-Race), Runde 2 ein MEDIUM-Finding (StrictMode-Inkompatibilität des
+  `montiert`-Refs) — beide behoben und testseitig abgesichert; Runde 3 ohne
+  Findings, gemergt am 02.01.2027 12:58 UTC.
+- Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
+  UI-Abnahme erfolgte über die QA-Testfälle TC-AUSR-01 bis TC-AUSR-16.
