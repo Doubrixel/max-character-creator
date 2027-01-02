@@ -39,6 +39,7 @@ Inhalt:
 - Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
 - Bibliothek → Items: Markdown-Fettformatierung beim Import ignorieren, „–“ gilt als keine Angabe (INT-000115 / SF-000033)
 - Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen die Vollständigkeit; weiterhin unvollständige Einträge bleiben markiert (INT-000116 / SF-000033)
+- Ressourcen: neue Namen (Vermögen, Ansehen, Zuflucht, Mentor), die Ressource „Stand“ und die Regeltexte in der Bibliothek (INT-000117 / SF-000034)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -3554,3 +3555,120 @@ Einträge“ decken genau dieses Verhalten ab — hier die Kurzfassung:
 - Alle übrigen Regeln der Markierung (Dauerhaftigkeit des Flags,
   Formular-Speichern, Bestandseinträge) bleiben unverändert — siehe den
   Abschnitt „Markierung unvollständiger Einträge“ oben.
+
+---
+
+## Ressourcen: neue Namen, die Ressource „Stand“ und die Regeltexte in der Bibliothek (INT-000117 / SF-000034)
+
+Anwenderhandbuch zur Charaktererstellung und zur Bibliothek (Stand:
+02.01.2027). Vier Ressourcen tragen neue Namen, eine Ressource ist neu
+hinzugekommen, und zu jeder Ressource gibt es jetzt einen Regeltext in der
+Bibliothek. Das hier beschriebene Verhalten ist implementiert und am
+02.01.2027 in der QA bestätigt (SF34-TC01 bis SF34-TC13, alle 13 Fälle
+bestanden). Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Worum es geht
+
+1. **Neue Namen:** Die bisherigen Bezeichnungen sind überall ersetzt:
+   **Geld → Vermögen**, **Ruf → Ansehen**, **Organisation → Zuflucht**,
+   **Lehrmeister → Mentor**. **Kontakt**, **Artefakt** und **Begleiter**
+   behalten ihre Namen. Die alten Namen tauchen nirgends mehr auf — weder in
+   den Herkunftsoptionen, noch in den Schritten „6. Ausbildung“ und
+   „8. Hobbybedarf“, noch im Charakterbogen der Chronik.
+2. **Die neue Ressource „Stand“:** „Stand“ steht in der Tabelle
+   „Ressourcen steigern“ der Schritte „6. Ausbildung“ und „8. Hobbybedarf“
+   und kann dort wie die übrigen Ressourcen erhöht werden. Sie startet mit 0.
+   In der **Abstammung** (Schritt „3. Abstammung“) gibt es „Stand“ nicht —
+   weder als Option noch als Grundwert.
+3. **Regeltexte in der Bibliothek:** Der Bibliotheksreiter **„Ressourcen“**
+   enthält zu jeder der acht Ressourcen einen Eintrag mit ausführlichem
+   Regeltext (teils mit Stufenliste). Diese Texte zeigt das Infofenster im
+   Charakterbogen an, wenn Sie auf eine Ressource klicken.
+4. **Bestehende Charaktere:** Bereits gespeicherte Charaktere behalten ihre
+   Werte; sie erscheinen nach dem Neuladen einfach unter den neuen Namen
+   (z. B. „Vermögen 3“ statt „Geld 3“). Es geht kein Wert verloren.
+
+### Voraussetzungen
+
+- Sie starten eine Charaktererstellung oder öffnen in der Seitenleiste
+  **„Chronik“** einen gespeicherten Charakter.
+- Für die Bibliothekstexte: Sie erreichen **„Bibliothek“** und dort den
+  Reiter **„Ressourcen“**.
+
+### Schritt für Schritt prüfen
+
+1. Starten Sie eine Erstellung und gehen Sie zu **„3. Abstammung“**: Wählen
+   Sie eine Klasse und eine Herkunft. In den Zeilen mit Ressourcen stehen
+   nur die neuen Namen, etwa „Vermögen +2“ oder „Begleiter +1 + Ansehen +1“.
+   Eine Option „Stand +1“ gibt es hier nicht.
+2. Weiter zu **„6. Ausbildung“**: In der Sektion **„Ressourcen steigern“**
+   stehen genau acht Zeilen — Vermögen, Ansehen, Kontakt, Artefakt, Begleiter,
+   Zuflucht, Mentor, Stand. „Stand“ steht bei 0.
+3. Klicken Sie bei „Stand“ auf **„+“**: Der Wert steigt auf 1, der Zähler
+   **„Ressourcen-Punkte“** sinkt entsprechend. Ein Klick auf **„−“** bei
+   einer Zeile mit Grundwert ist nicht möglich (der Wert lässt sich nicht
+   unter den Ausgangswert senken); ohne offene Ressourcenpunkte sind alle
+   „+“-Schaltflächen gesperrt.
+4. Gehen Sie weiter zu **„8. Hobbybedarf“**: Auch hier steht die Zeile
+   **„Stand“** — mit dem Wert, den Sie in Schritt 6 gewählt haben, oder 0.
+   Die Werte aus Abstammung und Schritt 6 (z. B. Vermögen 3, Kontakt 1,
+   Artefakt 2) sind als Ausgangswerte sichtbar.
+5. Schließen Sie den Charakter ab und öffnen Sie in der **„Chronik“** den
+   gespeicherten Bogen: Im Bereich **„Ressourcen“** stehen alle acht
+   Ressourcen mit den neuen Namen und Ihren Werten, „Stand“ als eigene Zeile.
+6. Klicken Sie im Bogen auf eine Ressource: Rechts bzw. im Infofenster steht
+   der ausführliche Regeltext aus der Bibliothek und darunter der aktuelle
+   Wert (z. B. bei „Stand“ der Text „Der Stand eines Abenteurers spiegelt
+   seinen formellen Status …“ samt Stufenliste).
+7. Öffnen Sie **„Bibliothek“ → „Ressourcen“**: Der Zähler zeigt 11 Einträge —
+   die drei bisherigen (Lebensenergie, Ausdauer, Astralkraft) und die acht
+   neuen. Klicken Sie auf **„Bearbeiten“**, um den Regeltext eines Eintrags
+   zu lesen (z. B. Vermögen: „Das Startkapital des Helden wird um 25 Lunare
+   pro Stufe der Ressource erhöht“).
+
+### Erwartete Rückmeldungen
+
+- In Herkunftsoptionen, Schritt 6, Schritt 8 und im Chronik-Bogen erscheinen
+  ausschließlich Vermögen, Ansehen, Kontakt, Artefakt, Begleiter, Zuflucht,
+  Mentor und Stand.
+- Ein gespeicherter Altbestand zeigt dieselben Werte unter den neuen Namen,
+  ohne doppelte Zeilen und ohne Fehlerbanner.
+- Das Infofenster einer jeden Ressource zeigt den Bibliothekstext und den
+  aktuellen Wert; die früheren kurzen Erklärtexte (z. B. „Geld umfasst Münzen,
+  Wertsachen und liquide Mittel des Charakters.“) erscheinen nicht mehr.
+- Im Reiter „Ressourcen“ der Bibliothek liegen 11 Einträge; die drei
+  Bestandseinträge Lebensenergie, Ausdauer und Astralkraft sind unverändert.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Ich suche „Geld“, „Ruf“, „Organisation“ oder „Lehrmeister“ | Diese Namen gibt es nicht mehr. Die entsprechenden Ressourcen heißen jetzt Vermögen, Ansehen, Zuflucht und Mentor. |
+| In der Abstammung finde ich keine Zeile „Stand“ | Erwartet: „Stand“ ist nur in den Schritten „6. Ausbildung“ und „8. Hobbybedarf“ wählbar. Die Abstammung vergibt keinen Stand-Grundwert. |
+| Im Bogen einer alten Figur stehen die alten Namen | Erwartet: Nach dem Neuladen werden die Werte unter den neuen Namen angezeigt. Löschen Sie den Charakter nicht — die Werte bleiben erhalten. Prüfen Sie, ob Sie die Seite neu geladen haben. |
+| Im Infofenster einer Ressource steht nur ein allgemeiner Hinweis | Die Ressource hat keinen Bibliothekseintrag mit Text (bei den acht Standardressourcen ist er vorhanden). |
+| In der Bibliothek fehlt ein Standardeintrag | Beim nächsten Start der Instanz werden fehlende Standardeinträge ergänzt. Starten Sie die Instanz neu und öffnen Sie den Reiter „Ressourcen“ erneut. |
+| Der Wert einer Ressource lässt sich nicht senken | Erwartet: Grundwerte aus Abstammung und vorherigen Schritten lassen sich nicht reduzieren; nur der selbst erhöhte Anteil ist per „−“ zurücknehmbar. |
+
+### Speicherung
+
+- Die gewählten Ressourcenwerte werden wie bisher im laufenden Erstellvorgang
+  gespeichert und mit „Charakter fertigstellen“ im Charakter abgelegt.
+- Bereits gespeicherte Charaktere behalten ihre Werte; die Anzeige erfolgt
+  nach dem Neuladen unter den neuen Namen. Im Hintergrund gespeicherte Daten
+  bleiben dabei unverändert.
+- Eigene Änderungen an den Regeltexten in der Bibliothek bleiben erhalten —
+  beim Start der Instanz werden nur fehlende Standardeinträge ergänzt.
+
+### Grenzen
+
+- Die Umbenennung ändert nur die Bezeichnung der Ressourcen, nicht ihre
+  Herkunft: Welche Ressource ein Held bekommt, entscheidet weiterhin die
+  Abstammung bzw. die Punkteverteilung in den Schritten 6 und 8.
+- Die Stufenlisten (z. B. für „Ansehen“, „Stand“ und „Zuflucht“) stehen im
+  Beschreibungstext der Bibliothekseinträge. Die Anwendung berechnet daraus
+  keine Werte und bietet dafür kein eigenes Feld neben dem Ressourcenwert.
+- „Vermögen“ erhöht das Startkapital nicht automatisch — die Anwendung
+  rechnet aus dem Ressourcenwert keine Lunare, Startkapital oder sonstigen
+  Werte aus.

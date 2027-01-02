@@ -41,6 +41,7 @@ Inhalt:
 - Bibliothek → Items: Markierung unvollständiger Einträge mit Haken „Nachbearbeitet“ (INT-000113 / SF-000033)
 - Bibliothek → Items: Import toleriert Markdown-Fettformatierung (`**`-Stripping vor Block-Erkennung und Feldzuordnung), „–“/“-“ als keine Angabe in wörtlichen Parameterfeldern (INT-000115 / SF-000033)
 - Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen erneut die Vollständigkeit; weiterhin unvollständige Einträge bleiben markiert, bestehende Markierungen überstehen Formular-Speichern (INT-000116 / SF-000033)
+- Ressourcen: Umbenennung (Vermögen, Ansehen, Zuflucht, Mentor), neue Ressource „Stand“ und acht Bibliothekseinträge (INT-000117 / SF-000034)
 
 ---
 
@@ -4636,3 +4637,192 @@ Abschnitt „Bibliothek → Items: Markierung unvollständiger Einträge“.
   `description: null` unvollständig, veraltet-vollständiger Listenstand →
   Haken abgewiesen, kein Flag gespeichert). Re-Review APPROVED ohne Findings;
   PR #77 gemergt am 02.01.2027 00:32 UTC.
+
+---
+
+## Ressourcen: Umbenennung, neue Ressource „Stand“ und acht Bibliothekseinträge (INT-000117 / SF-000034)
+
+Ziel-Ticket INT-000117 (SF-000034): Die sieben bisherigen Ressourcen der
+Punkte-Verteilung werden umbenannt (Organisation → Zuflucht, Geld → Vermögen,
+Ruf → Ansehen, Lehrmeister → Mentor), eine achte Ressource „Stand“ kommt hinzu,
+und jede Ressource erhält einen Bibliothekseintrag mit Regeltext. Die
+Umbenennung gilt für sämtliche Vorkommen (Abstammung, Schritt „6. Ausbildung“,
+Schritt „8. Hobbybedarf“, Chronik-Bogen samt Infofenstertexten) und erfasst
+auch Altbestände. Stand: 02.01.2027. Dokumentiert ist ausschließlich das
+implementierte und QA-geprüfte Verhalten (PR #79, Review APPROVED ohne
+Findings, gemergt 02.01.2027 04:32 UTC; automatisierte Tests grün seit
+02.01.2027 04:27 UTC (`automatedTestsGreenAt` des Tickets); QA-Testfälle
+SF34-TC01 bis SF34-TC13 am 02.01.2027 auf QA-Commit
+`bfa83357786b45e9daccb4e93b33e91d940ede26` **13 von 13 PASSED**).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md). Kurzeinstieg:
+[`../README.md`](../README.md).
+
+Nicht im Umfang (bewusst): neue App-Mechaniken (z. B. eine Berechnung des
+Startkapitals aus „Vermögen“ oder erzwungene Stufenbedeutungen), Änderungen an
+den Abstammungsoptionen, Änderungen der Punktekosten bestehender Ressourcen.
+Begriffe wie „Organisation“ oder „Lehrmeister“ **innerhalb** der Regeltexte sind
+normale Regeltext-Wörter und bleiben unverändert.
+
+### Zweck und Geltungsbereich
+
+| Bereich | Verhalten |
+|---|---|
+| Namen | Es existieren genau acht Ressourcen: Vermögen, Ansehen, Kontakt, Artefakt, Begleiter, Zuflucht, Mentor, Stand — in dieser Reihenfolge (`ALL_RESOURCES`). Die alten Bezeichnungen Geld, Ruf, Organisation und Lehrmeister sind in keinem UI-Vorkommen mehr sichtbar (TC01–TC04, TC06). |
+| „Stand“ | Wählbar und steigerbar ausschließlich in der Ressourcen-Punkte-Verteilung der Schritte „6. Ausbildung“ und „8. Hobbybedarf“; Startwert 0. In der Abstammung (Schritt 3) wird „Stand“ nicht angeboten und die Abstammung vergibt keinen Stand-Grundwert (TC02–TC04). |
+| Altbestände | Bereits gespeicherte Charaktere und zwischengespeicherte Erstellungen tragen ihre Werte noch unter den alten Schlüsseln. Beim Lesen werden sie wert-erhaltend auf die neuen Namen abgebildet; die gespeicherten Rohdaten bleiben unverändert (TC12). |
+| Bibliothek | Der Tab „Ressourcen“ enthält zusätzlich zu den drei Bestandseinträgen (Lebensenergie, Ausdauer, Astralkraft) genau acht neue Einträge mit wortgetreuen Beschreibungen inkl. Stufenlisten (TC07–TC10). |
+| Infofenster | Das Ressourcen-Infofenster im Chronik-Bogen zeigt den zugeordneten Bibliothekstext und den aktuellen Wert; die bisherigen Kurztexte sind entfallen (TC11). |
+
+### Komponenten
+
+| Komponente | Aufgabe |
+|---|---|
+| `shared/src/resources.ts` | `ALL_RESOURCES` (die acht Namen in kanonischer Reihenfolge), `RESSOURCEN_UMBENENNUNG` (case-insensitive Alt-/Neu-Zuordnung: geld → Vermögen, ruf → Ansehen, organisation → Zuflucht, lehrmeister → Mentor, kontakte → Kontakt), `normalisiereRessourcenName()`, `istRessourcenName()` und `normiereRessourcenBestand()`. |
+| `shared/src/herkunft.ts` | `parseChoiceKey()` bildet Altbestand-Zeilenwahlen („Geld:2+Ruf:1“) wert-erhaltend auf die neuen Namen ab; die Abstammungstabelle (`socialClasses`) verwendet ausschließlich die neuen Namen und kein „Stand“. |
+| `shared/src/reducers.ts` | `ausbildungReducer` und `HobbybedarfReducer` normalisieren Bestands- und Delta-Werte über `normiereRessourcenBestand()`; `buildFinalCharacter()` speichert den Bestand in kanonischer Reihenfolge unter den neuen Namen. |
+| `backend/src/routes/characters.ts` | `normalizeStateKeys()` normalisiert beim Lesen des Charakterzustands die Ressourcen (Alt → Neu, kanonische Reihenfolge, keine Dubletten); der gespeicherte Zustand in der Datenbank wird dabei nicht umgeschrieben. |
+| `backend/src/db/seed.ts` | `RESOURCE_LIBRARY_SEED` (die acht Einträge mit wortgetreuen Beschreibungen) und `syncResourceLibrary()` — ergänzt beim Serverstart ausschließlich fehlende Einträge; vorhandene Einträge (auch vom Nutzer geänderte) bleiben unverändert. |
+| `backend/src/db/schema.ts` | Unverändert — die Ressourcen liegen wie bisher in der Tabelle `resources` (Spalten `name`, `description`, `config`); keine neue Spalte, keine Migration. |
+| `frontend/src/components/creation/PointDistributionStep.tsx` | Die Tabelle „Ressourcen steigern“ in Schritt 6/8 rendert `ALL_RESOURCES` (inkl. „Stand“ mit Startwert 0); Bestandswerte werden beim Initialisieren über `normiereRessourcenBestand()` übernommen. |
+| `frontend/src/components/chronicle/CharacterSheet.tsx` | Der Bogen normalisiert den gelesenen Ressourcenbestand; das Ressourcen-Infofenster (`openResourceDetail`) zeigt den Bibliothekstext der Ressource (Nachschlag über `GET /api/library/resources`) plus „Aktueller Wert“; ohne Bibliothekseintrag greift ein neutraler allgemeiner Hinweis. |
+| `shared/src/infoTexte.ts` | `RESSOURCEN_ERKLAERUNGEN` (die bisherigen Kurztexte) sind entfallen — Ressourcen werden ausschließlich über die Bibliothekstexte erklärt. |
+| `backend/src/resources/ressourcen-benennung.test.ts` | Automatisierte Tests der Benennung, der Altbestands-Zuordnung, der Rechner-Wirkung und der Abwesenheit von „Stand“ in der Abstammung. |
+| `backend/src/resources/ressourcen-altbestand.test.ts` (+ `ressourcen-altbestand-test-child.ts`) | Integrationstest über die Backend-API: Bibliotheksbestand und Seed-Sync, Lesen eines Altbestand-Charakters über die API, Altbestand-Schrittdeltas und Anlegen eines neuen Charakters mit „Stand“. |
+
+### Datenfluss
+
+1. **Bibliothek (Lesen):** `GET /api/library/resources` liefert die Einträge des
+   Tab „Ressourcen“. Beim Serverstart ergänzt `syncResourceLibrary()` fehlende
+   Standardeinträge (Vergleich über den exakten Namen); Nutzereinträge und
+   vom Nutzer geänderte Beschreibungen bleiben unverändert.
+2. **Erstellung, Schritt 6/8:** Die Tabelle „Ressourcen steigern“ listet
+   `ALL_RESOURCES`; der Startwert je Zeile ist der Grundwert aus der
+   Abstammung bzw. 0 für „Stand“. Die „+“-/„−“-Schaltflächen verändern nur den
+   Zusatzwert über dem Grundwert; gespeichert wird im Step-Delta unter dem
+   jeweiligen Ressourcennamen.
+3. **Erstellung, Schritt 3 (Abstammung):** `parseChoiceKey()` liest die
+   Zeilenwahl; Alt-Schlüssel werden dabei auf die neuen Namen abgebildet. Die
+   Tabelle `socialClasses` selbst enthält nur neue Namen.
+4. **Rechnen (`recalculateStats`):** Die Reducer für Schritt 6/8 normalisieren
+   Bestands- und Delta-Werte vor dem Merge; `buildFinalCharacter()` schreibt
+   das Ergebnis in kanonischer Reihenfolge unter den neuen Namen.
+5. **Lesen eines Charakters (`GET /api/characters/:id/state`):**
+   `normalizeStateKeys()` normalisiert die Ressourcen für die Anzeige; die in
+   der Datenbank gespeicherten Rohdaten (`characters.state`, `character_steps.delta`)
+   bleiben unverändert.
+6. **Chronik-Bogen:** Die gelesenen Ressourcen werden über
+   `normiereRessourcenBestand()` normiert und angezeigt; ein Klick auf eine
+   Zeile öffnet das Infofenster mit dem Bibliothekstext und dem aktuellen Wert.
+
+### Validierung
+
+- Die Umbenennung ist eine reine Anzeige-/Zuordnungsregel ohne neue
+  Formularvalidierung: Es gibt keine Pflichtfelder und keine neuen
+  Speicherprüfungen für Ressourcen.
+- `normiereRessourcenBestand()` ist wert-erhaltend und verlustfrei: Alt- und
+  Neu-Schlüssel nebeneinander werden **addiert** (keine Doppeltzeile), die
+  Reihenfolge folgt `ALL_RESOURCES`, unbekannte Restschlüssel bleiben
+  wert-erhaltend am Ende (es wird nichts stillschweigend verworfen).
+- Die Punktevergabe bleibt unverändert: Die „−“-Schaltfläche ist bei Zeilen mit
+  Grundwert deaktiviert (der Wert kann nicht unter den Grundwert gesenkt
+  werden), und ohne offene Ressourcenpunkte sind alle „+“-Schaltflächen
+  deaktiviert; nur der selbst gesetzte Zusatzwert ist zurücknehmbar (TC05).
+- `Stand` startet wie die übrigen Ressourcen ohne Abstammungsgrundwert bei 0.
+- Die Bibliothekstexte sind wortgetreu übernommen — inklusive Zeilenumbrüchen,
+  Trennstrichen der Vorlage und der Stufenlisten. Die Stufenlisten stehen
+  ausschließlich im Beschreibungstext; ein eigenes UI-Element für Stufenwerte
+  gibt es nicht.
+
+### Fehlerverhalten
+
+- **Altbestand ohne Bibliothekseintrag:** Eine Ressource ohne passenden
+  Bibliothekseintrag zeigt im Infofenster den neutralen allgemeinen Hinweis
+  („Ressourcen beschreiben die weltlichen Mittel und Rückgriffsmöglichkeiten
+  des Charakters.“) statt eines leeren Fensters; der aktuelle Wert wird in
+  beiden Fällen genannt.
+- **Unbekannte Ressourcenschlüssel:** Unbekannte Schlüssel bleiben
+  wert-erhaltend erhalten und werden am Ende der Liste angezeigt; sie werden
+  nicht verworfen.
+- **Alt- und Neu-Schlüssel nebeneinander:** Die Werte werden addiert; es
+  entsteht keine doppelte Zeile und kein Wertverlust.
+- **Fehlende Bibliotheksdaten:** Der Bogen fällt auf den bisherigen
+  Ladefehlerpfad zurück („Charakter konnte nicht geladen werden.“); ein
+  defekter Bibliotheksdatensatz lässt den übrigen Bogen nicht ausfallen.
+- **Beschreibungen mit fehlendem oder leerem Text:** Ein Eintrag ohne
+  Beschreibung liefert keinen Text für das Infofenster — der neutrale Hinweis
+  greift.
+
+### Persistenz
+
+- Keine Migration, keine neue Route und keine Änderung am Datenbankschema:
+  Die Ressourcen liegen unverändert in der Tabelle `resources`; der
+  Charakterzustand in `characters.state` und die Step-Deltas in
+  `character_steps.delta` werden **nicht** umgeschrieben. Die Zuordnung der
+  alten auf die neuen Namen erfolgt beim Lesen.
+- Neue Charaktere werden mit den neuen Namen gespeichert (`buildFinalCharacter`).
+- `syncResourceLibrary()` ist idempotent: Es werden nur fehlende
+  Standardeinträge ergänzt; bestehende Einträge — auch vom Nutzer geänderte —
+  bleiben unverändert, und ein gelöschter Standard wird beim nächsten Start
+  mit dem wortgetreuen Text neu angelegt.
+- Die bestehenden drei Bibliothekseinträge (Lebensenergie, Ausdauer,
+  Astralkraft) bleiben unverändert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege: Gelesen wird
+  weiterhin über die bestehenden GET-Routen der Bibliothek und der Charaktere.
+- Die Umbenennung ist eine reine Darstellungs- und Zuordnungslogik; sie
+  verändert weder gespeicherte Daten noch Formeln, Punktekosten oder
+  Spielbalance.
+- Die Bibliothekstexte werden unverändert über ReactMarkdown ohne Roh-HTML
+  gerendert — keine neue Injection-Fläche.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
+### Prüfungen
+
+- Automatisierte Tests: `backend/src/resources/ressourcen-benennung.test.ts`
+  (zehn Tests) — die acht Namen in `ALL_RESOURCES` ohne Alt-Bezeichnungen,
+  die case-insensitive Altbestands-Zuordnung (inkl. „Kontakte“ → „Kontakt“),
+  die Erkennung von Alt-Schreibweisen als Ressourcen, die verlustfreie
+  Normalisierung inkl. Addition von Doppel-Schlüsseln und Erhalt unbekannter
+  Restschlüssel, die Abwesenheit von „Stand“ in der Abstammung sowie die
+  Wirkung über `parseChoiceKey`, `recalculateStats` und `buildFinalCharacter`.
+  `backend/src/resources/ressourcen-altbestand.test.ts` (Integration über die
+  Backend-API): der Tab „Ressourcen“ enthält genau 11 Einträge (3 Bestand +
+  8 neue) ohne Alt-Bezeichnungen, die Beschreibungen sind zeichengetreu
+  (Anfänge, Schlüsse, vollständige Stufenlisten, unveränderte Regeltext-Wörter
+  „Organisation“/„Lehrmeister“ im Mentor-Text), der Seed-Sync ist idempotent und
+  ergänzt fehlende Defaults ohne Nutzereinträge zu überschreiben, ein
+  gespeicherter Altbestand-Charakter liefert seine Werte unter den neuen Namen
+  in kanonischer Reihenfolge (ohne Dubletten und ohne Fehlerbanner), während
+  der gespeicherte Zustand unverändert bleibt (Attribut-Regression FF → FIN
+  weiterhin wirksam), Altbestand-Schrittdeltas wirken unter den neuen Namen,
+  und ein neu angelegter Charakter speichert alle acht Ressourcen inkl.
+  „Stand“.
+- Projektprüfungen laut Profil: `npm test`, `npm run typecheck --workspace=backend`
+  und `npm run build --workspace=frontend` — grün (automatisierte Tests grün
+  seit 02.01.2027 04:27 UTC, `automatedTestsGreenAt` des Tickets).
+- Manuelle QA am 02.01.2027 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `bfa83357786b45e9daccb4e93b33e91d940ede26`, per `/api/health`
+  verifiziert; nur synthetische Daten) — **13 von 13 PASSED**:
+  TC01 Abstammungsoptionen nur mit neuen Namen und ohne „Stand“;
+  TC02 Schritt 6 mit genau den acht Zeilen (Stand 0), Erhöhungen und
+  Ressourcenpunkte-Zähler; TC03 Schritt 8 mit „Stand“ (0 → 1) und sichtbaren
+  Grundwerten aus Abstammung und Schritt 6; TC04 alle sechs Klassen mit je
+  sechs Herkünften — kein „Stand“, keine Alt-Bezeichnungen;
+  TC05 deaktivierte „−“/„+“-Schaltflächen und Rücknahme des selbst
+  gesetzten Stand-Werts; TC06 Chronik-Bogen mit den acht Zeilen inkl. „Stand 1“
+  ohne Alt-Bezeichnungen und ohne Fehlerbanner; TC07 Tab „Ressourcen“ mit
+  11 Einträgen; TC08–TC10 zeichengetreue Beschreibungen von Vermögen/Ansehen,
+  Stand/Kontakt/Begleiter und Mentor/Zuflucht/Artefakt (inkl. Stufenlisten,
+  „Takasadus.Auch“, „so wohl … Auch“ und der unveränderten Regeltext-Wörter);
+  TC11 Infofenster je Ressource mit Bibliothekstext und „Aktueller Wert“;
+  TC12 Altbestand-Charakter mit denselben Werten unter den neuen Namen ohne
+  Dubletten; TC13 Speichern und Laden eines neuen Charakters fehlerfrei,
+  Bestandseinträge unverändert.
+- Review INT-000117 (PR #79): APPROVED ohne Findings — geprüft wurden die
+  Umbenennung über alle UI-Vorkommen, die wert-erhaltende Altbestands-
+  Zuordnung, die Beschränkung von „Stand“ auf die Schritte 6/8, die
+  wortgetreuen Bibliothekseinträge und der idempotente Seed-Sync.
+- Eine Frontend-Unit-Test-Infrastruktur existiert im Projekt nicht — die
+  UI-Abnahme erfolgte über die QA-Testfälle SF34-TC01 bis SF34-TC13.
