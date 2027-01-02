@@ -4,6 +4,7 @@ import { useStepFill } from '../../context/TestModeContext'
 import { distributePoints, pickExactCostSubset, pickRandom } from '../../testmode/random'
 import {
   ALL_RESOURCES,
+  normiereRessourcenBestand,
   alleCreationStaerkenAuswahlen,
   readMehrfachConfig,
   anzahlStaerkenKarten,
@@ -152,10 +153,16 @@ export default function PointDistributionStep({
       initialSkills[s.id] = base + mine
     })
 
+    // INT-000117 (SF-000034): Altbestand-Zwischenstände können Ressourcenwerte
+    // noch unter den alten Bezeichnungen (Geld, Ruf, Organisation, Lehrmeister)
+    // tragen; sie werden wert-erhaltend auf die neuen Namen abgebildet, bevor
+    // sie mit den Abstammungs-Grundwerten zusammengeführt werden.
+    const savedRessourcen = normiereRessourcenBestand(saved?.ressourcen ?? {})
+
     const initialResources: Record<string, number> = {}
     for (const name of ALL_RESOURCES) {
       const base = baseResources[name] ?? 0
-      const mine = saved?.ressourcen?.[name] ?? 0
+      const mine = savedRessourcen[name] ?? 0
       initialResources[name] = base + mine
     }
 

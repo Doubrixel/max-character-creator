@@ -18,6 +18,7 @@ import {
   readMehrfachConfig,
   zaehleAuswahlen,
   normalizeAttributeKey,
+  normiereRessourcenBestand,
 } from '@mcc/shared'
 
 const app = new Hono()
@@ -28,14 +29,26 @@ const app = new Hono()
  * 10-Attribute-Schema abgebildet — der gespeicherte Zustand selbst bleibt
  * unverändert (keine Datenmigration nötig).
  *
+ * INT-000117 (SF-000034): Dasselbe gilt für Ressourcen. Bestandscharaktere
+ * tragen ihre Werte noch unter den alten Bezeichnungen (Geld, Ruf,
+ * Organisation, Lehrmeister); beim Lesen werden die Schlüssel wert-erhaltend
+ * auf die neuen Namen (Vermögen, Ansehen, Zuflucht, Mentor) abgebildet und in
+ * der kanonischen Reihenfolge (ALL_RESOURCES) geordnet.
+ *
  * Review INT-000087: Die Normierung ist wert-erhaltend. POST /xp/spend
  * schreibt den hier normalisierten Zustand zurück in die DB; unbekannte
  * Schlüssel und nicht-numerische Einträge (z. B. als String gespeicherte
  * Altwerte) dürfen dadurch nicht stillschweigend verworfen werden.
  */
-function normalizeStateAttributeKeys(state: Record<string, unknown>): Record<string, unknown> {
-  const attribute = state.attribute
-  if (!attribute || typeof attribute !== 'object' || Array.isArray(attribute)) return state
+function normalizeStateKeys(state: Record<string, unknown>): Record<string, unknown> {
+  const withNormalizedResources = (() => {
+    const ressourcen = state.ressourcen
+    if (!ressourcen || typeof ressourcen !== 'object' || Array.isArray(ressourcen)) return state
+    return { ...state, ressourcen: normiereRessourcenBestand(ressourcen as Record<string, number>) }
+  })()
+
+  const attribute = withNormalizedResources.attribute
+  if (!attribute || typeof attribute !== 'object' || Array.isArray(attribute)) return withNormalizedResources
   const source = attribute as Record<string, unknown>
   const normalized: Record<string, unknown> = {}
 
@@ -65,7 +78,7 @@ function normalizeStateAttributeKeys(state: Record<string, unknown>): Record<str
     if (typeof value === 'number' && normalizeAttributeKey(key) in normalized) continue
     normalized[key] = value
   }
-  return { ...state, attribute: normalized }
+  return { ...withNormalizedResources, attribute: normalized }
 }
 
 /** Bibliothekskatalog der passiven Boni (Vorteile/Stärken und Meisterschaften). */
@@ -232,7 +245,7 @@ app.get('/api/characters/:id/state', async (c) => {
         )
       }
     }
-    return c.json({ state: normalizeStateAttributeKeys(final), deltas: null })
+    return c.json({ state: normalizeStateKeys(final), deltas: null })
   }
 
   const upToParam = c.req.query('upTo')
@@ -418,7 +431,7 @@ app.post('/api/characters/:id/xp/spend', async (c) => {
   }
 
   const state = character[0].state
-    ? normalizeStateAttributeKeys(JSON.parse(character[0].state) as Record<string, unknown>)
+    ? normalizeStateKeys(JSON.parse(character[0].state) as Record<string, unknown>)
     : {}
   const skills = (state.skills ?? {}) as Record<string, number>
   const staerken = (state.staerken ?? []) as string[]
