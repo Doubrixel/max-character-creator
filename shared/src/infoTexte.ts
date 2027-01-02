@@ -1,9 +1,14 @@
 /**
  * INT-000089 (SF-000027): Kurze Erklärungstexte für Elemente des Chronik-
  * Charakterbogens. Sie füllen das rechts geöffnete Info-/Detailfenster für
- * Elemente, für die es keine Bibliothekstexte gibt (Attribute und Ressourcen).
- * Talente, Stärken, Meisterschaften, Zauber, Rassen und Kulturen verwenden
- * weiterhin die Beschreibungen aus der Bibliothek.
+ * Elemente, für die es keine Bibliothekstexte gibt (Attribute). Talente,
+ * Stärken, Meisterschaften, Zauber, Rassen und Kulturen verwenden weiterhin
+ * die Beschreibungen aus der Bibliothek.
+ *
+ * INT-000117 (SF-000034): Ressourcen gehören nicht mehr dazu — jede der acht
+ * Ressourcen hat einen Bibliothekseintrag (Tab „Ressourcen"), dessen Text das
+ * Info-/Detailfenster im Chronik-Bogen anzeigt. Die bisherigen Kurztexte
+ * (RESSOURCEN_ERKLAERUNGEN) sind entfallen.
  */
 
 import type { AttributeKey } from './attributes'
@@ -20,15 +25,4 @@ export const ATTRIBUTE_ERKLAERUNGEN: Record<AttributeKey, string> = {
   GEW: 'Gewandtheit beschreibt Beweglichkeit, Reaktionsschnelligkeit und Körperkontrolle.',
   KON: 'Konstitution misst Widerstandskraft, Ausdauer und die Gesundheit des Körpers.',
   KRA: 'Kraft steht für rohe Körperkraft und Muskelstärke.',
-}
-
-/** Erklärung je Ressource (Schlüssel in Kleinschreibung, Lookup case-insensitive). */
-export const RESSOURCEN_ERKLAERUNGEN: Readonly<Record<string, string>> = {
-  geld: 'Geld umfasst Münzen, Wertsachen und liquide Mittel des Charakters.',
-  ruf: 'Ruf beschreibt, wie bekannt und angesehen der Charakter in der Welt ist.',
-  kontakt: 'Kontakte sind Personen, an die sich der Charakter für Informationen oder Hilfe wenden kann.',
-  artefakt: 'Artefakte sind besondere Gegenstände mit Bedeutung oder besonderen Eigenschaften.',
-  begleiter: 'Begleiter sind Tiere oder Gefährten, die dem Charakter zur Seite stehen.',
-  organisation: 'Organisationen sind Gruppierungen, denen der Charakter angehört oder die ihn unterstützen.',
-  lehrmeister: 'Lehrmeister sind erfahrene Lehrer, von denen der Charakter neue Fertigkeiten erlernen kann.',
 }

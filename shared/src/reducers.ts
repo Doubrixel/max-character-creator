@@ -1,5 +1,6 @@
 import { parseChoiceKey, GENERIC_SKILL_NAMES } from './herkunft'
 import { attributeModifier, normalizeAttributeKey } from './attributes'
+import { normiereRessourcenBestand } from './resources'
 import { gewaehrteStaerken } from './cultures'
 import { CharacterState, FinalCharacter, DerivedValues, FINAL_CHARACTER_VERSION, geschwindigkeit } from './character'
 import {
@@ -154,7 +155,11 @@ const ausbildungReducer: Reducer = (stats, delta) => {
     ...stats,
     skills: mergeSkills(currentSkills, deltaSkills),
     staerken: concatArrays(currentStaerken, staerken),
-    ressourcen: mergeSkills(currentRessourcen, ressourcen),
+    // INT-000117 (SF-000034): Altbestand-Deltas können Ressourcenwerte noch
+    // unter den alten Bezeichnungen (Geld, Ruf, Organisation, Lehrmeister)
+    // tragen; sie werden beim Verarbeiten wert-erhaltend auf die neuen Namen
+    // abgebildet. Die Roheingaben im gespeicherten Schritt bleiben unverändert.
+    ressourcen: mergeSkills(normiereRessourcenBestand(currentRessourcen), normiereRessourcenBestand(ressourcen)),
   };
 };
 
@@ -204,7 +209,9 @@ const HobbybedarfReducer: Reducer = (stats, delta) => {
     ...stats,
     skills: mergeSkills(currentSkills, deltaSkills),
     staerken: concatArrays(currentStaerken, staerken),
-    ressourcen: mergeSkills(currentRessourcen, ressourcen),
+    // INT-000117 (SF-000034): Altbestand-Deltas wert-erhaltend auf die neuen
+    // Ressourcennamen abbilden (siehe ausbildungReducer).
+    ressourcen: mergeSkills(normiereRessourcenBestand(currentRessourcen), normiereRessourcenBestand(ressourcen)),
   };
 };
 
@@ -325,7 +332,11 @@ export function buildFinalCharacter(name: string, steps: StepDeltas): FinalChara
     rassenVorteile,
     rassenNachteile,
     staerken,
-    ressourcen: (state.ressourcen ?? {}) as Record<string, number>,
+    // INT-000117 (SF-000034): Der gespeicherte Ressourcen-Bestand erscheint in
+    // der kanonischen Reihenfolge (ALL_RESOURCES); Alt-Schlüssel aus
+    // Bestandsdeltas sind bis hierhin wert-erhaltend auf die neuen Namen
+    // abgebildet.
+    ressourcen: normiereRessourcenBestand((state.ressourcen ?? {}) as Record<string, number>),
     meisterschaften: steps.Zauber?.pflicht?.map((p) => p.meisterschaft) ?? [],
     spells: steps.Zauber?.spells ?? [],
     xp: 15,

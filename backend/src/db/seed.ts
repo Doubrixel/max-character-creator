@@ -136,6 +136,248 @@ const RACE_STRENGTH_SEED = [
   { name: 'Empfindlich gegen Eisen', description: 'Berührung mit Eisen verursacht Unbehagen und Erschwernisse.', config: JSON.stringify({ kosten: '0', nur_bei_erstellung: 'false', kategorie: 'rasse', unterkategorie: 'nachteil' }) },
 ];
 
+/**
+ * INT-000117 (SF-000034): Bibliothekseinträge im Tab „Ressourcen" für die
+ * acht Ressourcen der Punkte-Verteilung. Die Beschreibungen sind 1:1 aus dem
+ * externen Ticket übernommen — wortgetreu, inklusive Zeilenumbrüchen und
+ * Trennstrichen der Vorlage sowie der Stufenlisten. Regeltext-Wörter wie
+ * „Organisation" oder „Lehrmeister" INNERHALB der Texte sind normale
+ * Regeltext-Begriffe und bleiben bewusst unangetastet. Die bestehenden drei
+ * Bestandseinträge (Lebensenergie, Ausdauer, Astralkraft) bleiben unverändert.
+ *
+ * Jede Zeile steht einzeln in einem Array-Zeineneintrag; `join('\n')` stellt
+ * die Vorlage zeichengetreu wieder her (auch Leerzeilen).
+ */
+function text(...zeilen: string[]): string {
+  return zeilen.join('\n');
+}
+
+export const RESOURCE_LIBRARY_SEED: Array<{ name: string; description: string }> = [
+  {
+    name: 'Vermögen',
+    description: 'Das Startkapital des Helden wird um 25 Lunare pro Stufe der Ressource erhöht',
+  },
+  {
+    name: 'Ansehen',
+    description: text(
+      'Das Ansehen eines Abenteurers entscheidet darüber, inwiefern er',
+      'im positiven Sinne bekannt ist und wie die Gesellschaft auf ihn',
+      '',
+      'reagiert. Dies ist natürlich vor allem in dicht besiedelten Land-',
+      'strichen und Städten relevant, wenn es darum geht, zu einem',
+      '',
+      'gesellschaftlichen Großereignis eingeladen zu werden, einem le-',
+      'gendären Schwertkämpfer wird aber vielleicht auch nachts die',
+      '',
+      'Herbergstür in menschenfeindlicher Einöde geöffnet, wo sie für',
+      'einen unbekannten Taugenichts verschlossen bleibt.',
+      'Es ist zu beachten, dass ein hohes Ansehen nicht immer mit dem',
+      'formellen gesellschaftlichen',
+      'Status korrespondiert, sondern sehr unterschiedliche Ursprünge',
+      'haben kann: Der Abenteurer kann einer einflussreichen Familie',
+      '',
+      'entstammen, ein angesehener Gelehrter sein oder als Kind gro-',
+      'ßer Helden etwas von ihrem Ruhm abbekommen haben. So ist',
+      '',
+      'es auch denkbar, dass ein armer Eremit, der als sehr göttergefällig',
+      '',
+      'bekannt ist, ein höheres Ansehen genießt, als dies bei einem rei-',
+      'chen und skrupellosen Kaufmann der Fall ist.',
+      '',
+      'Pauschal gesehen gilt das Ansehen für ganz Lorakis. Je nach Situa-',
+      'tion, Aufenthaltsort, Herkunft und Grund für das Ansehen kann',
+      '',
+      'es aber regional stark schwanken. Die Entscheidung darüber, ob',
+      'das Ansehen eines Abenteurers ihm in einer konkreten Situation',
+      'nutzt, liegt letzten Endes beim Spielleiter.',
+      '',
+      'Stufe 0: Unbeschriebenes Blatt',
+      'Stufe I: Wohlwollend Betrachtet',
+      'Stufe II: Respektiert',
+      'Stufe III: Angesehen',
+      'Stufe IV: Hoch Angesehen',
+      'Stufe V: Bewundert',
+      'Stufe VI: Verehrt',
+    ),
+  },
+  {
+    name: 'Stand',
+    description: text(
+      'Der Stand eines Abenteurers spiegelt seinen formellen Status in-',
+      'nerhalb der Gesellschaft wider. In vielen Gegenden von Lorakis',
+      '',
+      'gibt es hierbei eine stark ausgeprägte Hierarchie mit gravierenden',
+      '',
+      'Unterschieden zwischen den einzelnen Schichten, die sich fast im-',
+      'mer in einem unterschiedlichen Rechtsstatus und anderen Privile-',
+      'gien äußern. Beispiele hierfür sind etwa die Adelssysteme Drago-',
+      'reas oder die strikten Hierarchien in Teilen Takasadus.Auch wenn',
+      '',
+      'diese Strukturen zwischen den verschiedenen lorakischen Regio-',
+      'nnen stark differieren, hat der Stand über Landesgrenzen hinaus oft',
+      '',
+      'große Bedeutung: Ein Würdenträger eines fremden Reiches wird',
+      'anders empfangen als ein dahergelaufener Handwerksgeselle.',
+      'Es ist zu beachten, dass der Stand zwar häufig, aber nicht immer',
+      'mit dem Ansehen eines Abenteurers korrespondiert. Natürlich ist',
+      '',
+      'auch ein Adliger bekannt und genießt gewisse Privilegien, aber',
+      '',
+      'eher wegen seines Titels und seiner Familie. Die Ressource An-',
+      'sehen bezieht sich auf persönlich erworbenen Ruf. Wer hohen',
+      '',
+      'Stand und niedriges Ansehen besitzt, könnte etwa ein tyranni-',
+      'scher König oder ein verräterischer Baron sein.',
+      '',
+      'Stufe 0: Bürger mit Bürgerrechten oder vergleichbar',
+      'Stufe I: städtische Amtsträger, niedriger Würdenträger',
+      'Stufe II: Großbürger, Landadel, Hofbeamter',
+      'Stufe III: Baronsfamilie vergleichbarer Hochadel',
+      'Stufe IV: Grafenfamilie vergleichbarer Hochadel',
+      'Stufe V: Herzogsfamilie vergleichbare Herrscher',
+      'Stufe VI: Herzog, Mitglied der Königsfamilie',
+    ),
+  },
+  {
+    name: 'Kontakt',
+    description: text(
+      'Du bist, wen du kennst – dieser Satz gilt in vielen Gegenden',
+      'von Lorakis. Kontakte können einem Abenteurer auf viele Weise',
+      'nützlich sein: Sie dienen als Informationsquellen, können einem',
+      'die richtigen Leute vorstellen oder Waren beschaffen, die sonst',
+      'schwierig zu bekommen sind. Kontakte würden allerdings nicht',
+      'direkt für den Abenteurer Partei ergreifen, können also eher',
+      'nicht als rettende Kavallerie verwendet werden. Vielmehr sind',
+      'sie bereit, ihr Wissen mit dem Abenteurer zu teilen und ihm auf',
+      'andere, nicht direkt gefährliche Weise zu helfen.',
+      'Ein hoher Wert in Kontakte kann bedeuten, dass der Abenteurer',
+      'beinahe überall einige wenige Personen kennt oder aber, dass er',
+      'in einer kleinen Region so gut wie jeden kennt. Die genauen',
+      'Umstände sollte jeder Spieler in Absprache mit dem Spielleiter',
+      '',
+      'festlegen. Auch die Entscheidung, ob Kontakte in einer konkre-',
+      'ten Situation hilfreich sind, liegt beim Spielleiter.',
+      '',
+      'Der Wert der Ressource Kontakte kann in passenden Situationen',
+      'als Bonus auf Straßenkunde-Proben verwendet werden.',
+    ),
+  },
+  {
+    name: 'Begleiter',
+    description: 'Können so wohl anderer Personen als Auch Kreaturen oder Golems sein',
+  },
+  {
+    name: 'Mentor',
+    description: text(
+      'Viele Abenteurer verfügen über einen Mentor, der sie in ihrem frü-',
+      'heren Leben gefördert hat und weiterhin bereit ist, ihnen in kriti-',
+      'schen Situationen mit Rat und Tat zur Seite zu stehen. Mentoren',
+      '',
+      'können ehemalige Lehrer, Ausbilder oder Vorgesetzte innerhalb',
+      'einer Organisation sein, in vielen Fällen sind es die eigenen Eltern',
+      'oder andere enge Verwandte. Sie können eine ähnliche Funktion',
+      '',
+      'erfüllen wie Kontakte, als Lehrmeister für seltene Kenntnisse die-',
+      'nnen oder als Leumund für den Abenteurer bürgen.',
+      'Der Mentor-Wert bestimmt über Mächtigkeit und Kompetenz des',
+      'Mentors und über seine Bereitschaft, dem Abenteurer zu helfen.',
+      '',
+      'Ein Mentor sollte vom Spieler zumindest rudimentär ausgearbei-',
+      'tet werden und dient dem Spielleiter häufig als wichtige Spiel-',
+      'leiterfigur.',
+    ),
+  },
+  {
+    name: 'Zuflucht',
+    description: text(
+      'Üblicherweise werden die Wohnverhältnisse eines Abenteurers',
+      '',
+      'durch seinen Lebensstil festgelegt, hängen also entweder von sei-',
+      'nem Vermögen oder von seinem Stand ab. Es gibt aber Fälle, in',
+      '',
+      'denen ein Abenteurer eine deutlich davon abweichende Zuflucht',
+      'besitzt. Dies kann die ererbte Burg eines verarmten Adligen sein,',
+      'der ansonsten in betrüblichen Zuständen haust. Oder aber ein',
+      'vorsichtiger Dieb unterhält neben seiner üblichen Wohnung',
+      'einen geheimen Unterschlupf, wo er sich versteckt, wenn es',
+      'brenzlig wird. In all diesen Fällen ist es so, dass der Abenteurer',
+      '',
+      'diese Zuflucht tatsächlich besitzt und nicht nur auf Miete unter-',
+      'kommt oder bei seiner Familie Unterschlupf findet.',
+      'Je höher der Wert der Ressource ist, desto komfortabler, größer und',
+      'prächtiger ist die Zuflucht üblicherweise. In anderen Fällen kann ein',
+      'hoher Wert für ein perfekt getarntes Versteck stehen, das eher karg',
+      'ausgestattet ist, aber über gute Sicherheitsvorkehrungen verfügt.',
+      '',
+      'Besonders wohlhabende oder paranoide Abenteurer können die-',
+      'se Ressource mehrfach erwerben. Darüber hinaus ist es möglich,',
+      '',
+      'dass mehrere Abenteurer ihre Ressourcen kombinieren und ge-',
+      'meinsam eine höherwertige Zuflucht erwerben.',
+      '',
+      'Stufe I: Unterschlupf',
+      'Stufe II: Versteck',
+      'Stufe III: Rückzugsort',
+      'Stufe IV: Anwesen',
+      'Stufe V: Burg',
+      'Stufe VI: Festung',
+    ),
+  },
+  {
+    name: 'Artefakt',
+    description: text(
+      'Relikte sind besondere Ausrüstungsgegenstände eines Abenteu-',
+      'rers, die es nicht im Krämerladen an der Ecke oder beim nächs-',
+      'ten Waffenschmied zu kaufen gibt. Dies können uralte Familie-',
+      'nerbstücke sein oder mystische Artefakte, die dem Abenteurer',
+      '',
+      'innerhalb seiner Ausbildung zugefallen sind. In jedem Fall haben',
+      'Relikte für ihn stets einen ideellen Wert.',
+      '',
+      'Jeder Punkt in dieser Ressource erhöht entweder die Gegen-',
+      'standsqualität (siehe S. 142) des Relikts um 1 oder macht es zu',
+      '',
+      'einem Strukturgeber mit einer Artefaktqualität im Wert von 1',
+      '',
+      'Punkt (siehe S. 254). Die beiden Optionen lassen sich kombinie-',
+      'ren, um etwa ein verbessertes Relikt mit zusätzlichem magischem',
+      '',
+      'Effekt zu erhalten.',
+      'Besonders große oder mächtige Objekte können ohne weitere',
+      'Verbesserung oder Verzauberung nach Spielleiterentscheid mehr',
+      'Punkte kosten.',
+      '',
+      'Die Ressource kann mehrfach erworben werden, um unter-',
+      'schiedliche Relikte zu besitzen.',
+    ),
+  },
+];
+
+/**
+ * INT-000117: Bestandsdatenbanken erhalten die acht neuen Ressourcen-Einträge
+ * beim nächsten Start. Es werden ausschließlich fehlende Einträge (exakter
+ * Namensvergleich) ergänzt; vorhandene Einträge — auch vom Nutzer geänderte —
+ * bleiben unverändert.
+ */
+async function syncResourceLibrary(): Promise<void> {
+  const existing = await db.select().from(resources);
+  const existingNames = new Set(existing.map((entry) => entry.name));
+  const missing = RESOURCE_LIBRARY_SEED.filter((entry) => !existingNames.has(entry.name));
+  if (missing.length === 0) return;
+
+  const now = Date.now();
+  for (const entry of missing) {
+    await db.insert(resources).values({
+      id: randomUUID(),
+      name: entry.name,
+      description: entry.description,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  console.log(`Seed: added missing resource library entries (${missing.length})`);
+}
+
 const DERIVED_VALUE_SEED = [
   { name: 'Lebenspunkte', description: 'Maximale Lebensenergie eines Charakters', formel: '( GK + KON ) * 5' },
   { name: 'Focus', description: 'Magische Fokuskraft eines Charakters', formel: '( MYS + MYS ) * 3' },
@@ -256,6 +498,11 @@ export async function seedIfNeeded(): Promise<void> {
       await db.insert(resources).values({ id: randomUUID(), name, createdAt: now, updatedAt: now });
     }
   }
+
+  // INT-000117 (SF-000034): Auch Bestandsdatenbanken erhalten die acht neuen
+  // Ressourcen-Einträge mit ihren wortgetreuen Beschreibungen; die drei
+  // Bestandseinträge und etwaige Nutzereinträge bleiben unverändert.
+  await syncResourceLibrary();
 
   if (await isEmpty(items)) {
     // INT-000105: Die Bestandseinträge werden als Kategorie „Gegenstand"

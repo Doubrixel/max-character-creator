@@ -8,10 +8,10 @@ import {
   attributeModifier,
   ATTRIBUTE_FULL_NAMES,
   ATTRIBUTE_ERKLAERUNGEN,
-  RESSOURCEN_ERKLAERUNGEN,
   PASSIVE_DERIVED_STATS,
   formatAttributeModifier,
   normalizeAttributeKey,
+  normiereRessourcenBestand,
   baueTalentZeilen,
   normiereAttribute,
   sortiereAbgeleiteteWerte,
@@ -73,6 +73,10 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
   const [spellMap, setSpellMap] = useState<Record<string, { name: string; description: string; meta: string[] }>>({})
   const [raceMap, setRaceMap] = useState<Record<string, { name: string; description: string }>>({})
   const [cultureMap, setCultureMap] = useState<Record<string, { name: string; description: string }>>({})
+  // INT-000117 (SF-000034): Bibliothekstexte der Ressourcen (Tab „Ressourcen");
+  // Schlüssel ist der Ressourcenname. Hat eine Ressource einen Bibliotheks-
+  // eintrag, zeigt das Ressourcen-Infofenster diesen Text.
+  const [resourceInfoMap, setResourceInfoMap] = useState<Record<string, string>>({})
 
   const load = () => {
     Promise.all([
@@ -116,9 +120,17 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
           if (!r.ok) throw new Error(`HTTP ${r.status}`)
           return r.json()
         }),
+      // INT-000117 (SF-000034): Bibliothekseinträge des Tab „Ressourcen" —
+      // ihre Beschreibungen zeigt das Ressourcen-Infofenster des Bogens.
+      fetch(`${API_BASE}/api/library/resources`)
+        .then(async r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`)
+          return r.json()
+        }),
     ])
-      .then(([charData, strengthsData, skillsData, masteriesData, spellsData, racesData, culturesData, derivedData]: [
+      .then(([charData, strengthsData, skillsData, masteriesData, spellsData, racesData, culturesData, derivedData, libraryResources]: [
         { state: Record<string, unknown> },
+        { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
         { id: string; name: string; description: string | null; config: string | null }[],
@@ -218,6 +230,16 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
         }
         setDerivedInfoMap(dvMap)
 
+        // INT-000117 (SF-000034): Nachschlag Ressourcenname → Bibliothekstext
+        // (exakter Name, zusätzlich klein-geschrieben als Fallback).
+        const resMap: Record<string, string> = {}
+        for (const r of libraryResources) {
+          if (!r.description) continue
+          resMap[r.name] = r.description
+          resMap[r.name.toLowerCase()] = r.description
+        }
+        setResourceInfoMap(resMap)
+
         setLoading(false)
       })
       .catch(() => {
@@ -264,7 +286,10 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
   const attributListe = normiereAttribute(attribute)
   const derived = (state.derived ?? {}) as Record<string, number>
   const staerken = (state.staerken ?? []) as string[]
-  const resources = (state.ressourcen ?? {}) as Record<string, number>
+  // INT-000117 (SF-000034): Altbestand-Ressourcen (Geld, Ruf, Organisation,
+  // Lehrmeister) erscheinen wert-erhaltend unter den neuen Namen, geordnet
+  // nach ALL_RESOURCES; unbekannte Restschlüssel bleiben am Ende.
+  const resources = normiereRessourcenBestand((state.ressourcen ?? {}) as Record<string, number>)
 
   // Neue Charaktere (seit Trennung) speichern Vorteile/Nachteile separat.
   // Alte Charaktere haben alles gemischt in staerken -> Backward-Compatibility.
@@ -431,12 +456,14 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
   }
 
   const openResourceDetail = (key: string, val: number) => {
-    const display = key.toUpperCase()
-    const erklaerung = RESSOURCEN_ERKLAERUNGEN[key.toLowerCase()]
+    // INT-000117 (SF-000034): Hat die Ressource einen Bibliothekseintrag,
+    // zeigt das Infofenster dessen Regeltext; sonst bleibt der neutrale
+    // allgemeine Hinweis. Der aktuelle Wert wird in beiden Fällen genannt.
+    const erklaerung = resourceInfoMap[key] ?? resourceInfoMap[key.toLowerCase()]
       ?? 'Ressourcen beschreiben die weltlichen Mittel und Rückgriffsmöglichkeiten des Charakters.'
     setSelectedDetail({
       type: 'Ressource',
-      name: display,
+      name: key,
       description: `${erklaerung}\n\nAktueller Wert: **${val}**`,
     })
   }
@@ -910,8 +937,10 @@ export default function CharacterSheet({ characterId, characterName, onDelete }:
                 {Object.entries(resources).map(([id, val]) => (
                   <tr key={id} style={{ ...styles.tr, ...styles.clickable }} onClick={() => openResourceDetail(id, val)}>
                     <td style={styles.td}>
+                      {/* INT-000117: Zeilenname = aktuelle Ressourcenbezeichnung
+                          (Altbestand zuvor normiert), nicht mehr in Großbuchstaben. */}
                       <button type="button" style={styles.talentNameBtn} onClick={() => openResourceDetail(id, val)}>
-                        {id.toUpperCase()}
+                        {id}
                       </button>
                     </td>
                     <td style={{ ...styles.td, ...styles.valueCell }}>{val}</td>
