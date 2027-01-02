@@ -40,6 +40,7 @@ Inhalt:
 - Bibliothek → Items: Import aus Datei mit Block-Parser, Feldzuordnung je Kategorie und Ergebnismeldungen (INT-000112 / SF-000033)
 - Bibliothek → Items: Markierung unvollständiger Einträge mit Haken „Nachbearbeitet“ (INT-000113 / SF-000033)
 - Bibliothek → Items: Import toleriert Markdown-Fettformatierung (`**`-Stripping vor Block-Erkennung und Feldzuordnung), „–“/“-“ als keine Angabe in wörtlichen Parameterfeldern (INT-000115 / SF-000033)
+- Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen erneut die Vollständigkeit; weiterhin unvollständige Einträge bleiben markiert, bestehende Markierungen überstehen Formular-Speichern (INT-000116 / SF-000033)
 
 ---
 
@@ -4131,7 +4132,7 @@ Ticket-Testfälle bestanden). Anwendersicht:
 | Markierung | `itemZeigeUnvollstaendigHinweis()` liefert true nur für unvollständige Einträge ohne gesetztes Flag „Nachbearbeitet“. Die Listenkarte ist dann farblich hervorgehoben (Rand und Hintergrund über `--warning`/`--bg-warning`) und trägt zusätzlich den Text „unvollständig“ (`--text-warning`) — die Information steht damit nicht nur in der Farbe (Barrierefreiheit). Der Detailbereich rechts bleibt unverändert. |
 | Haken „Nachbearbeitet“ | Auf derselben Karte sitzt ein eigenes `<input type="checkbox">` mit zugänglichem Namen „Nachbearbeitet“ (sichtbare Beschriftung im Label). Es liegt außerhalb der Auswahl-Schaltfläche — eine Checkbox darf nicht in einem `<button>` verschachtelt sein — und ist per Tab erreichbar und mit der Leertaste umschaltbar. Ein Klick wählt den Eintrag nicht aus (kein Auswahl-Handler im Container, der Haken liegt außerhalb der Schaltfläche). |
 | Kartenstruktur | Die Karte ist jetzt ein Container (`div`, `styles.card`) mit der Auswahl-Schaltfläche (`button`, `styles.cardButton`) und der optionalen Hakenzeile. Die Auswahl-Schaltfläche bleibt ein echtes `<button>` (Rolle button, `cursor=pointer`, per Maus und Tastatur bedienbar) — auch als alleiniger Eintrag einer Gruppe (INT-000108 darf nicht regressieren). Die Optik der Karte (Rahmen, Hintergrund, Füllhöhe) liegt am Container. |
-| Haken setzen | `handleNachbearbeitet()` läuft in der Schreibkette (siehe unten) und setzt per PATCH an `/api/library/items/:id` ausschließlich das Flag `nachbearbeitet: true` in den bestehenden config (alle übrigen config-Schlüssel bleiben unverändert — der config wird dabei nicht neu aufgebaut). Als Basis dient der aktuelle Serverstand des Eintrags (GET `/api/library/items/:id`, umgesetzt in `setzeNachbearbeitetHaken()`): Dadurch überschreibt der Haken keine zwischenzeitlich gespeicherten Formularänderungen. Ist der Serverstand nicht lesbar, wird der Listenstand verwendet. Der gespeicherte Stand wird lokal übernommen (`setEntries`), sodass Markierung, Hinweis und Haken sofort verschwinden. Fehlerpfad: Netzwerkfehler und Fehlerstatus werden in einem `try/catch` abgefangen und über `reportApiError` gemeldet (keine unbehandelte Promise-Rejection, keine Konsolenfehler); das Ankreuzfeld ist kontrolliert an den gespeicherten Stand gebunden (`checked={false}` — ein fehlgeschlagener Vorgang hinterlässt keinen falschen Haken) und während des laufenden Vorgangs gesperrt (`nachbearbeitetPendingId`, kein Doppelversand). Ist der gespeicherte config des Eintrags kein verwertbares JSON-Objekt (Altbestand mit ungültigem JSON), wird nichts geschrieben und der Zustand gemeldet — der Bestand bleibt unverändert (kein Datenverlust, siehe `itemNachbearbeitetSetzbar()`). |
+| Haken setzen | `handleNachbearbeitet()` läuft in der Schreibkette (siehe unten) und setzt per PATCH an `/api/library/items/:id` ausschließlich das Flag `nachbearbeitet: true` in den bestehenden config (alle übrigen config-Schlüssel bleiben unverändert — der config wird dabei nicht neu aufgebaut). Als Basis dient der aktuelle Serverstand des Eintrags (GET `/api/library/items/:id`, umgesetzt in `setzeNachbearbeitetHaken()`): Dadurch überschreibt der Haken keine zwischenzeitlich gespeicherten Formularänderungen. Ist der Serverstand nicht lesbar, wird der Listenstand verwendet. Der gespeicherte Stand wird lokal übernommen (`setEntries`), sodass Markierung, Hinweis und Haken sofort verschwinden. Fehlerpfad: Netzwerkfehler und Fehlerstatus werden in einem `try/catch` abgefangen und über `reportApiError` gemeldet (keine unbehandelte Promise-Rejection, keine Konsolenfehler); das Ankreuzfeld ist kontrolliert an den gespeicherten Stand gebunden (`checked={false}` — ein fehlgeschlagener Vorgang hinterlässt keinen falschen Haken) und während des laufenden Vorgangs gesperrt (`nachbearbeitetPendingId`, kein Doppelversand). Ist der gespeicherte config des Eintrags kein verwertbares JSON-Objekt (Altbestand mit ungültigem JSON), wird nichts geschrieben und der Zustand gemeldet — der Bestand bleibt unverändert (kein Datenverlust, siehe `itemNachbearbeitetSetzbar()`). Seit INT-000116 wird vor dem Speichern erneut die Vollständigkeit geprüft — nur vollständige Einträge erhalten das Flag; weiterhin unvollständige bleiben markiert (siehe Abschnitt „Haken „Nachbearbeitet“ prüft beim Setzen die Vollständigkeit“). |
 | Dauerhaft | Das Flag liegt im config-JSON (`nachbearbeitet`). Ist es gesetzt, zeigt der Eintrag weder Markierung noch Haken — und zwar dauerhaft: Die Markierung wird aus den Feldern berechnet, das Flag unterdrückt sie aber ein für alle Mal. Es gibt keine Rückgabemöglichkeit. |
 | Beim Speichern im Formular | Der config wird beim Speichern neu aufgebaut (`bautItemConfig()` in `shared/src/itemFormular.ts`). Dabei wird das Flag des bearbeiteten Eintrags übernommen — und zwar aus drei Quellen: dem Formularzustand (`nachbearbeitet`, beim Öffnen über `readItemNachbearbeitet()` geladen), dem aktuellen Serverstand des bearbeiteten Eintrags (GET `/api/library/items/:id`; der Listenstand dient als Ersatz, wenn der Serverstand nicht lesbar ist) und dem zuletzt gespeicherten Flag des Eintrags (`nachbearbeitetFlagRef`) — `itemNachbearbeitetFlag(standConfig, formularFlag, gespeichertesFlag)`. Die zweite und dritte Quelle sind nötig, weil der Haken auch gesetzt werden kann, während das Formular für denselben Eintrag offen ist: Das Flag gehört zum Eintrag, nicht zum Formular, und darf beim Speichern nicht verloren gehen (das Flag wird nie entfernt — die ODER-Verknüpfung der Quellen ist daher sicher). Die Markierung geht beim Speichern nicht verloren: Ein markierter Eintrag bleibt markiert, wenn er bearbeitet und gespeichert wird; die Markierung kehrt nach dem Haken auch dann nicht zurück, wenn anschließend ein Feld geleert und gespeichert wird. |
 
@@ -4452,3 +4453,92 @@ vom Auftraggeber bestätigt markiert und in der QA sichtbar gemacht.
   6 übersprungen.“ mit je „übersprungen: Name existiert bereits“, keine
   Dubletten; TC-SF33-115-06 Datei ohne Kategorie-Zeile: „0 importiert,
   0 übersprungen.“ mit Vorspann-Meldung, kein Eintrag.
+
+---
+
+## Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen die Vollständigkeit (INT-000116 / SF-000033)
+
+Ziel-Ticket INT-000116 (SF-000033, Auftraggeber-Rückmeldung vom 01.01.2027):
+Der Haken „Nachbearbeitet“ auf den markierten Karten des Reiters
+Bibliothek → Items prüft beim Setzen erneut die Vollständigkeit des Eintrags —
+mit exakt der INT-000113-Unvollständigkeitsregel. Ist der Eintrag zum
+Zeitpunkt des Klicks vollständig, wird das Flag wie bisher gespeichert
+(Markierung und Haken verschwinden sofort und dauerhaft); ist er weiterhin
+unvollständig, wird **kein** Flag gespeichert — der Eintrag bleibt bzw. ist
+sofort wieder als unvollständig geflaggt (Hinweis, Hervorhebung und das
+unausgewählte Ankreuzfeld bleiben sichtbar, auch nach dem Neuladen). Der
+Haken-Klick ändert die Kartenauswahl nicht; Karte und Ankreuzfeld bleiben per
+Maus und Tastatur bedienbar. Außerdem bleibt eine bestehende Markierung über
+ein Formular-Speichern hinweg bestehen: Wird ein markierter Eintrag im
+Formular vervollständigt und gespeichert, bleiben Hinweis, Hervorhebung und
+Haken sichtbar, bis der Haken gesetzt wird. Umfang:
+`shared/src/itemNachbearbeitetAblauf.ts` (`pruefeUndSetzeNachbearbeitetHaken()`,
+`NachbearbeitetPruefStand`, `MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG`,
+`unvollstaendig`-Feld am Ergebnis, erweiterte `ItemServerZugriff.ladeEintrag`),
+`frontend/src/components/library/ItemsView.tsx` (Haken-Vorgang, gemerkte
+Markierungen, Rückmeldung auf der Karte) und
+`backend/src/items/item-nachbearbeitet-ablauf.test.ts` (fünf neue Tests) sowie
+die Dokumentation; keine neue Route, keine Migration, keine Änderung am
+Datenmodell. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md),
+Abschnitt „Bibliothek → Items: Markierung unvollständiger Einträge“.
+
+### Verhalten
+
+| Bereich | Umsetzung |
+|---|---|
+| Haken-Klick, unvollständiger Eintrag | `pruefeUndSetzeNachbearbeitetHaken()` lädt den aktuellen Serverstand des Eintrags (GET `/api/library/items/:id` — jetzt mit `name`, `description` und `config`) und prüft ihn mit `itemIstUnvollstaendig()` (exakt die INT-000113-Definition — jedes leere Feld der Kategorie zählt; „Anleitung“ und das optionale Stufenfeld eines *-Merkmals zählen nicht). Maßgeblich ist der Serverstand zum Zeitpunkt des Klicks: Ein gelieferter Wert zählt immer — auch explizit `null` (die Route liefert die volle Zeile, `items.description` ist nullable, ein geliefertes `null` bedeutet „Feld ist leer“). Der Listenstand dient nur als Ersatz, wenn der Serverstand ein Feld tatsächlich nicht liefert (`undefined`, z. B. Ersatz-Server) oder insgesamt nicht lesbar ist; ein geliefertes `null` wird nie durch einen (ggf. veralteten) Listenstand-Wert ersetzt. Ist der Eintrag unvollständig, wird nichts gespeichert: Das Ergebnis ist `{ ok: false, unvollstaendig: true }` mit der Meldung `MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG` („Der Eintrag ist weiterhin unvollständig — der Haken „Nachbearbeitet“ wurde nicht gespeichert“). Der Eintrag bleibt als unvollständig markiert — Hinweis „unvollständig“, farbliche Hervorhebung und das unausgewählte Ankreuzfeld bleiben sichtbar, auch nach dem Neuladen der Seite (es wurde kein Flag gespeichert, die Markierung folgt weiterhin der Regel). |
+| Haken-Klick, vollständiger Eintrag | Wie bisher: Das Flag `nachbearbeitet: true` wird auf den aktuellen Serverstand gesetzt und per PATCH gespeichert (`speichereNachbearbeitetFlag()`, der gemeinsame Kern von `setzeNachbearbeitetHaken()` und `pruefeUndSetzeNachbearbeitetHaken()`); Markierung und Haken verschwinden sofort und dauerhaft — auch ein späteres Leeren von Feldern holt die Markierung nicht zurück (IT-UC-07 bleibt gültig, das Flag wird beim Formular-Speichern aus allen drei Quellen übernommen). |
+| Rückmeldung auf der Karte | Nach einem abgewiesenen Haken-Klick erscheint unter der Hakenzeile die kurze, neutrale Rückmeldung (`styles.cardNachbearbeitetAbgewiesen`, `--text-secondary`, in beiden Themes lesbar) — sie ist Implementierungsdetail (Annahme A2), steht außerhalb des Labels (der zugängliche Name des Ankreuzfelds bleibt „Nachbearbeitet“) und ist keine Fehlermeldung: kein `reportApiError`, kein Konsolenfehler (Abnahmekriterium 6). Das Ankreuzfeld ist kontrolliert gebunden (`checked={false}`) und geht damit sofort wieder in den unausgewählten Zustand zurück (Annahme A1). |
+| Bestehende Markierung bleibt bestehen | Ein Formular-Speichern entfernt eine bestehende Markierung nicht: Wird ein markierter Eintrag im Formular vervollständigt und gespeichert, bleiben Hinweis, Hervorhebung und Haken sichtbar, bis der Haken gesetzt wird (der Klick prüft dann die Vollständigkeit — Zweig „vollständig“ oder „unvollständig“). Umsetzung: `markiertGemerktRef` in `ItemsView` merkt die IDs der als unvollständig gesehenen Einträge (gepflegt in `load()`: Einträge, die nicht mehr existieren oder inzwischen das Flag tragen, fallen heraus; Einträge, die nach der Regel unvollständig sind, werden gemerkt). Die Karten-Markierung ist `itemZeigeUnvollstaendigHinweis(...) || (!readItemNachbearbeitet(config) && markiertGemerktRef.has(id))`. Die Merkliste ist sitzungsbezogen: Nach dem Neuladen folgt die Markierung der INT-000113-Regel — weiterhin unvollständige Einträge bleiben markiert, vervollständigte Einträge ohne gesetzten Haken sind dann nicht mehr markiert. Ein erfolgreicher Haken-Klick entfernt die ID aus der Merkliste; das gesetzte Flag unterdrückt die Markierung dauerhaft. |
+| Auswahl und Bedienung | Unverändert: Der Haken liegt außerhalb der Auswahl-Schaltfläche (keine Auswahl-Änderung), ist per Tab erreichbar und mit der Leertaste umschaltbar; der alleinige Eintrag einer Gruppe bleibt eine klickbare Schaltfläche (INT-000108); die Sperre während eines laufenden Vorgangs (`nachbearbeitetPendingId`, kein Doppelversand) bleibt. |
+| Fehlerpfade | Netzwerkfehler und HTTP-Fehlerstatus beim Speichern werden wie bisher über `reportApiError` gemeldet; ein nicht verwertbarer config-Bestand (ungültiges JSON) wird nicht überschrieben (kein Datenverlust) — dieser Zweig wird erst erreicht, wenn der Eintrag vollständig ist. |
+
+### Datenformate
+
+- Unverändert: Das einzige neue Datum bleibt das config-Schlüssel-Flag
+  `nachbearbeitet: true`. Die Vollständigkeitsprüfung liest ausschließlich
+  Name, Beschreibung (`description`) und config; es gibt keinen neuen
+  Schlüssel, keine Migration und keine neue Route.
+
+### Komponenten
+
+| Komponente | Änderung |
+|---|---|
+| `shared/src/itemNachbearbeitetAblauf.ts` | Neu: `pruefeUndSetzeNachbearbeitetHaken(server, id, stand)` — lädt den Serverstand (Name, Beschreibung, config), prüft die Vollständigkeit mit `itemIstUnvollstaendig()` und speichert das Flag nur bei einem vollständigen Eintrag; `NachbearbeitetPruefStand` — der Prüfstand (Listenstand-Werte); `MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG` — die Rückmeldung für den weiterhin unvollständigen Fall. Geändert: `ItemServerZugriff.ladeEintrag` liefert optional `name` und `description` mit dem config (ältere Aufrufer/Ersatz-Server bleiben kompatibel); im Merge gilt — ein gelieferter Wert (auch explizit `null` = „Feld leer“) ist maßgeblich, nur `undefined` (nicht geliefert) wird durch den Listenstand ersetzt; `NachbearbeitetErgebnis` trägt das Feld `unvollstaendig`; der gemeinsame Speicherkern liegt in der internen Funktion `speichereNachbearbeitetFlag()` (`setzeNachbearbeitetHaken()` verhält sich wie bisher). |
+| `frontend/src/components/library/ItemsView.tsx` | `handleNachbearbeitet()` ruft `pruefeUndSetzeNachbearbeitetHaken()` (in der bestehenden Schreibkette) mit Name, Beschreibung und config des Listenstands; bei `unvollstaendig` wird die Rückmeldung gesetzt (`nachbearbeitetAbgewiesen`), ohne Daten zu ändern und ohne Konsolenausgabe; bei Erfolg wird die gemerkte Markierung des Eintrags entfernt; `itemServerZugriff.ladeEintrag` liefert Name und Beschreibung mit — ein geliefertes `null` bleibt `null` (maßgeblich „leer“), ein fehlendes Feld wird als `undefined` gemeldet (Ersatz: Listenstand); `markiertGemerktRef` und deren Pflege in `load()` (siehe „Bestehende Markierung bleibt bestehen“); Karten-Markierung inkl. Merkliste; Rückmeldungstext unter der Hakenzeile. |
+| `backend/src/items/item-nachbearbeitet-ablauf.test.ts` | Fünf neue Tests (siehe „Prüfungen“): unvollständiger Eintrag (kein Flag, bleibt nach dem Neuladen markiert), einziges leeres Feld (Beschreibung), Ablauf „abgewiesen → vervollständigt → Haken gespeichert → dauerhaft“ inkl. Formular-Speichern-Persistenz, Prüfung auf Basis des aktuellen Serverstands (vier Varianten: veraltet-unvollständiger Listenstand, nur wegen der Beschreibung unvollständiger Serverstand bei veraltet-vollständigem Listenstand — ein geliefertes `null` ist maßgeblich, aus anderen Gründen unvollständiger Serverstand, Ersatz-Verhalten für nicht gelieferte Felder), und „die Abweisung blockiert die Schreibkette nicht“. |
+
+### Datenfluss
+
+1. Klick auf den Haken → `handleNachbearbeitet` → der Vorgang läuft in der
+   Schreibkette → GET des aktuellen Serverstands (Name, Beschreibung,
+   config) → Vollständigkeitsprüfung mit der INT-000113-Regel.
+2. Unvollständig → keine PATCH-Anfrage: Der Eintrag bleibt markiert, das
+   Ankreuzfeld springt in den unausgewählten Zustand zurück, die Rückmeldung
+   erscheint auf der Karte. Nach dem Neuladen folgt die Markierung weiterhin
+   der Regel (der Eintrag ist unvollständig).
+3. Vollständig → PATCH mit `{ config: itemNachbearbeitetSetzen(serverStand,
+   true) }` → lokale Aktualisierung des Listenstands, die gemerkte Markierung
+   wird entfernt → die Markierung (und der Haken) verschwinden sofort und
+   kehren nicht zurück (das Flag übersteht jedes Formular-Speichern).
+4. Formular-Speichern eines markierten Eintrags → die Markierung bleibt
+   bestehen (Merkliste in `ItemsView`), bis der Haken sie nach erfolgreicher
+   Vollständigkeitsprüfung entfernt; nach dem Neuladen folgt die Markierung
+   der Regel.
+
+### Prüfungen
+
+- Projektprüfungen: `npm test` (209 Tests, davon 16 in
+  `item-nachbearbeitet-ablauf.test.ts` — elf INT-000113-Bestandstests und
+  fünf neue INT-000116-Tests), `npm run typecheck --workspace=backend` und
+  `npm run build --workspace=frontend` sind grün (Stand 02.01.2027).
+- Die neuen Tests decken beide Zweige des Hakens ab (Abnahmekriterium 8):
+  vollständig → Flag gesetzt und dauerhaft (inkl. Persistenz über Neuladen
+  und Formular-Speichern); unvollständig → kein Flag, der Eintrag bleibt
+  markiert (inkl. Persistenz über das Neuladen). Die Persistenz des gesetzten
+  Flags über das Formular-Speichern ist darüber hinaus durch die
+  bestehenden INT-000113-Tests (`item-vollstaendigkeit.test.ts`) abgedeckt.
+- Die UI-Abnahme erfolgt über die Ticket-Testfälle TC-INT116-01 bis
+  TC-INT116-07 (QA-Instanz, nur synthetische Testdaten; der Haken wird
+  ausschließlich an synthetischen Testeinträgen gesetzt — die
+  Markierungsentfernung an Bestandseinträgen wäre dauerhaft).

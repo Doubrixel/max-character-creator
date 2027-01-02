@@ -4,10 +4,14 @@ import test from 'node:test';
 import {
   ITEM_NACHBEARBEITET_KEY,
   MELDUNG_ITEM_SPEICHERN,
+  MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG,
   erstelleSchreibkette,
+  itemIstUnvollstaendig,
   itemNachbearbeitetFlag,
   itemNachbearbeitetListeAnwenden,
   itemSpeichernAusfuehren,
+  itemZeigeUnvollstaendigHinweis,
+  pruefeUndSetzeNachbearbeitetHaken,
   readItemNachbearbeitet,
   setzeNachbearbeitetHaken,
   type ItemServerZugriff,
@@ -41,6 +45,18 @@ import {
  * 6. Ein fehlgeschlagenes Speichern (abgelehnter Request UND HTTP-Fehlerstatus)
  *    lässt das Formular offen und meldet den Fehler; nur ein erfolgreiches
  *    Speichern schließt das Formular.
+ *
+ * INT-000116 (SF-000033): Der Haken „Nachbearbeitet" prüft beim Setzen erneut
+ * die Vollständigkeit des Eintrags (`pruefeUndSetzeNachbearbeitetHaken` —
+ * exakt die INT-000113-Regel, auf Basis des aktuellen Serverstands mit Name,
+ * Beschreibung und config):
+ * 7. Unvollständig → kein Flag, kein PATCH: der Eintrag bleibt markiert
+ *    (auch nach dem Neuladen — Abnahmekriterium 1 und 4).
+ * 8. Vollständig → Flag gesetzt und dauerhaft (Abnahmekriterium 2 und 3:
+ *    auch ein späteres Leeren eines Feldes holt die Markierung nicht zurück).
+ * 9. Die Prüfung nutzt den aktuellen Serverstand, nicht den übergebenen
+ *    Listenstand; fehlen Name/Beschreibung im Serverstand, werden die
+ *    Listenstand-Werte als Ersatz verwendet.
  */
 
 /** Ein Eintrag mit einem Feld, das noch leer ist (also markiert). */
@@ -432,4 +448,323 @@ test('INT-000113 (B2): Ein erfolgreiches Speichern schließt das Formular ohne M
   await speichereImFormular(async () => ({ ok: true }), zustand);
   assert.equal(zustand.formularOffen, false, 'Nur ein erfolgreiches Speichern schließt das Formular');
   assert.deepEqual(zustand.meldungen, [], 'Bei Erfolg gibt es keine Fehlermeldung');
+});
+
+// ---------------------------------------------------------------------------
+// INT-000116 (SF-000033): Der Haken „Nachbearbeitet“ prüft beim Setzen erneut
+// die Vollständigkeit — beide Zweige sind automatisiert abgedeckt
+// (Abnahmekriterium 8): unvollständig → kein Flag, der Eintrag bleibt
+// markiert (inkl. Persistenz über Neuladen); vollständig → Flag gesetzt und
+// dauerhaft (inkl. Persistenz über Formular-Speichern).
+// ---------------------------------------------------------------------------
+
+/** Ein vollständiger Gegenstand — alle Felder der Kategorie sind gesetzt. */
+function vollstaendigerGegenstandConfig(): string {
+  return JSON.stringify({
+    kategorie: 'gegenstand',
+    verfuegbarkeit: 'dorf',
+    preis: '2 K',
+    last: '1',
+    haerte: '2',
+    komplexitaet: 'ungelernt',
+  });
+}
+
+/**
+ * Ein Server-Ersatz mit vollem Eintragsstand (Name, Beschreibung, config) —
+ * so liefert ihn das Frontend für die Vollständigkeitsprüfung (INT-000116).
+ */
+class EintragServer implements ItemServerZugriff {
+  eintraege: Record<string, { name: string | null; description: string | null; config: string | null }>;
+
+  constructor(eintraege: EintragServer['eintraege']) {
+    this.eintraege = { ...eintraege };
+  }
+
+  async ladeEintrag(id: string): Promise<{
+    config: string | null;
+    name?: string | null;
+    description?: string | null;
+  } | null> {
+    const eintrag = this.eintraege[id];
+    if (!eintrag) return null;
+    return { ...eintrag };
+  }
+
+  async speichereConfig(id: string, config: string): Promise<boolean> {
+    const eintrag = this.eintraege[id];
+    if (!eintrag) return false;
+    this.eintraege[id] = { ...eintrag, config };
+    return true;
+  }
+}
+
+test('INT-000116: Unvollständiger Eintrag — der Haken wird nicht gespeichert, der Eintrag bleibt markiert', async () => {
+  const server = new EintragServer({
+    e1: {
+      name: 'QA-T116-01 Messingwaage',
+      description: null,
+      config: JSON.stringify({ kategorie: 'gegenstand' }),
+    },
+  });
+  const stand = server.eintraege.e1;
+
+  const ergebnis = await pruefeUndSetzeNachbearbeitetHaken(server, 'e1', {
+    name: stand.name,
+    description: stand.description,
+    config: stand.config,
+  });
+
+  assert.equal(ergebnis.unvollstaendig, true, 'Der Eintrag ist weiterhin unvollständig');
+  assert.equal(ergebnis.ok, false, 'Es wird kein Nachbearbeitet-Flag gespeichert');
+  assert.equal(ergebnis.meldung, MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG);
+  assert.equal(ergebnis.config, null, 'Es wird kein config geschrieben');
+  // Der Serverstand ist unverändert — kein Flag, auch nicht nach dem Neuladen
+  // (Abnahmekriterium 1).
+  assert.equal(readItemNachbearbeitet(server.eintraege.e1.config), false);
+  const nachladen = itemNachbearbeitetListeAnwenden(
+    [{ id: 'e1', config: server.eintraege.e1.config }],
+    {},
+  );
+  assert.equal(
+    itemZeigeUnvollstaendigHinweis({
+      name: stand.name,
+      description: stand.description,
+      config: nachladen.eintraege[0].config ?? null,
+    }),
+    true,
+    'Nach dem Neuladen ist der Eintrag weiterhin als unvollständig markiert',
+  );
+});
+
+test('INT-000116: Ein nur wegen eines einzigen leeren Feldes unvollständiger Eintrag bleibt markiert', async () => {
+  // Nur die Beschreibung ist leer — auch dann wird der Haken abgewiesen
+  // (Abnahmekriterium 4: jedes leere Feld der Kategorie zählt).
+  const server = new EintragServer({
+    e1: {
+      name: 'QA-T116-04 Wachssiegel',
+      description: null,
+      config: vollstaendigerGegenstandConfig(),
+    },
+  });
+  const stand = server.eintraege.e1;
+
+  const ergebnis = await pruefeUndSetzeNachbearbeitetHaken(server, 'e1', {
+    name: stand.name,
+    description: stand.description,
+    config: stand.config,
+  });
+
+  assert.equal(ergebnis.unvollstaendig, true);
+  assert.equal(readItemNachbearbeitet(server.eintraege.e1.config), false, 'Kein Flag gespeichert');
+  assert.equal(
+    itemZeigeUnvollstaendigHinweis({
+      name: stand.name,
+      description: stand.description,
+      config: server.eintraege.e1.config,
+    }),
+    true,
+    'Der Eintrag bleibt als unvollständig markiert',
+  );
+});
+
+test('INT-000116: Nach dem Vervollständigen und Speichern wird der Haken gespeichert — die Markierung kehrt nicht zurück', async () => {
+  // Ablauf wie TC-INT116-02/03: Der Eintrag ist unvollständig; der Haken-Klick
+  // wird abgewiesen; das Formular vervollständigt ihn und speichert; der
+  // erneute Haken-Klick setzt das Flag — dauerhaft (auch ein späteres Leeren
+  // eines Feldes holt die Markierung nicht zurück, IT-UC-07).
+  const server = new EintragServer({
+    e1: {
+      name: 'QA-T116-02 Reisetinte',
+      description: null,
+      config: JSON.stringify({ kategorie: 'gegenstand' }),
+    },
+  });
+  const stand = () => server.eintraege.e1;
+
+  // 1. Der unvollständige Eintrag bleibt markiert — kein Flag.
+  const abgewiesen = await pruefeUndSetzeNachbearbeitetHaken(server, 'e1', {
+    name: stand().name,
+    description: stand().description,
+    config: stand().config,
+  });
+  assert.equal(abgewiesen.unvollstaendig, true);
+
+  // 2. Das Formular vervollständigt den Eintrag und speichert (PATCH mit dem
+  //    neu aufgebauten config, inklusive Beschreibung).
+  server.eintraege.e1 = {
+    name: stand().name,
+    description: 'Synthetischer Testdatensatz.',
+    config: vollstaendigerGegenstandConfig(),
+  };
+
+  // 3. Die Markierung bleibt bis zum Haken-Klick bestehen (ein Formular-
+  //    Speichern entfernt eine bestehende Markierung nicht). Die Markierung
+  //    in der Liste folgt der View-Regel: kein Flag UND (Regel-Verstoß ODER
+  //    in dieser Sitzung als unvollständig gemerkt — der Eintrag war es in
+  //    Schritt 1; umgesetzt in ItemsView über `markiertGemerktRef`).
+  const alsUnvollstaendigGemerkt = true;
+  const bleibtMarkiert =
+    !readItemNachbearbeitet(stand().config) &&
+    (itemIstUnvollstaendig({
+      name: stand().name,
+      description: stand().description,
+      config: stand().config,
+    }) || alsUnvollstaendigGemerkt);
+  assert.equal(
+    bleibtMarkiert,
+    true,
+    'Die Markierung besteht weiter — der Eintrag trägt noch kein Flag',
+  );
+
+  // 4. Der Haken-Klick: Der Eintrag ist vollständig — das Flag wird gesetzt.
+  const ergebnis = await pruefeUndSetzeNachbearbeitetHaken(server, 'e1', {
+    name: stand().name,
+    description: stand().description,
+    config: stand().config,
+  });
+  assert.equal(ergebnis.ok, true);
+  assert.equal(ergebnis.unvollstaendig, false);
+  assert.equal(readItemNachbearbeitet(server.eintraege.e1.config), true);
+
+  // 5. Persistenz über das Neuladen: Der Server-Schnappschuss enthält das
+  //    Flag — der Eintrag bleibt dauerhaft unmarkiert.
+  const nachladen = itemNachbearbeitetListeAnwenden(
+    [{ id: 'e1', config: server.eintraege.e1.config }],
+    {},
+  );
+  assert.equal(
+    itemZeigeUnvollstaendigHinweis({
+      name: stand().name,
+      description: stand().description,
+      config: nachladen.eintraege[0].config ?? null,
+    }),
+    false,
+    'Nach dem Neuladen bleibt der Eintrag unmarkiert',
+  );
+
+  // 6. Persistenz über das Formular-Speichern: Ein späteres Leeren eines
+  //    Feldes holt die Markierung nicht zurück (IT-UC-07 bleibt gültig).
+  const geleert = JSON.parse(server.eintraege.e1.config ?? '{}') as Record<string, unknown>;
+  delete geleert.preis;
+  geleert[ITEM_NACHBEARBEITET_KEY] = itemNachbearbeitetFlag(JSON.stringify(geleert), false, true);
+  const gespeichert = JSON.stringify(geleert);
+  assert.equal(readItemNachbearbeitet(gespeichert), true, 'Das Flag übersteht das Speichern');
+  const nachladen2 = itemNachbearbeitetListeAnwenden([{ id: 'e1', config: gespeichert }], {});
+  assert.equal(
+    itemZeigeUnvollstaendigHinweis({
+      name: stand().name,
+      description: '',
+      config: nachladen2.eintraege[0].config ?? null,
+    }),
+    false,
+    'Die Markierung kehrt auch nach dem Leeren eines Feldes nicht zurück',
+  );
+});
+
+test('INT-000116: Die Vollständigkeitsprüfung nutzt den aktuellen Serverstand, nicht den Listenstand', async () => {
+  // Variante 1: Der Listenstand ist veraltet-unvollständig, der Serverstand
+  // ist inzwischen vollständig (zwischenzeitlich gespeichert) — der Haken
+  // wird gesetzt.
+  const server = new EintragServer({
+    e1: {
+      name: 'QA-T116 Aktualisiert',
+      description: 'Synthetischer Testdatensatz.',
+      config: vollstaendigerGegenstandConfig(),
+    },
+  });
+  const veralteterListenstand = await pruefeUndSetzeNachbearbeitetHaken(server, 'e1', {
+    name: 'QA-T116 Aktualisiert',
+    description: null,
+    config: JSON.stringify({ kategorie: 'gegenstand' }),
+  });
+  assert.equal(veralteterListenstand.ok, true, 'Maßgeblich ist der Serverstand');
+  assert.equal(readItemNachbearbeitet(server.eintraege.e1.config), true);
+
+  // Variante 2: Der Listenstand ist veraltet-vollständig, der Serverstand ist
+  // NUR wegen der Beschreibung unvollständig (config vollständig, die
+  // Beschreibung wurde geleert und gespeichert — ein geliefertes `null` ist
+  // maßgeblich) — der Haken wird abgewiesen. Ein geliefertes `null` darf
+  // nicht wie „nicht geliefert“ behandelt und durch den veralteten, hier
+  // nicht-leeren Listenstand-Wert ersetzt werden (INT-000116-Nachbesserung).
+  const server2 = new EintragServer({
+    e1: {
+      name: 'QA-T116 Geleert',
+      description: null,
+      config: vollstaendigerGegenstandConfig(),
+    },
+  });
+  const veralteterListenstand2 = await pruefeUndSetzeNachbearbeitetHaken(server2, 'e1', {
+    name: 'QA-T116 Geleert',
+    description: 'Synthetischer Testdatensatz.',
+    config: vollstaendigerGegenstandConfig(),
+  });
+  assert.equal(
+    veralteterListenstand2.unvollstaendig,
+    true,
+    'Maßgeblich ist der Serverstand — die geleerte Beschreibung zählt',
+  );
+  assert.equal(
+    readItemNachbearbeitet(server2.eintraege.e1.config),
+    false,
+    'Kein Flag gespeichert',
+  );
+
+  // Variante 3: Der Listenstand ist veraltet-vollständig, der Serverstand ist
+  // aus anderen Gründen unvollständig (config unvollständig) — ebenfalls
+  // abgewiesen (der config des Serverstands ist maßgeblich).
+  const server3 = new EintragServer({
+    e1: {
+      name: 'QA-T116 Geleert',
+      description: 'Synthetischer Testdatensatz.',
+      config: JSON.stringify({ kategorie: 'gegenstand', verfuegbarkeit: 'dorf' }),
+    },
+  });
+  const veralteterListenstand3 = await pruefeUndSetzeNachbearbeitetHaken(server3, 'e1', {
+    name: 'QA-T116 Geleert',
+    description: 'Synthetischer Testdatensatz.',
+    config: vollstaendigerGegenstandConfig(),
+  });
+  assert.equal(veralteterListenstand3.unvollstaendig, true, 'Maßgeblich ist der Serverstand');
+  assert.equal(readItemNachbearbeitet(server3.eintraege.e1.config), false);
+
+  // Variante 4: Der Serverstand liefert Name/Beschreibung nicht (nur config) —
+  // die Listenstand-Werte werden als Ersatz verwendet.
+  const server4: ItemServerZugriff = {
+    ladeEintrag: async () => ({ config: vollstaendigerGegenstandConfig() }),
+    speichereConfig: async () => true,
+  };
+  const ersatz = await pruefeUndSetzeNachbearbeitetHaken(server4, 'e1', {
+    name: 'QA-T116 Ersatz',
+    description: 'Synthetischer Testdatensatz.',
+    config: JSON.stringify({ kategorie: 'gegenstand' }),
+  });
+  assert.equal(ersatz.ok, true, 'Name und Beschreibung stammen aus dem Listenstand');
+});
+
+test('INT-000116: Ein abgewiesener Haken-Klick blockiert die Schreibkette nicht', async () => {
+  // Die Abweisung ist ein fachliches Ergebnis (kein Fehler): Ein danach
+  // angestoßener Vorgang läuft normal weiter.
+  const server = new EintragServer({
+    e1: {
+      name: 'QA-T116 Blockiert',
+      description: null,
+      config: JSON.stringify({ kategorie: 'gegenstand' }),
+    },
+  });
+  const kette = erstelleSchreibkette();
+
+  const haken = kette.ausfuehren(() =>
+    pruefeUndSetzeNachbearbeitetHaken(server, 'e1', {
+      name: server.eintraege.e1.name,
+      description: server.eintraege.e1.description,
+      config: server.eintraege.e1.config,
+    }),
+  );
+  const danach = kette.ausfuehren(async () => 'ok');
+
+  const ergebnis = await haken;
+  assert.equal(ergebnis.unvollstaendig, true);
+  assert.equal(await danach, 'ok', 'Die Kette läuft nach der Abweisung weiter');
+  assert.equal(readItemNachbearbeitet(server.eintraege.e1.config), false);
 });

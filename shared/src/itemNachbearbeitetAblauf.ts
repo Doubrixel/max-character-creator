@@ -24,12 +24,22 @@
  *   Formularänderungen nicht (der Haken liest den aktuellen Serverstand,
  *   statt den veralteten Listenstand zu verwenden).
  *
+ * INT-000116 (SF-000033, Auftraggeber-Rückmeldung): Der Haken „Nachbearbeitet“
+ * prüft beim Setzen erneut die Vollständigkeit des Eintrags — mit exakt der
+ * Unvollständigkeitsregel aus INT-000113 (`itemIstUnvollstaendig`):
+ * - Vollständig → wie bisher: Das Flag wird gespeichert, Markierung und Haken
+ *   verschwinden sofort und dauerhaft.
+ * - Unvollständig → es wird KEIN Flag gespeichert: Der Eintrag bleibt (bzw.
+ *   ist sofort wieder) als unvollständig markiert — Hinweis, Hervorhebung und
+ *   das unausgewählte Ankreuzfeld bleiben sichtbar, auch nach dem Neuladen.
+ *
  * Die Bausteine liegen bewusst im Shared-Bereich, damit die Reihenfolge
  * automatisiert prüfbar ist (siehe
  * `backend/src/items/item-nachbearbeitet-ablauf.test.ts`).
  */
 
 import {
+  itemIstUnvollstaendig,
   itemNachbearbeitetSetzen,
   itemNachbearbeitetSetzbar,
   readItemNachbearbeitet,
@@ -37,6 +47,14 @@ import {
 
 /** Meldung an den Anwender, wenn der Haken nicht gespeichert werden konnte. */
 export const MELDUNG_NACHBEARBEITET = 'Der Haken „Nachbearbeitet" konnte nicht gespeichert werden'
+
+/**
+ * INT-000116: Meldung an den Anwender, wenn der Haken bei einem weiterhin
+ * unvollständigen Eintrag angeklickt wurde — das Flag wurde nicht gespeichert,
+ * der Eintrag bleibt markiert.
+ */
+export const MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG =
+  'Der Eintrag ist weiterhin unvollständig — der Haken „Nachbearbeitet" wurde nicht gespeichert'
 
 /** Meldung an den Anwender, wenn ein Eintrag nicht gespeichert werden konnte. */
 export const MELDUNG_ITEM_SPEICHERN = 'Der Eintrag konnte nicht gespeichert werden'
@@ -89,8 +107,22 @@ export interface ItemServerZugriff {
    * Lädt den aktuellen Stand eines Eintrags. Liefert `null`, wenn der
    * Eintrag nicht lesbar ist (Fehlerstatus oder nicht erreichbarer Server) —
    * der Aufrufer nutzt dann den übergebenen Stand als Ersatz.
+   *
+   * INT-000116: Neben dem config enthält der Stand optional auch `name` und
+   * `description` — die Vollständigkeit eines Eintrags bestimmt sich aus
+   * allen drei Angaben. Für beide Felder gilt (INT-000116-Nachbesserung):
+   * - Ein gelieferter Wert ist maßgeblich — auch explizit `null` (das Feld
+   *   ist auf dem Server leer; `items.description` ist nullable und die
+   *   Route liefert die volle Zeile).
+   * - Nur ein tatsächlich nicht gelieferter Wert (`undefined`, z. B.
+   *   ältere Aufrufer/Ersatz-Server) wird durch den übergebenen
+   *   Listenstand-Wert ersetzt.
    */
-  ladeEintrag(id: string): Promise<{ config: string | null } | null>
+  ladeEintrag(id: string): Promise<{
+    config: string | null
+    name?: string | null
+    description?: string | null
+  } | null>
   /**
    * Speichert den config eines Eintrags. `true` bedeutet: der Vorgang war
    * erfolgreich (der Serverstand enthält den config).
@@ -102,6 +134,12 @@ export interface ItemServerZugriff {
 export interface NachbearbeitetErgebnis {
   /** Wurde das Flag gespeichert? */
   ok: boolean
+  /**
+   * INT-000116: Wurde der Haken abgelehnt, weil der Eintrag zum Zeitpunkt
+   * des Klicks unvollständig ist? Dann wurde kein Flag gespeichert und der
+   * Eintrag bleibt als unvollständig markiert.
+   */
+  unvollstaendig: boolean
   /** Der gespeicherte config (nur bei `ok`). */
   config: string | null
   /** Meldung für den Anwender (nur bei `!ok`). */
@@ -133,9 +171,93 @@ export async function setzeNachbearbeitetHaken(
   } catch {
     // Der Serverstand ist nicht lesbar — der übergebene Stand wird verwendet.
   }
+  return speichereNachbearbeitetFlag(server, id, basis)
+}
+
+/**
+ * INT-000116: Die Angaben eines Eintrags, aus denen die Vollständigkeit beim
+ * Haken-Klick bestimmt wird. `name` und `description` sind die Listenstand-
+ * Werte (Ersatz, wenn der Serverstand sie nicht liefert).
+ */
+export interface NachbearbeitetPruefStand {
+  name?: string | null
+  description?: string | null
+  config: string | null | undefined
+}
+
+/**
+ * INT-000116: Setzt den Haken „Nachbearbeitet“ — aber nur, wenn der Eintrag
+ * zum Zeitpunkt des Klicks vollständig ist.
+ *
+ * Ablauf:
+ * 1. Der aktuelle Serverstand des Eintrags wird geladen (Name, Beschreibung
+ *    und config — nicht lesbar: der übergebene Listenstand wird verwendet,
+ *    wie beim bisherigen Haken-Vorgang).
+ * 2. Der Stand wird mit der bestehenden INT-000113-Regel auf Vollständigkeit
+ *    geprüft (`itemIstUnvollstaendig` — jedes leere Feld der Kategorie zählt;
+ *    „Anleitung“ und das optionale Stufenfeld eines *-Merkmals zählen nicht).
+ * 3. Unvollständig → es wird NICHTS gespeichert (`unvollstaendig: true`,
+ *    `ok: false`): Der Eintrag bleibt bzw. ist sofort wieder als unvollständig
+ *    markiert — Hinweis, Hervorhebung und das unausgewählte Ankreuzfeld
+ *    bleiben sichtbar, auch nach dem Neuladen der Seite.
+ * 4. Vollständig → wie bisher: Das Flag wird auf den aktuellen Serverstand
+ *    gesetzt und gespeichert; Markierung und Haken verschwinden sofort und
+ *    dauerhaft.
+ */
+export async function pruefeUndSetzeNachbearbeitetHaken(
+  server: ItemServerZugriff,
+  id: string,
+  stand: NachbearbeitetPruefStand,
+): Promise<NachbearbeitetErgebnis> {
+  let basis: { name: string | null; description: string | null; config: string | null } = {
+    name: stand.name ?? null,
+    description: stand.description ?? null,
+    config: stand.config ?? null,
+  }
+  try {
+    const serverStand = await server.ladeEintrag(id)
+    if (serverStand) {
+      basis = {
+        // INT-000116-Nachbesserung: Ein gelieferter Serverwert ist immer
+        // maßgeblich — auch explizit `null` (= „das Feld ist auf dem Server
+        // leer“). Nur ein tatsächlich nicht gelieferter Wert (`undefined`)
+        // wird durch den Listenstand ersetzt. Ein `??`-Merge würde ein
+        // geliefertes `null` wie „nicht geliefert“ behandeln und an dessen
+        // Stelle einen ggf. veralteten Listenstand-Wert setzen — die Prüfung
+        // wäre dann nicht mehr auf dem aktuellen Serverstand (der Eintrag
+        // wäre z. B. nur wegen der geleerten Beschreibung unvollständig,
+        // würde aber anhand der alten Listen-Beschreibung als vollständig
+        // durchgehen).
+        name: serverStand.name !== undefined ? serverStand.name : basis.name,
+        description:
+          serverStand.description !== undefined ? serverStand.description : basis.description,
+        config: serverStand.config,
+      }
+    }
+  } catch {
+    // Der Serverstand ist nicht lesbar — der übergebene Stand wird verwendet.
+  }
+  if (itemIstUnvollstaendig({ name: basis.name, description: basis.description, config: basis.config })) {
+    // Kein Speichern: der Eintrag bleibt als unvollständig markiert.
+    return { ok: false, unvollstaendig: true, config: null, meldung: MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG }
+  }
+  return speichereNachbearbeitetFlag(server, id, basis.config)
+}
+
+/**
+ * Setzt das Flag „Nachbearbeitet“ auf dem übergebenen Stand und speichert den
+ * config (gemeinsamer Kern von `setzeNachbearbeitetHaken` und
+ * `pruefeUndSetzeNachbearbeitetHaken`).
+ */
+async function speichereNachbearbeitetFlag(
+  server: ItemServerZugriff,
+  id: string,
+  basis: string | null | undefined,
+): Promise<NachbearbeitetErgebnis> {
   if (!itemNachbearbeitetSetzbar(basis)) {
     return {
       ok: false,
+      unvollstaendig: false,
       config: null,
       meldung: `${MELDUNG_NACHBEARBEITET} — die gespeicherten Daten des Eintrags sind ungültig`,
     }
@@ -147,8 +269,8 @@ export async function setzeNachbearbeitetHaken(
   } catch {
     ok = false
   }
-  if (!ok) return { ok: false, config: null, meldung: MELDUNG_NACHBEARBEITET }
-  return { ok: true, config, meldung: null }
+  if (!ok) return { ok: false, unvollstaendig: false, config: null, meldung: MELDUNG_NACHBEARBEITET }
+  return { ok: true, unvollstaendig: false, config, meldung: null }
 }
 
 /**
