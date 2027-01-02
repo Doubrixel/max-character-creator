@@ -20,8 +20,9 @@ import {
   itemNachbearbeitetListeAnwenden,
   itemSpeichernAusfuehren,
   erstelleSchreibkette,
-  setzeNachbearbeitetHaken,
+  pruefeUndSetzeNachbearbeitetHaken,
   MELDUNG_NACHBEARBEITET,
+  MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG,
   MELDUNG_ITEM_SPEICHERN,
   type ItemServerZugriff,
   itemParameterFelder,
@@ -163,6 +164,31 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 //    und während des laufenden Vorgangs gesperrt. Ein config-Bestand, der
 //    kein verwertbares JSON-Objekt ist, wird nicht überschrieben (kein
 //    Datenverlust) — der Zustand wird gemeldet.
+//
+// INT-000116 (Auftraggeber-Rückmeldung zu SF-000033): Der Haken
+// „Nachbearbeitet“ prüft beim Setzen erneut die Vollständigkeit des Eintrags —
+// mit der bestehenden INT-000113-Regel, auf Basis des aktuellen Serverstands
+// (Name, Beschreibung, config; der Listenstand dient als Ersatz):
+// 1. Vollständig → wie bisher: Das Flag wird gespeichert; Markierung und Haken
+//    verschwinden sofort und dauerhaft (auch späteres Leeren von Feldern holt
+//    die Markierung nicht zurück).
+// 2. Unvollständig → es wird kein Flag gespeichert: Der Eintrag bleibt bzw.
+//    ist sofort wieder als unvollständig geflaggt — Hinweis „unvollständig“,
+//    Hervorhebung und das unausgewählte Ankreuzfeld „Nachbearbeitet“ bleiben
+//    sichtbar, auch nach dem Neuladen der Seite. Das Ankreuzfeld geht sofort
+//    wieder in den unausgewählten Zustand zurück (kontrolliert gebunden,
+//    `checked={false}`); zusätzlich erscheint eine kurze, neutrale Rückmeldung
+//    auf der Karte (Implementierungsdetail, kein Konsolenfehler).
+// 3. Die Prüfung läuft in der bestehenden Schreibkette und ändert die
+//    Kartenauswahl nicht; Karten- und Checkbox-Bedienung (Maus/Tastatur)
+//    bleiben unverändert.
+// 4. Eine bestehende Markierung bleibt über ein Formular-Speichern hinweg
+//    bestehen (ein Speichern entfernt sie nicht — der Haken ist der Weg, sie
+//    zu beenden): Wird ein markierter Eintrag im Formular vervollständigt und
+//    gespeichert, bleiben Hinweis, Hervorhebung und Haken sichtbar, bis der
+//    Haken geklickt wird (dann Zweig 1 oder 2). Umgesetzt über eine
+//    sitzungsbezogene Merkliste der als unvollständig gesehenen Einträge —
+//    nach dem Neuladen folgt die Markierung der INT-000113-Regel.
 
 interface ItemEntry {
   id: string
@@ -249,6 +275,11 @@ export default function ItemsView() {
   // INT-000113: Laufender Vorgang „Haken setzen“ — der Haken des betroffenen
   // Eintrags wird während des Speicherns gesperrt (kein Doppelversand).
   const [nachbearbeitetPendingId, setNachbearbeitetPendingId] = useState<string | null>(null)
+  // INT-000116: Rückmeldung für Einträge, deren Haken-Klick abgelehnt wurde,
+  // weil der Eintrag weiterhin unvollständig ist (kein Flag gespeichert —
+  // die Karte bleibt markiert). Je Eintrag die Meldung; keine Konsolenfehler
+  // (AK 6) und keine Fehlermeldung — der Vorgang ist fachlich korrekt.
+  const [nachbearbeitetAbgewiesen, setNachbearbeitetAbgewiesen] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
 
   /**
@@ -278,6 +309,21 @@ export default function ItemsView() {
   const nachbearbeitetFlagRef = useRef<Record<string, boolean>>({})
 
   /**
+   * INT-000116: Die IDs der Einträge, deren Markierung „unvollständig“ in
+   * dieser Sitzung bereits bestanden hat. Ein Formular-Speichern entfernt
+   * eine bestehende Markierung nicht: Wird ein markierter Eintrag im Formular
+   * vervollständigt und gespeichert, bleibt die Markierung (mit dem Haken
+   * „Nachbearbeitet“) bestehen, bis der Haken gesetzt wird — der Klick prüft
+   * dann erneut die Vollständigkeit (vollständig → Markierung weg, dauerhaft;
+   * weiterhin unvollständig → bleibt markiert). Der Sitzungsbezug: Nach dem
+   * Neuladen folgt die Markierung der Vollständigkeitsregel — Einträge, die
+   * weiterhin unvollständig sind, bleiben ohnehin markiert; Einträge, die
+   * vervollständigt wurden, ohne dass der Haken gesetzt wurde, zeigen nach
+   * dem Neuladen wieder den reinen Feldstand.
+   */
+  const markiertGemerktRef = useRef<Set<string>>(new Set())
+
+  /**
    * INT-000113: Der Eintrag, für den das Formular gerade offen ist — auch
    * wenn sich der Formularzustand zwischenzeitlich ändert.
    */
@@ -287,13 +333,22 @@ export default function ItemsView() {
    * INT-000113: Zugriff auf den Server für die Items — die beiden
    * HTTP-Aufrufe, die der Haken „Nachbearbeitet“ braucht (Stand laden und
    * config speichern).
+   *
+   * INT-000116: Der geladene Stand enthält neben dem config auch `name` und
+   * `description` — die Vollständigkeit eines Eintrags bestimmt sich aus allen
+   * drei Angaben (Name und Beschreibung sind eigene Felder des Eintrags, das
+   * übrige liegt im config).
    */
   const itemServerZugriff: ItemServerZugriff = {
     ladeEintrag: async (id: string) => {
       const res = await fetch(`${API_BASE}/api/library/items/${id}`)
       if (!res.ok) return null
-      const data = (await res.json()) as { config?: unknown }
-      return { config: typeof data.config === 'string' ? data.config : null }
+      const data = (await res.json()) as { config?: unknown; name?: unknown; description?: unknown }
+      return {
+        config: typeof data.config === 'string' ? data.config : null,
+        name: typeof data.name === 'string' ? data.name : null,
+        description: typeof data.description === 'string' ? data.description : null,
+      }
     },
     speichereConfig: async (id: string, config: string) => {
       const res = await fetch(`${API_BASE}/api/library/items/${id}`, {
@@ -322,9 +377,35 @@ export default function ItemsView() {
         nachbearbeitetFlagRef.current,
       )
       nachbearbeitetFlagRef.current = { ...nachbearbeitetFlagRef.current, ...angewendet.flags }
-      setEntries(
-        sorted.map((entry, index) => ({ ...entry, config: angewendet.eintraege[index].config ?? null })),
-      )
+      const eintraege = sorted.map((entry, index) => ({
+        ...entry,
+        config: angewendet.eintraege[index].config ?? null,
+      }))
+      // INT-000116: Die gemerkten Markierungen werden gepflegt — Einträge,
+      // die nicht mehr existieren oder inzwischen das Flag „Nachbearbeitet“
+      // tragen, fallen heraus; Einträge, die nach der INT-000113-Regel
+      // unvollständig sind (ohne Flag), werden gemerkt. Eine bestehende
+      // Markierung bleibt so über Formular-Speichern hinweg bestehen, bis
+      // der Haken „Nachbearbeitet“ sie entfernt.
+      const aktuelleIds = new Set(eintraege.map(entry => entry.id))
+      const gemerkt = new Set<string>()
+      for (const id of markiertGemerktRef.current) {
+        const entry = aktuelleIds.has(id) ? eintraege.find(e => e.id === id) : undefined
+        if (entry && !readItemNachbearbeitet(entry.config)) gemerkt.add(id)
+      }
+      for (const entry of eintraege) {
+        if (
+          itemZeigeUnvollstaendigHinweis({
+            name: entry.name,
+            description: entry.description,
+            config: entry.config,
+          })
+        ) {
+          gemerkt.add(entry.id)
+        }
+      }
+      markiertGemerktRef.current = gemerkt
+      setEntries(eintraege)
       setLoading(false)
     } catch {
       setLoading(false)
@@ -745,6 +826,18 @@ export default function ItemsView() {
    * wählt den Eintrag nicht aus (der Haken liegt außerhalb der
    * Auswahl-Schaltfläche).
    *
+   * INT-000116: Vor dem Speichern wird der Eintrag erneut auf Vollständigkeit
+   * geprüft — mit der bestehenden INT-000113-Regel, auf Basis des aktuellen
+   * Serverstands (Name, Beschreibung, config):
+   * - Vollständig → wie bisher: Flag gespeichert, Markierung und Haken
+   *   verschwinden sofort und dauerhaft.
+   * - Unvollständig → es wird kein Flag gespeichert: Hinweis „unvollständig“,
+   *   Hervorhebung und das unausgewählte Ankreuzfeld bleiben sichtbar (auch
+   *   nach dem Neuladen); das Ankreuzfeld geht sofort wieder in den
+   *   unausgewählten Zustand zurück (es ist kontrolliert an den gespeicherten
+   *   Stand gebunden). Zusätzlich erscheint eine kurze, neutrale Rückmeldung
+   *   auf der Karte (kein Konsolenfehler — AK 6).
+   *
    * Fehlerpfad: Ein nicht erreichbarer Server oder ein Fehlerstatus werden
    * abgefangen und gemeldet (keine unbehandelte Promise-Rejection, keine
    * Konsolenfehler); das Ankreuzfeld wird kontrolliert an den gespeicherten
@@ -759,9 +852,25 @@ export default function ItemsView() {
       // wenn ein laufendes Speichern abgeschlossen ist, und ein während des
       // Haken-Vorgangs ausgelöstes Speichern startet erst danach. Das Flag
       // „Nachbearbeitet“ kann dadurch nicht verloren gehen.
+      // INT-000116: Der Vorgang prüft zuerst die Vollständigkeit (Serverstand
+      // mit Name/Beschreibung/config; der Listenstand dient als Ersatz).
       const ergebnis = await schreibketteRef.current.ausfuehren(() =>
-        setzeNachbearbeitetHaken(itemServerZugriff, entry.id, entry.config),
+        pruefeUndSetzeNachbearbeitetHaken(itemServerZugriff, entry.id, {
+          name: entry.name,
+          description: entry.description,
+          config: entry.config,
+        }),
       )
+      // INT-000116: Weiterhin unvollständig — kein Flag gespeichert, der
+      // Eintrag bleibt markiert (Hinweis, Hervorhebung und unausgewähltes
+      // Ankreuzfeld bleiben); kurze neutrale Rückmeldung auf der Karte.
+      if (ergebnis.unvollstaendig) {
+        setNachbearbeitetAbgewiesen(prev => ({
+          ...prev,
+          [entry.id]: MELDUNG_NACHBEARBEITET_UNVOLLSTAENDIG,
+        }))
+        return
+      }
       if (!ergebnis.ok) {
         reportApiError(ergebnis.meldung ?? MELDUNG_NACHBEARBEITET)
         return
@@ -770,6 +879,18 @@ export default function ItemsView() {
       // Der gespeicherte Stand wird sofort übernommen — Markierung und Haken
       // verschwinden ohne Neuladen der Seite.
       setEntries(prev => prev.map(e => (e.id === entry.id ? { ...e, config } : e)))
+      // INT-000116: Die gemerkte Markierung dieses Eintrags wird entfernt —
+      // der Haken (mit Vollständigkeitsprüfung) ist der Weg, eine bestehende
+      // Markierung zu beenden; sie kehrt nicht wieder (das Flag ist gesetzt).
+      markiertGemerktRef.current.delete(entry.id)
+      // INT-000116: Eine vorherige Abweisungs-Rückmeldung dieses Eintrags ist
+      // hinfällig — der Haken ist jetzt gespeichert.
+      setNachbearbeitetAbgewiesen(prev => {
+        if (!(entry.id in prev)) return prev
+        const next = { ...prev }
+        delete next[entry.id]
+        return next
+      })
       // INT-000113: Das gespeicherte Flag wird gemerkt: Ein Speichern im
       // offenen Formular übernimmt es dadurch, auch wenn der Serverstand noch
       // nicht wieder gelesen wurde.
@@ -807,11 +928,19 @@ export default function ItemsView() {
           // unvollständig, wenn mindestens ein Feld seiner Kategorie leer ist,
           // und sein Flag „Nachbearbeitet" ist nicht gesetzt (dann kehrt die
           // Markierung nicht wieder).
-          const markiert = itemZeigeUnvollstaendigHinweis({
-            name: entry.name,
-            description: entry.description,
-            config: entry.config,
-          })
+          // INT-000116: Eine in dieser Sitzung bestehende Markierung bleibt
+          // bestehen, bis der Haken gesetzt wird — auch wenn der Eintrag im
+          // Formular vervollständigt und gespeichert wurde (ein Formular-
+          // Speichern entfernt eine bestehende Markierung nicht; der Haken
+          // prüft beim Klick erneut die Vollständigkeit). Nach dem Neuladen
+          // folgt die Markierung der INT-000113-Regel.
+          const markiert =
+            itemZeigeUnvollstaendigHinweis({
+              name: entry.name,
+              description: entry.description,
+              config: entry.config,
+            }) ||
+            (!readItemNachbearbeitet(entry.config) && markiertGemerktRef.current.has(entry.id))
           // INT-000108: Karte als echter <button> statt div mit onClick —
           // damit ist jeder Eintrag (auch der alleinige einer Gruppe) im
           // Accessibility-Tree als klickbare Karte (Rolle button,
@@ -869,7 +998,12 @@ export default function ItemsView() {
                       hinterlässt keinen falschen Haken in der Oberfläche);
                       sobald das Flag gespeichert ist, verschwinden Markierung
                       und Hakenzeile vollständig. Während des laufenden
-                      Vorgangs ist das Feld gesperrt (kein Doppelversand). */}
+                      Vorgangs ist das Feld gesperrt (kein Doppelversand).
+                      INT-000116: Wurde der Klick abgelehnt (der Eintrag ist
+                      weiterhin unvollständig), geht das Feld sofort wieder in
+                      den unausgewählten Zustand zurück — es bleibt auf der
+                      Karte sichtbar, es entsteht kein dauerhafter Zustand
+                      „angehakt“. */}
                   <input
                     type="checkbox"
                     aria-label={ITEM_NACHBEARBEITET_LABEL}
@@ -879,6 +1013,16 @@ export default function ItemsView() {
                   />
                   <span>{ITEM_NACHBEARBEITET_LABEL}</span>
                 </label>
+              )}
+              {/* INT-000116: Kurze, neutrale Rückmeldung nach einem
+                  abgelehnten Haken-Klick (der Eintrag ist weiterhin
+                  unvollständig, es wurde kein Flag gespeichert). Sie steht
+                  außerhalb des Labels (der zugängliche Name des Ankreuzfelds
+                  bleibt „Nachbearbeitet“) und ist kein Fehler. */}
+              {markiert && nachbearbeitetAbgewiesen[entry.id] && (
+                <span style={styles.cardNachbearbeitetAbgewiesen}>
+                  {nachbearbeitetAbgewiesen[entry.id]}
+                </span>
               )}
             </div>
           )
@@ -1757,6 +1901,12 @@ const styles: Record<string, React.CSSProperties> = {
   cardNachbearbeitet: {
     display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer',
     fontSize: 12, color: 'var(--text-secondary)',
+  },
+  /* INT-000116: Rückmeldung nach einem abgelehnten Haken-Klick (der Eintrag
+     ist weiterhin unvollständig, kein Flag gespeichert) — neutral, in beiden
+     Themes lesbar, als eigener Text unterhalb der Hakenzeile. */
+  cardNachbearbeitetAbgewiesen: {
+    fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.4,
   },
   cardSelected: {
     outline: '2px solid var(--accent)', outlineOffset: '2px',

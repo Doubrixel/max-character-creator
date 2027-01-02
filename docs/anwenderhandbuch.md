@@ -38,6 +38,7 @@ Inhalt:
 - Bibliothek → Items: Gegenstände aus einer Datei importieren (INT-000112 / SF-000033)
 - Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
 - Bibliothek → Items: Markdown-Fettformatierung beim Import ignorieren, „–“ gilt als keine Angabe (INT-000115 / SF-000033)
+- Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen die Vollständigkeit; weiterhin unvollständige Einträge bleiben markiert (INT-000116 / SF-000033)
 
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
@@ -3133,13 +3134,15 @@ keine Angabe — das Feld bleibt leer, ohne Meldung. Details: Abschnitt
 
 ## Bibliothek → Items: Markierung unvollständiger Einträge (INT-000113 / SF-000033)
 
-Anwenderhandbuch für die Bibliothek (Stand: 01.01.2027). Im Reiter
-**Bibliothek → Items** werden Einträge, bei denen mindestens ein Feld ihrer
-Kategorie noch leer ist, auf der Listenkarte farblich hervorgehoben. Sie
-tragen den sichtbaren Hinweis **„unvollständig“** und einen Haken
-**„Nachbearbeitet“** direkt auf der Karte. Mit dem Haken wird der Eintrag als
-nachbearbeitet gekennzeichnet: Markierung und Haken verschwinden sofort und
-dauerhaft. Alle anderen Reiter und die Charaktererstellung bleiben unverändert.
+Anwenderhandbuch für die Bibliothek (Stand: 02.01.2027 — Verhalten des Hakens
+seit INT-000116 aktualisiert). Im Reiter **Bibliothek → Items** werden
+Einträge, bei denen mindestens ein Feld ihrer Kategorie noch leer ist, auf der
+Listenkarte farblich hervorgehoben. Sie tragen den sichtbaren Hinweis
+**„unvollständig“** und einen Haken **„Nachbearbeitet“** direkt auf der Karte.
+Der Haken prüft beim Setzen erneut die Vollständigkeit des Eintrags: Ist der
+Eintrag vollständig, verschwinden Markierung und Haken sofort und dauerhaft;
+fehlt noch etwas, bleibt der Eintrag als unvollständig markiert. Alle anderen
+Reiter und die Charaktererstellung bleiben unverändert.
 Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md).
 
 ### Voraussetzungen
@@ -3184,27 +3187,64 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
    anklickbar und per Tab ansteuerbar (mit der Leertaste umschaltbar). Ein
    Klick auf den Haken **wählt den Eintrag nicht aus** — der Detailbereich
    zeigt weiterhin den zuvor gewählten Eintrag.
-4. **Dauerhaft:** Ist der Haken gesetzt, verschwinden Markierung, Hinweis und
-   Haken sofort. Sie kehren **nicht** wieder — auch dann nicht, wenn der
-   Eintrag später bearbeitet wird oder ein Feld wieder geleert wird. Es gibt
-   keine Möglichkeit, die Markierung wiederherzustellen.
+4. **Der Haken prüft die Vollständigkeit (INT-000116):** Beim Anklicken wird
+   der Eintrag erneut mit derselben Regel auf Vollständigkeit geprüft:
+   - **Vollständig:** Markierung, Hinweis und Haken verschwinden sofort und
+     dauerhaft (siehe Punkt 6).
+   - **Weiterhin unvollständig:** Der Eintrag bleibt markiert — Hinweis,
+     Hervorhebung und der unausgewählte Haken bleiben sichtbar, auch nach dem
+     Neuladen der Seite. Unter dem Haken erscheint die Rückmeldung „Der
+     Eintrag ist weiterhin unvollständig — der Haken „Nachbearbeitet“ wurde
+     nicht gespeichert“; es wird nichts gespeichert.
+5. **Bleibend bis zum Haken:** Eine bestehende Markierung verschwindet nicht
+   von selbst: Wird ein markierter Eintrag im Formular vervollständigt und
+   gespeichert, bleiben Hinweis, Hervorhebung und Haken sichtbar — der Haken
+   ist der Weg, die Markierung zu beenden (er prüft beim Klick die
+   Vollständigkeit). Nach dem Neuladen der Seite folgen die Markierungen
+   wieder dem reinen Feldstand: weiterhin unvollständige Einträge bleiben
+   markiert, vervollständigte Einträge ohne gesetzten Haken sind dann nicht
+   mehr markiert.
+6. **Dauerhaft:** Nur ein erfolgreicher Haken-Klick (der Eintrag war
+   vollständig) entfernt die Markierung endgültig. Sie kehrt **nicht**
+   wieder — auch dann nicht, wenn der Eintrag später bearbeitet wird oder
+   ein Feld wieder geleert wird. Es gibt keine Möglichkeit, die Markierung
+   wiederherzustellen.
 
 ### Schritt für Schritt prüfen
 
-1. Öffnen Sie **Bibliothek → Items**. Die Bestandseinträge „Heiltrank“,
-   „Ration“ und „Seil“ sind unvollständig: ihre Karten sind hervorgehoben und
-   tragen „unvollständig“ sowie den Haken „Nachbearbeitet“.
-2. Klicken Sie einen dieser Einträge an: Der Detailbereich rechts zeigt die
-   leeren Felder (z. B. bei „Heiltrank“ sind Verfügbarkeit, Preis, Last,
-   Härte, Komplexität und Beschreibung leer).
-3. Klicken Sie den Haken **„Nachbearbeitet“** auf der Karte: Hinweis, Haken und
-   die farbliche Hervorhebung verschwinden sofort. Der Detailbereich zeigt
-   unverändert den zuvor gewählten Eintrag.
+Die folgenden Schritte verwenden einen eigenen Testeintrag — setzen Sie den
+Haken **nicht** an den Bestandseinträgen (das Entfernen ihrer Markierung
+wäre dauerhaft).
+
+1. Öffnen Sie **Bibliothek → Items**. Die Bestandseinträge „Ration“ und
+   „Seil“ sind unvollständig: ihre Karten sind hervorgehoben und tragen
+   „unvollständig“ sowie den Haken „Nachbearbeitet“; „Katchingi“ und
+   „Heiltrank“ sind vollständig und tragen weder Markierung noch Haken.
+2. Legen Sie einen Testeintrag an („+ Neu“, Kategorie „Gegenstand“, nur das
+   Feld „Name *“ mit „Test Gegenstand“ füllen, „Erstellen“): Die Karte ist
+   hervorgehoben und trägt „unvollständig“ sowie den Haken
+   „Nachbearbeitet“.
+3. Klicken Sie den Haken **„Nachbearbeitet“** auf der Karte: Der Eintrag ist
+   weiterhin unvollständig — Hinweis, Hervorhebung und der unausgewählte
+   Haken bleiben sichtbar; unter dem Haken steht „Der Eintrag ist weiterhin
+   unvollständig — der Haken „Nachbearbeitet“ wurde nicht gespeichert“. Der
+   Detailbereich zeigt unverändert den zuvor gewählten Eintrag.
 4. Laden Sie die Seite neu (F5) und öffnen Sie **Bibliothek → Items** erneut:
-   Der Eintrag ist weiterhin unmarkiert und zeigt keinen Haken mehr.
-5. Wählen Sie den Eintrag, klicken Sie auf „Bearbeiten“, leeren Sie im
+   Die Karte ist unverändert als „unvollständig“ markiert, der Haken ist
+   weiterhin vorhanden (unausgewählt).
+5. Wählen Sie den Eintrag, klicken Sie auf „Bearbeiten“, füllen Sie alle
+   Felder (Verfügbarkeit, Preis, Last, Härte, Komplexität, Beschreibung) und
+   speichern Sie: Die Markierung bleibt sichtbar (Hinweis, Hervorhebung,
+   Haken) — ein Speichern entfernt eine bestehende Markierung nicht.
+6. Klicken Sie den Haken **„Nachbearbeitet“** auf der Karte: Jetzt ist der
+   Eintrag vollständig — Hinweis, Haken und die farbliche Hervorhebung
+   verschwinden sofort.
+7. Laden Sie die Seite neu (F5): Der Eintrag bleibt unmarkiert und zeigt
+   keinen Haken mehr.
+8. Wählen Sie den Eintrag, klicken Sie auf „Bearbeiten“, leeren Sie im
    Formular ein Feld (z. B. „Preis“) und speichern Sie: Der Eintrag bleibt
-   unmarkiert — die Markierung kehrt nicht zurück.
+   unmarkiert — die Markierung kehrt nicht zurück. Löschen Sie den
+   Testeintrag anschließend über „Löschen“ und bestätigen Sie den Dialog.
 
 ### Erwartete Rückmeldungen
 
@@ -3218,23 +3258,34 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 - Der Haken lässt sich per Maus und per Tastatur bedienen; die Karte selbst
   bleibt eine klickbare Schaltfläche (auch dann, wenn sie der einzige Eintrag
   ihrer Gruppe ist).
-- Beim Setzen des Hakens ändert sich die Auswahl des Eintrags nicht.
+- Ein Haken-Klick bei einem weiterhin unvollständigen Eintrag ändert die
+  Markierung nicht: Hinweis, Hervorhebung und Haken (unausgewählt) bleiben
+  sichtbar, ergänzt um die Rückmeldung, dass der Haken nicht gespeichert
+  wurde; die Auswahl des Eintrags ändert sich nicht.
+- Ein Haken-Klick bei einem vollständigen Eintrag entfernt Markierung und
+  Haken sofort; die Auswahl des Eintrags ändert sich auch dabei nicht.
 - Ein markierter Eintrag bleibt markiert, wenn er im Formular bearbeitet und
-  gespeichert wird.
+  gespeichert wird — auch wenn er dabei vervollständigt wird; die Markierung
+  verschwindet erst durch den Haken.
 
 ### Fehlerbehebung
 
 | Situation | Bedeutung / Lösung |
 |---|---|
-| Ein Eintrag ist unerwartet markiert | Mindestens ein Feld seiner Kategorie ist leer — die Liste der fehlenden Felder ergibt sich aus den Formularfeldern der Kategorie (siehe „Worum es geht“). Tragen Sie die fehlenden Werte ein, um die Markierung zu entfernen. |
+| Ein Eintrag ist unerwartet markiert | Mindestens ein Feld seiner Kategorie ist leer — die Liste der fehlenden Felder ergibt sich aus den Formularfeldern der Kategorie (siehe „Worum es geht“). Tragen Sie die fehlenden Werte über „Bearbeiten“ nach; die Markierung verschwindet, wenn Sie anschließend den Haken „Nachbearbeitet“ setzen (bei einem vollständigen Eintrag), oder nach dem Neuladen der Seite. |
 | Ein Eintrag bleibt unmarkiert, obwohl ein Feld leer ist | Für diesen Eintrag wurde der Haken „Nachbearbeitet“ gesetzt. Diese Kennzeichnung ist dauerhaft und lässt sich nicht zurücknehmen. |
 | Der Haken ist nicht da | Der Haken erscheint nur bei unvollständigen Einträgen. Vollständige Einträge tragen weder Markierung noch Haken. |
+| Ich habe den Haken gesetzt, aber der Eintrag bleibt markiert | Der Eintrag ist weiterhin unvollständig — mindestens ein Feld seiner Kategorie ist noch leer (siehe „Worum es geht“). Der Haken wurde nicht gespeichert; tragen Sie die fehlenden Werte über „Bearbeiten“ nach und klicken Sie den Haken erneut. |
 | Ein Klick auf den Haken wechselt den Detailbereich | Das sollte nicht passieren: Der Haken liegt außerhalb der Auswahl-Schaltfläche und wählt nichts aus. |
 | Beim Speichern im Formular erscheint eine Fehlermeldung (z. B. Server vorübergehend nicht erreichbar) | Das Formular bleibt mit allen Eingaben offen — klicken Sie erneut „Speichern“, ohne alles neu einzutragen. Nur ein erfolgreiches Speichern schließt das Formular. |
 | Der Haken lässt sich nicht setzen (Fehlermeldung) | Die gespeicherten Daten des Eintrags sind beschädigt; das Kennzeichen kann nicht zusätzlich gespeichert werden. Der Eintrag bleibt unverändert — bearbeiten Sie ihn über „Bearbeiten“ und speichern Sie ihn neu, damit seine Angaben neu aufgebaut werden. |
 
 ### Speicherung
 
+- Der Haken wird nur gespeichert, wenn der Eintrag zum Zeitpunkt des Klicks
+  vollständig ist. Bei einem weiterhin unvollständigen Eintrag wird nichts
+  gespeichert — der Eintrag bleibt unverändert markiert, und es gehen keine
+  Angaben verloren.
 - Das Kennzeichen „Nachbearbeitet“ wird mit dem Eintrag gespeichert und
   übersteht auch das Speichern im Formular (dort wird der Eintrag neu
   aufgebaut). Maßgeblich ist dabei der gespeicherte Stand des Eintrags: Sie
@@ -3257,9 +3308,14 @@ Technische Details: [`technische-dokumentation.md`](technische-dokumentation.md)
 - Die Markierung betrifft nur den Reiter „Items“; andere Bibliotheksreiter
   (auch „Bestiarium“ und „Regeln“) sowie die Charaktererstellung bleiben
   unverändert.
-- Die Markierung folgt dem Zustand der Felder: Wird ein fehlendes Feld
-  ausgefüllt und gespeichert, entfällt die Markierung (es sei denn, der Haken
-  „Nachbearbeitet“ wurde gesetzt — dann bleibt sie dauerhaft entfernt).
+- Innerhalb der Sitzung bleibt eine bestehende Markierung bestehen, bis der
+  Haken „Nachbearbeitet“ gesetzt wird — auch wenn der Eintrag im Formular
+  vervollständigt und gespeichert wird. Nach dem Neuladen der Seite folgt
+  die Markierung dem Zustand der Felder: weiterhin unvollständige Einträge
+  bleiben markiert; ein vervollständigter Eintrag ohne gesetzten Haken ist
+  dann nicht mehr markiert. Nur ein erfolgreicher Haken-Klick (der Eintrag
+  war vollständig) entfernt die Markierung dauerhaft — auch dann, wenn
+  später ein Feld geleert wird.
 - Ein gesetzter Haken kann nicht zurückgenommen werden.
 
 ---
