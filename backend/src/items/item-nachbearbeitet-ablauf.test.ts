@@ -682,13 +682,16 @@ test('INT-000116: Die Vollständigkeitsprüfung nutzt den aktuellen Serverstand,
   assert.equal(readItemNachbearbeitet(server.eintraege.e1.config), true);
 
   // Variante 2: Der Listenstand ist veraltet-vollständig, der Serverstand ist
-  // inzwischen unvollständig (die Beschreibung wurde geleert und gespeichert) —
-  // der Haken wird abgewiesen.
+  // NUR wegen der Beschreibung unvollständig (config vollständig, die
+  // Beschreibung wurde geleert und gespeichert — ein geliefertes `null` ist
+  // maßgeblich) — der Haken wird abgewiesen. Ein geliefertes `null` darf
+  // nicht wie „nicht geliefert“ behandelt und durch den veralteten, hier
+  // nicht-leeren Listenstand-Wert ersetzt werden (INT-000116-Nachbesserung).
   const server2 = new EintragServer({
     e1: {
       name: 'QA-T116 Geleert',
       description: null,
-      config: JSON.stringify({ kategorie: 'gegenstand', verfuegbarkeit: 'dorf' }),
+      config: vollstaendigerGegenstandConfig(),
     },
   });
   const veralteterListenstand2 = await pruefeUndSetzeNachbearbeitetHaken(server2, 'e1', {
@@ -696,16 +699,42 @@ test('INT-000116: Die Vollständigkeitsprüfung nutzt den aktuellen Serverstand,
     description: 'Synthetischer Testdatensatz.',
     config: vollstaendigerGegenstandConfig(),
   });
-  assert.equal(veralteterListenstand2.unvollstaendig, true, 'Maßgeblich ist der Serverstand');
-  assert.equal(readItemNachbearbeitet(server2.eintraege.e1.config), false);
+  assert.equal(
+    veralteterListenstand2.unvollstaendig,
+    true,
+    'Maßgeblich ist der Serverstand — die geleerte Beschreibung zählt',
+  );
+  assert.equal(
+    readItemNachbearbeitet(server2.eintraege.e1.config),
+    false,
+    'Kein Flag gespeichert',
+  );
 
-  // Variante 3: Der Serverstand liefert Name/Beschreibung nicht (nur config) —
+  // Variante 3: Der Listenstand ist veraltet-vollständig, der Serverstand ist
+  // aus anderen Gründen unvollständig (config unvollständig) — ebenfalls
+  // abgewiesen (der config des Serverstands ist maßgeblich).
+  const server3 = new EintragServer({
+    e1: {
+      name: 'QA-T116 Geleert',
+      description: 'Synthetischer Testdatensatz.',
+      config: JSON.stringify({ kategorie: 'gegenstand', verfuegbarkeit: 'dorf' }),
+    },
+  });
+  const veralteterListenstand3 = await pruefeUndSetzeNachbearbeitetHaken(server3, 'e1', {
+    name: 'QA-T116 Geleert',
+    description: 'Synthetischer Testdatensatz.',
+    config: vollstaendigerGegenstandConfig(),
+  });
+  assert.equal(veralteterListenstand3.unvollstaendig, true, 'Maßgeblich ist der Serverstand');
+  assert.equal(readItemNachbearbeitet(server3.eintraege.e1.config), false);
+
+  // Variante 4: Der Serverstand liefert Name/Beschreibung nicht (nur config) —
   // die Listenstand-Werte werden als Ersatz verwendet.
-  const server3: ItemServerZugriff = {
+  const server4: ItemServerZugriff = {
     ladeEintrag: async () => ({ config: vollstaendigerGegenstandConfig() }),
     speichereConfig: async () => true,
   };
-  const ersatz = await pruefeUndSetzeNachbearbeitetHaken(server3, 'e1', {
+  const ersatz = await pruefeUndSetzeNachbearbeitetHaken(server4, 'e1', {
     name: 'QA-T116 Ersatz',
     description: 'Synthetischer Testdatensatz.',
     config: JSON.stringify({ kategorie: 'gegenstand' }),

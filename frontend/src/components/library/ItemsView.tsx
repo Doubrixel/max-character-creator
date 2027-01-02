@@ -344,10 +344,21 @@ export default function ItemsView() {
       const res = await fetch(`${API_BASE}/api/library/items/${id}`)
       if (!res.ok) return null
       const data = (await res.json()) as { config?: unknown; name?: unknown; description?: unknown }
+      // INT-000116-Nachbesserung: Der Server liefert Name und Beschreibung
+      // als volle Zeile — ein geliefertes `null` bedeutet „das Feld ist
+      // leer“ und ist für die Vollständigkeitsprüfung maßgeblich. Nur ein
+      // fehlendes Feld wird als `undefined` gemeldet; dafür setzt der Ablauf
+      // den Listenstand-Wert als Ersatz ein (siehe
+      // `pruefeUndSetzeNachbearbeitetHaken`).
       return {
         config: typeof data.config === 'string' ? data.config : null,
-        name: typeof data.name === 'string' ? data.name : null,
-        description: typeof data.description === 'string' ? data.description : null,
+        name: data.name === null ? null : typeof data.name === 'string' ? data.name : undefined,
+        description:
+          data.description === null
+            ? null
+            : typeof data.description === 'string'
+              ? data.description
+              : undefined,
       }
     },
     speichereConfig: async (id: string, config: string) => {

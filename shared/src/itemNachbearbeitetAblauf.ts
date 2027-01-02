@@ -110,8 +110,13 @@ export interface ItemServerZugriff {
    *
    * INT-000116: Neben dem config enthält der Stand optional auch `name` und
    * `description` — die Vollständigkeit eines Eintrags bestimmt sich aus
-   * allen drei Angaben. Fehlen sie (ältere Aufrufer/Ersatz-Server), werden
-   * die übergebenen Listenstand-Werte als Ersatz verwendet.
+   * allen drei Angaben. Für beide Felder gilt (INT-000116-Nachbesserung):
+   * - Ein gelieferter Wert ist maßgeblich — auch explizit `null` (das Feld
+   *   ist auf dem Server leer; `items.description` ist nullable und die
+   *   Route liefert die volle Zeile).
+   * - Nur ein tatsächlich nicht gelieferter Wert (`undefined`, z. B.
+   *   ältere Aufrufer/Ersatz-Server) wird durch den übergebenen
+   *   Listenstand-Wert ersetzt.
    */
   ladeEintrag(id: string): Promise<{
     config: string | null
@@ -213,8 +218,19 @@ export async function pruefeUndSetzeNachbearbeitetHaken(
     const serverStand = await server.ladeEintrag(id)
     if (serverStand) {
       basis = {
-        name: serverStand.name ?? basis.name,
-        description: serverStand.description ?? basis.description,
+        // INT-000116-Nachbesserung: Ein gelieferter Serverwert ist immer
+        // maßgeblich — auch explizit `null` (= „das Feld ist auf dem Server
+        // leer“). Nur ein tatsächlich nicht gelieferter Wert (`undefined`)
+        // wird durch den Listenstand ersetzt. Ein `??`-Merge würde ein
+        // geliefertes `null` wie „nicht geliefert“ behandeln und an dessen
+        // Stelle einen ggf. veralteten Listenstand-Wert setzen — die Prüfung
+        // wäre dann nicht mehr auf dem aktuellen Serverstand (der Eintrag
+        // wäre z. B. nur wegen der geleerten Beschreibung unvollständig,
+        // würde aber anhand der alten Listen-Beschreibung als vollständig
+        // durchgehen).
+        name: serverStand.name !== undefined ? serverStand.name : basis.name,
+        description:
+          serverStand.description !== undefined ? serverStand.description : basis.description,
         config: serverStand.config,
       }
     }
