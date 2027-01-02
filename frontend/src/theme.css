@@ -302,6 +302,61 @@ a {
 }
 
 /* ---------------------------------------------------------------
+   Chronik: Reiterleiste „Charakterbogen | Ausrüstung“ (INT-000125,
+   SF-000035). Sie steht neben der Überschrift „Charakterbogen“; die
+   aktive Auswahl wird über aria-selected gestylt, damit Rolle, Name
+   und Zustand im Accessibility-Tree übereinstimmen.
+   --------------------------------------------------------------- */
+.chronicle-tabs {
+  display: flex;
+  gap: 4px;
+}
+.chronicle-tab {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 12px;
+}
+.chronicle-tab:hover {
+  color: var(--text-primary);
+}
+.chronicle-tab[aria-selected='true'] {
+  background: var(--bg-secondary);
+  border-color: var(--border);
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------
+   Ausrüstungs-Reiter (INT-000125): drei Drittel teilen sich den Platz
+   — Geldbeutel/Shop/Ressourcen, Inventar (bzw. Warenkorb bei geöffnetem
+   Shop) und Beschreibungsbereich. Auf schmalen Viewports stapeln sie
+   sich in einer Spalte.
+   --------------------------------------------------------------- */
+.ausruestung-layout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.ausruestung-drittel {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 1279px) {
+  .ausruestung-layout {
+    flex-direction: column;
+  }
+  .ausruestung-drittel {
+    width: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------
    Bibliothek → Items: Merkmale-Raster (INT-000106, INT-000107). Etwa
    5 Elemente pro Zeile auf Desktop-Viewports (Auftraggeber: „versuch
    mal 5 in eine zeile zu machen damit es nicht wieder so lang wird");
