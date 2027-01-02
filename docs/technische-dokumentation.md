@@ -4479,7 +4479,15 @@ Haken sichtbar, bis der Haken gesetzt wird. Umfang:
 Markierungen, Rückmeldung auf der Karte) und
 `backend/src/items/item-nachbearbeitet-ablauf.test.ts` (fünf neue Tests) sowie
 die Dokumentation; keine neue Route, keine Migration, keine Änderung am
-Datenmodell. Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md),
+Datenmodell. Stand: 02.01.2027. Dokumentiert ist ausschließlich das
+implementierte und QA-geprüfte Verhalten (PR #77, eine Nachbesserungsrunde
+nach Review-Finding — die Autorität gelieferter Serverwerte bei der
+Vollständigkeitsprüfung wurde sichergestellt; Re-Review APPROVED ohne
+Findings, gemergt 02.01.2027 00:32 UTC; automatisierte Tests grün seit
+02.01.2027 00:29 UTC (`automatedTestsGreenAt` des Tickets); QA-Testfälle
+TC-INT116-01 bis TC-INT116-07 am 02.01.2027 auf QA-Commit
+`20ba7d86b47a97d34cb6b57530b7a8047a945edd` **7 von 7 PASSED**).
+Anwendersicht: [`anwenderhandbuch.md`](anwenderhandbuch.md),
 Abschnitt „Bibliothek → Items: Markierung unvollständiger Einträge“.
 
 ### Verhalten
@@ -4526,12 +4534,64 @@ Abschnitt „Bibliothek → Items: Markierung unvollständiger Einträge“.
    Vollständigkeitsprüfung entfernt; nach dem Neuladen folgt die Markierung
    der Regel.
 
+### Validierung
+
+- Die Vollständigkeitsprüfung verwendet exakt die INT-000113-Funktion
+  `itemIstUnvollstaendig()` — es gibt keine zweite, abweichende Regel
+  („Anleitung“ und das optionale Stufenfeld eines *-Merkmals zählen
+  weiterhin nicht).
+- Maßgeblich ist der Serverstand zum Zeitpunkt des Klicks: Ein gelieferter
+  Wert zählt immer — auch explizit `null` („Feld ist leer“ auf dem Server;
+  `items.description` ist nullable und GET `/api/library/items/:id` liefert
+  die volle Zeile). Nur tatsächlich nicht gelieferte Felder (`undefined`,
+  z. B. Ersatz-Server) fallen auf den Listenstand zurück (`!== undefined`-
+  Merge in `pruefeUndSetzeNachbearbeitetHaken`).
+- Die Abweisung ist ein fachliches Ergebnis (`{ ok: false, unvollstaendig:
+  true }`), kein Fehler: keine `reportApiError`-Meldung, kein Konsolenfehler,
+  und die Schreibkette wird nicht blockiert (automatisiert geprüft).
+
+### Fehlerverhalten
+
+- Netzwerkfehler und HTTP-Fehlerstatus beim Speichern des Flags: wie bisher
+  über `reportApiError` gemeldet; das Ankreuzfeld bleibt kontrolliert
+  ungesetzt (`checked={false}`) und ist während eines laufenden Vorgangs
+  gesperrt (`nachbearbeitetPendingId`, kein Doppelversand).
+- Nicht lesbarer Serverstand: der Listenstand dient als Ersatz (Name/
+  Beschreibung nur für `undefined`, config wie bisher) — identisch zum
+  bisherigen Haken-Vorgang.
+- Nicht verwertbarer config-Bestand (ungültiges JSON) wird nicht
+  überschrieben (kein Datenverlust); dieser Zweig wird erst nach bestandener
+  Vollständigkeitsprüfung erreicht.
+- Ein abgewiesener Haken-Klick ändert keine Daten und erzeugt keine
+  unbehandelte Promise-Rejection.
+
+### Persistenz
+
+- Keine Migration, keine neue Route, keine Änderung am Datenmodell: Das
+  einzige neue Datum bleibt das config-Schlüssel-Flag `nachbearbeitet: true`
+  (gespeichert per PATCH `/api/library/items/:id`); Name und Beschreibung
+  bleiben eigene Spalten der Tabelle `items` und werden nur gelesen.
+- Bei einem weiterhin unvollständigen Eintrag wird nichts geschrieben — der
+  gespeicherte Stand des Eintrags bleibt vollständig unverändert.
+
+### Sicherheitsgrenzen
+
+- Keine neuen Endpunkte und keine neuen Berechtigungswege; gelesen und
+  geschrieben wird weiterhin über die bestehenden Bibliotheksrouten (GET und
+  PATCH `/api/library/items/:id`).
+- Die Vollständigkeitsprüfung erfolgt in der Oberfläche auf Basis des
+  geladenen Serverstands; übertragen wird ausschließlich der config des
+  Eintrags.
+- Keine Geheimnisse oder sensiblen Daten betroffen.
+
 ### Prüfungen
 
 - Projektprüfungen: `npm test` (209 Tests, davon 16 in
   `item-nachbearbeitet-ablauf.test.ts` — elf INT-000113-Bestandstests und
   fünf neue INT-000116-Tests), `npm run typecheck --workspace=backend` und
-  `npm run build --workspace=frontend` sind grün (Stand 02.01.2027).
+  `npm run build --workspace=frontend` sind grün (automatisierte Tests grün
+  seit 02.01.2027 00:29 UTC, `automatedTestsGreenAt` des Tickets — nach der
+  Nachbesserungsrunde).
 - Die neuen Tests decken beide Zweige des Hakens ab (Abnahmekriterium 8):
   vollständig → Flag gesetzt und dauerhaft (inkl. Persistenz über Neuladen
   und Formular-Speichern); unvollständig → kein Flag, der Eintrag bleibt
@@ -4542,3 +4602,37 @@ Abschnitt „Bibliothek → Items: Markierung unvollständiger Einträge“.
   TC-INT116-07 (QA-Instanz, nur synthetische Testdaten; der Haken wird
   ausschließlich an synthetischen Testeinträgen gesetzt — die
   Markierungsentfernung an Bestandseinträgen wäre dauerhaft).
+- Manuelle QA am 02.01.2027 auf der QA-Instanz http://100.94.36.2:3000
+  (QA-Commit `20ba7d86b47a97d34cb6b57530b7a8047a945edd`; Bewertung über den
+  Accessibility Tree; alle Testeinträge „QA-T116-*" je Fall über die UI
+  entfernt, Bestand unverändert) — **7 von 7 PASSED**:
+  TC-INT116-01 unvollständiger Eintrag (nur Name) bleibt beim Haken-Klick
+  sofort markiert (Hinweis „unvollständig", unausgewählte Checkbox), auch
+  nach dem Neuladen — kein Flag gespeichert; TC-INT116-02 vervollständigter
+  Eintrag: die Markierung bleibt nach dem Formular-Speichern bestehen, der
+  Haken-Klick entfernt Hinweis und Checkbox sofort, nach dem Neuladen
+  dauerhaft unmarkiert; TC-INT116-03 gesetzter Haken, danach ein Feld geleert
+  und gespeichert: die Markierung kehrt nicht zurück (IT-UC-07 bleibt
+  gültig); TC-INT116-04 ein Eintrag, der nur wegen der leeren Beschreibung
+  unvollständig ist, bleibt beim Haken-Klick markiert (jedes leere
+  Kategorie-Feld zählt); TC-INT116-05 der alleinige Gruppeneintrag bleibt
+  eine klickbare Schaltfläche, der Haken-Klick per Maus und Tastatur ändert
+  weder Kartenauswahl noch Markierung/Checkbox-Zustand; TC-INT116-06 der
+  Markierungszustand (Hinweis + unausgewählte Checkbox) ist in hellem und
+  dunklem Theme sowie nach dem Rückschalten im Accessibility Tree vorhanden,
+  die Konsole enthält keine Fehler und Warnungen; TC-INT116-07 Bestand
+  unverändert (Katchingi/Heiltrank unmarkiert, Ration/Seil weiterhin als
+  „unvollständig" markiert mit unausgewählter Checkbox), keine QA-Testeinträge
+  mehr vorhanden, Zustand nach dem Neuladen identisch.
+- Review INT-000116 (PR #77, `task/int-000116-v2`): Vor-Review-Runde mit
+  einem low-Finding — der `??`-Merge in `pruefeUndSetzeNachbearbeitetHaken`
+  behandelte ein geliefertes `null` wie „nicht geliefert" und ersetzte es
+  durch den Listenstand; ein nur wegen der geleerten Beschreibung
+  unvollständiger Serverstand war bei einem veraltet-vollständigen Listenstand
+  fälschlich als vollständig beurteilt worden. Nachbesserung umgesetzt: ein
+  gelieferter Serverwert ist maßgeblich (`!== undefined`-Merge;
+  `ladeEintrag` bildet geliefertes `null` als `null` ab), und der Test
+  „Variante 2" deckt genau diesen Fall ab (Serverstand nur wegen
+  `description: null` unvollständig, veraltet-vollständiger Listenstand →
+  Haken abgewiesen, kein Flag gespeichert). Re-Review APPROVED ohne Findings;
+  PR #77 gemergt am 02.01.2027 00:32 UTC.

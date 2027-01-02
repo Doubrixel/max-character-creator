@@ -3442,3 +3442,115 @@ und die „–“-Regel ab. Technische Details:
   nicht für die Komplexität.
 - Alle übrigen Importregeln (Feldzuordnung je Kategorie, Meldungen,
   Duplikate, Ergebnisanzeige) sind unverändert.
+
+---
+
+## Bibliothek → Items: Haken „Nachbearbeitet“ prüft beim Setzen die Vollständigkeit; weiterhin unvollständige Einträge bleiben markiert (INT-000116 / SF-000033)
+
+Anwenderhandbuch für die Bibliothek (Stand: 02.01.2027). Der Haken
+„Nachbearbeitet“ auf den als unvollständig markierten Karten des Reiters
+„Items“ prüft beim Setzen erneut die Vollständigkeit des Eintrags: Ist der
+Eintrag vollständig, verschwinden Markierung und Haken sofort und dauerhaft;
+fehlt noch etwas, bleibt der Eintrag als unvollständig markiert. Das hier
+beschriebene Verhalten ist implementiert und am 02.01.2027 in der QA
+bestätigt (TC-INT116-01 bis TC-INT116-07, alle 7 Fälle bestanden). Welche
+Felder je Kategorie als leer zählen und wie die Markierung aussieht,
+beschreibt der Abschnitt „Markierung unvollständiger Einträge“ oben.
+Technische Details:
+[`technische-dokumentation.md`](technische-dokumentation.md).
+
+### Voraussetzungen
+
+- Sie erreichen **Bibliothek → Items** und eine Karte mit dem Hinweis
+  „unvollständig“ und dem Haken „Nachbearbeitet“.
+- Setzen Sie den Haken nur an eigenen Testeinträgen — an einem vollständigen
+  Eintrag ist das Entfernen der Markierung dauerhaft (siehe
+  „Speicherung“ im Abschnitt „Markierung unvollständiger Einträge“).
+
+### Worum es geht
+
+1. **Klick bei einem weiterhin unvollständigen Eintrag:** Es wird nichts
+   gespeichert. Der Eintrag bleibt markiert — Hinweis „unvollständig“,
+   farbliche Hervorhebung und der unausgewählte Haken bleiben sichtbar,
+   auch nach dem Neuladen der Seite. Unter dem Haken erscheint die
+   Rückmeldung „Der Eintrag ist weiterhin unvollständig — der Haken
+   „Nachbearbeitet“ wurde nicht gespeichert“.
+2. **Klick bei einem vollständigen Eintrag:** Wie bisher — Markierung, Haken
+   und Hervorhebung verschwinden sofort und dauerhaft; ein späteres Leeren
+   von Feldern holt die Markierung nicht zurück.
+3. **Maßgeblich ist der gespeicherte Stand des Eintrags zum Zeitpunkt des
+   Klicks** (der Stand auf dem Server): Eine im Formular neu eingetragene,
+   aber noch nicht gespeicherte Angabe zählt nicht; eine zwischenzeitlich
+   gespeicherte Änderung — auch aus einem anderen Browserfenster — zählt.
+   Ein explizit geleertes Feld (z. B. eine gelöschte Beschreibung) zählt als
+   leer.
+4. **Markierung und Speichern:** Ein Formular-Speichern entfernt eine
+   bestehende Markierung nicht; der Haken bleibt der Weg, die Markierung zu
+   beenden. Nach dem Neuladen der Seite folgt die Markierung wieder dem
+   reinen Feldstand: weiterhin unvollständige Einträge bleiben markiert,
+   vervollständigte Einträge ohne gesetzten Haken sind dann nicht mehr
+   markiert.
+5. **Bedienung unverändert:** Der Haken liegt außerhalb der Karten-
+   Schaltfläche, ändert die Auswahl nicht, ist per Tab erreichbar und mit
+   der Leertaste umschaltbar; der alleinige Eintrag einer Gruppe bleibt eine
+   klickbare Schaltfläche.
+
+### Schritt für Schritt prüfen
+
+Die Schritte 3–7 der Prüffolge im Abschnitt „Markierung unvollständiger
+Einträge“ decken genau dieses Verhalten ab — hier die Kurzfassung:
+
+1. Legen Sie einen Testeintrag an, der nur den Namen trägt: Die Karte ist als
+   „unvollständig“ markiert und trägt den unausgewählten Haken.
+2. Klicken Sie den Haken an: Es ändert sich nichts — Hinweis, Hervorhebung
+   und der unausgewählte Haken bleiben; unter dem Haken steht die
+   Rückmeldung, dass der Haken nicht gespeichert wurde. Auch nach dem
+   Neuladen der Seite (F5) bleibt die Karte unverändert markiert.
+3. Vervollständigen Sie den Eintrag über „Bearbeiten“ und speichern Sie: Die
+   Markierung bleibt sichtbar — ein Speichern entfernt sie nicht.
+4. Klicken Sie den Haken erneut an: Jetzt ist der Eintrag vollständig —
+   Hinweis, Haken und Hervorhebung verschwinden sofort und bleiben nach dem
+   Neuladen verschwunden.
+5. Leeren Sie im Formular ein Feld (z. B. „Preis“) und speichern Sie: Die
+   Markierung kehrt nicht zurück. Entfernen Sie den Testeintrag
+   anschließend über „Löschen“.
+
+### Erwartete Rückmeldungen
+
+- Ein Haken-Klick bei einem weiterhin unvollständigen Eintrag ändert die
+  Markierung nicht: Hinweis, Hervorhebung und Haken (unausgewählt) bleiben
+  sichtbar, ergänzt um die Rückmeldung, dass der Haken nicht gespeichert
+  wurde; die Auswahl des Eintrags ändert sich nicht.
+- Ein Haken-Klick bei einem vollständigen Eintrag entfernt Markierung und
+  Haken sofort; die Auswahl des Eintrags ändert sich auch dabei nicht.
+- Die Rückmeldung ist eine kurze, neutrale Textzeile unter dem Haken — keine
+  Fehlermeldung und keine Konsolenmeldung.
+- Die Markierungszustände sind im hellen und dunklen Theme erkennbar.
+
+### Fehlerbehebung
+
+| Situation | Bedeutung / Lösung |
+|---|---|
+| Ich habe den Haken gesetzt, aber der Eintrag bleibt markiert | Der Eintrag ist weiterhin unvollständig — mindestens ein Feld seiner Kategorie ist auf dem Server noch leer (siehe „Worum es geht“ im Abschnitt „Markierung unvollständiger Einträge“). Der Haken wurde nicht gespeichert; tragen Sie die fehlenden Werte über „Bearbeiten“ nach und klicken Sie den Haken erneut. |
+| Die Rückmeldung unter dem Haken bleibt stehen | Sie beschreibt den letzten Haken-Klick und bleibt auf der Karte, bis der Haken erfolgreich gesetzt oder die Seite neu geladen wird. |
+| Ein Feld ist gefüllt, aber der Eintrag gilt als unvollständig | Die Angabe war beim Haken-Klick noch nicht gespeichert (das Formular war offen), oder sie wurde zwischenzeitlich aus einem anderen Fenster geleert. Speichern Sie die Änderung und klicken Sie den Haken erneut. |
+
+### Speicherung
+
+- Nur der vollständige Fall speichert das Kennzeichen „Nachbearbeitet“. Bei
+  einem weiterhin unvollständigen Eintrag wird nichts gespeichert — der
+  gespeicherte Stand des Eintrags bleibt unverändert, es gehen keine Angaben
+  verloren.
+- Das Kennzeichen wird wie bisher mit dem Eintrag gespeichert und ist
+  dauerhaft; es kann nicht zurückgenommen werden.
+
+### Grenzen
+
+- Die Prüfung folgt unverändert der Definition aus INT-000113: jedes leere
+  Feld der Kategorie zählt; „Anleitung“ und das optionale Stufenfeld eines
+  *-Merkmals zählen nicht.
+- Die Rückmeldung ist Implementierungsdetail: Pflicht ist das Wiederherstellen
+  bzw. Beibehalten der Markierung, nicht der Wortlaut der Textzeile.
+- Alle übrigen Regeln der Markierung (Dauerhaftigkeit des Flags,
+  Formular-Speichern, Bestandseinträge) bleiben unverändert — siehe den
+  Abschnitt „Markierung unvollständiger Einträge“ oben.
