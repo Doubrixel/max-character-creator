@@ -3687,6 +3687,17 @@ beschriebene Verhalten ist implementiert und am 02.01.2027 in der QA bestätigt
 (TC-AUSR-01 bis TC-AUSR-16, alle 16 Fälle bestanden). Technische Details:
 [`technische-dokumentation.md`](technische-dokumentation.md).
 
+**Stand INT-000126 (02.01.2027):** Der Beschreibungsbereich (drittes Drittel)
+bleibt auf breiten Fenstern beim vertikalen Scrollen **sticky** stehen — siehe
+die Beschreibung des dritten Drittels sowie Schritt 10 und „Erwartete
+Rückmeldungen“ unten. Diese Verhaltensänderung ist implementiert und am
+02.01.2027 in einer eigenen QA bestätigt (TC-AUSR-STICKY-SHOP,
+TC-AUSR-STICKY-INVENTAR, TC-AUSR-STICKY-CONTROLS, TC-AUSR-STICKY-SCHMAL sowie
+die fünf Regression- und Grenzfälle TC-AUSR-REG-FILTER, TC-AUSR-REG-KAUF,
+TC-AUSR-REG-VERKAUF, TC-AUSR-NEG-KAUF-GELD und TC-AUSR-NEG-VERKAUF-ANGELEGT —
+alle 9 Fälle bestanden). Alle übrigen Angaben dieses Abschnitts bleiben
+unverändert.
+
 ### Worum es geht
 
 Der Reiter ist in drei Spalten geteilt:

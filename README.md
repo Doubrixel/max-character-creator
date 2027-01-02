@@ -254,7 +254,20 @@
     items at full purchase price to the lunare; and the persistence of purse,
     inventory, quantities and equipped markers in the stored character state.
     QA on 2027-01-02 passed all 16 cases TC-AUSR-01 to TC-AUSR-16; PR #81 was
-    merged on 2027-01-02.
+    merged on 2027-01-02. It also covers the sticky description area of the
+    equipment tab (INT-000126): on viewports ≥ 1280 px the description card in
+    the third third stays visible while scrolling a long shop or inventory
+    list — the sticky column sits below the sticky attribute/derived bars with
+    an offset measured from the bars' height (CSS variable with a 0 px
+    fallback), the card keeps itself fully in view with internal scrolling for
+    very long texts and covers no list, cart or button, while below 1280 px
+    the thirds stay stacked in normal flow. A purely additive frontend/CSS
+    change with no backend, data-model or behaviour change anywhere else.
+    QA on 2027-01-02 passed all 9 cases (TC-AUSR-STICKY-SHOP,
+    TC-AUSR-STICKY-INVENTAR, TC-AUSR-STICKY-CONTROLS, TC-AUSR-STICKY-SCHMAL
+    plus the five regression cases TC-AUSR-REG-FILTER, TC-AUSR-REG-KAUF,
+    TC-AUSR-REG-VERKAUF, TC-AUSR-NEG-KAUF-GELD, TC-AUSR-NEG-VERKAUF-ANGELEGT);
+    PR #83 was merged on 2027-01-02.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -439,7 +452,14 @@
     selected item), buying and selling items, the visible limits (no
     „Zuweisen" for the resources, equipping changes no values) and what is
     stored with the character. QA passed all 16 cases TC-AUSR-01 to
-    TC-AUSR-16 on 2027-01-02.
+    TC-AUSR-16 on 2027-01-02. It also explains the sticky description area of
+    the equipment tab (INT-000126): on wide windows the description of the
+    selected item stays visible while scrolling a long shop or inventory
+    list — the card sticks below the attribute/derived bars and covers
+    neither list, cart nor buttons, very long texts scroll inside the card,
+    and on narrow windows (below 1280 px) the three thirds stack and
+    everything stays reachable by normal scrolling. QA passed all 9 cases
+    on 2027-01-02.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
