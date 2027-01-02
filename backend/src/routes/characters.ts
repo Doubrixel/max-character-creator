@@ -31,7 +31,7 @@ import {
   formatLunarenBetrag,
   readItemKategorie,
   readItemWaffenart,
-  STARTGELD_LUNARE,
+  vergibStartgeld,
   type Geldbeutel,
   type InventarEintrag,
 } from '@mcc/shared'
@@ -553,10 +553,11 @@ app.post('/api/characters/:id/ausruestung', async (c) => {
     state.geldbeutel = { solare, lunare, telare } satisfies Geldbeutel
   } else if (aktion === 'startgeld') {
     // Einmaliges Startgeld: neu erstellte Charaktere haben es bereits (Flag);
-    // Bestandscharaktere ohne Flag erhalten genau einmalig 10 Lunare.
+    // Bestandscharaktere ohne Flag erhalten genau einmalig 10 Lunare. Der
+    // Beutel wird über denselben Helfer aufgebaut wie die optimistische
+    // Übernahme im Frontend (Review-Rework INT-000125, Startgeld-Race).
     if (state.startgeldVergeben !== true) {
-      const beutel = normalisiereGeldbeutel(state.geldbeutel)
-      state.geldbeutel = { ...beutel, lunare: beutel.lunare + STARTGELD_LUNARE }
+      state.geldbeutel = vergibStartgeld(normalisiereGeldbeutel(state.geldbeutel))
       state.startgeldVergeben = true
     }
   } else if (aktion === 'kaufen') {

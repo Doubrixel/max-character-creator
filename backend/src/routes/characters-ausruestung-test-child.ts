@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
  *  - Startgeld: neu erstellte Charaktere tragen 10 Lunare ab Erstellung;
  *    Bestandscharaktere ohne Flag erhalten es genau einmalig beim ersten
  *    Öffnen (kein zweiter Bonus, TC-AUSR-04).
+ *  - Race-Fix (Review INT-000125): die Abfolge startgeld → geld erhält den
+ *    gewährten Bonus — der Client baut manuelle Einträge auf dem gewährten
+ *    Beutel auf, kein Aufruf vergibt den Bonus erneut.
  *  - Geldbeutel: manuelle Einträge werden gespeichert; negative und nicht
  *    ganzzahlige Werte werden abgewiesen (TC-AUSR-02/03).
  *  - Kauf: nur mit ausreichender Gesamtsumme der Münzen; Abbuchung zuerst aus
@@ -285,6 +288,69 @@ try {
   assert.deepEqual(normalisiereGeldbeutel(legacyPersistiert.geldbeutel), { solare: 0, lunare: 10, telare: 0 });
   // Die Ressourcen des Bestandscharakters bleiben unangetastet.
   assert.deepEqual(legacyPersistiert.ressourcen, { Vermögen: 2, Artefakt: 1 });
+
+  // --- Race-Fix (Review INT-000125): Abfolge startgeld → geld ---
+  // Der Review-Befund: tippt der Nutzer, während die startgeld-Anfrage läuft,
+  // schreibt der Client den ganzen Beutel aus dem alten Stand zurück und die
+  // 10 Lunare gehen verloren. Der Fix übernimmt den gewährten Beutel beim
+  // Auslösen optimistisch (vergibStartgeld) und sperrt den Beutel bis zur
+  // Antwort — dieser Test pinnt die Abfolge, auf die der Client aufbaut:
+  // startgeld gewährt genau einmal, das nachgelagerte geld-Schreiben enthält
+  // die 10 Lunare, und kein späterer Aufruf vergibt den Bonus erneut.
+  const raceId = randomUUID();
+  const raceState = {
+    version: 1,
+    name: 'Ausruestung-Startgeld-Race',
+    schicksal: null,
+    rasse: RASSE_MENSCH,
+    groessenklasse: 3,
+    kultur: null,
+    attribute: {},
+    derived: {},
+    skills: {},
+    rassenVorteile: [],
+    rassenNachteile: [],
+    staerken: [],
+    ressourcen: {},
+    meisterschaften: [],
+    spells: [],
+    xp: 15,
+    // Bestandsbeutel ohne Startgeld-Flag (der alte Fehlerfall ging von genau
+    // diesem Stand aus, während die startgeld-Anfrage unterwegs war).
+    geldbeutel: { solare: 0, lunare: 3, telare: 0 },
+  };
+  await db.insert(characters).values({
+    id: raceId,
+    name: raceState.name,
+    createdAt: 1,
+    updatedAt: 2,
+    status: 'completed',
+    state: JSON.stringify(raceState),
+    xp: 15,
+    totalXp: 15,
+  });
+
+  const raceStartgeld = await ausruestung(raceId, { aktion: 'startgeld' });
+  assert.equal(raceStartgeld.status, 200);
+  assert.deepEqual(raceStartgeld.data.geldbeutel, { solare: 0, lunare: 13, telare: 0 },
+    'startgeld rechnet die 10 Lunare auf den Bestandsbeutel (3 + 10)');
+  assert.equal(raceStartgeld.data.startgeldVergeben, true);
+
+  // Der Client baut den manuellen Eintrag auf dem gewährten Beutel auf
+  // (optimistische Übernahme): Lunare 18 = 13 gewährter Stand + 5 manuell.
+  const raceGeld = await ausruestung(raceId, { aktion: 'geld', solare: 0, lunare: 18, telare: 0 });
+  assert.equal(raceGeld.status, 200);
+  assert.deepEqual(raceGeld.data.geldbeutel, { solare: 0, lunare: 18, telare: 0 },
+    'das nachgelagerte geld-Schreiben enthält die gewährten 10 Lunare');
+
+  // Kein zweiter Bonus — auch nicht nach einem späteren geld-Schreiben und
+  // nicht beim erneuten Öffnen des Reiters (Reload).
+  const raceNochmal = await ausruestung(raceId, { aktion: 'startgeld' });
+  assert.deepEqual(raceNochmal.data.geldbeutel, { solare: 0, lunare: 18, telare: 0 }, 'kein zweiter Startgeld-Bonus');
+  const racePersistiert = await ladeState(raceId);
+  assert.equal(racePersistiert.startgeldVergeben, true);
+  assert.deepEqual(normalisiereGeldbeutel(racePersistiert.geldbeutel), { solare: 0, lunare: 18, telare: 0 },
+    'der gewährte Bonus bleibt nach der Abfolge startgeld → geld persistiert');
 
   // Fehlende Charakter-ID wird abgewiesen.
   const fehlend = await app.request(`/api/characters/${randomUUID()}/ausruestung`, {

@@ -16,6 +16,7 @@ import {
   parseItemPreisInLunaren,
   preisInTelaren,
   startGeldbeutel,
+  vergibStartgeld,
   verkaufeAusInventar,
   type InventarEintrag,
   type StepDeltas,
@@ -133,6 +134,24 @@ test('INT-000125: Startgeld — genau einmalig 10 Lunare (Antwort „3a“)', ()
   assert.deepEqual(final.geldbeutel, { solare: 0, lunare: 10, telare: 0 });
   assert.equal(final.startgeldVergeben, true);
   assert.deepEqual(final.inventar, []);
+});
+
+// Review-Rework INT-000125 (Startgeld-Race): Route und Frontend bauen den
+// gewährten Beutel über denselben Helfer auf — die optimistische Übernahme im
+// Frontend rechnet dieselben 10 Lunare auf denselben Stand wie die Route,
+// damit ein während der startgeld-Anfrage eingetippter Betrag die 10 Lunare
+// nicht mehr überschreiben kann.
+test('INT-000125 (Review-Rework): vergibStartgeld rechnet das Startgeld auf den bestehenden Beutel', () => {
+  // Leerer Beutel (Bestandscharakter ohne Geld): genau 10 Lunare.
+  assert.deepEqual(vergibStartgeld(BEUTEL_LEER), { solare: 0, lunare: 10, telare: 0 });
+  // Bereits eingetragene Münzen bleiben unangetastet; nur die Lunare wachsen.
+  assert.deepEqual(vergibStartgeld({ solare: 2, lunare: 12, telare: 5 }), { solare: 2, lunare: 22, telare: 5 });
+  // Startgeld-Beutel eines neu erstellten Charakters wird nicht doppelt erhöht,
+  // wenn die Route ihn erneut liest (Flag schützt; der Helfer ist rein additiv).
+  assert.deepEqual(vergibStartgeld(startGeldbeutel()), { solare: 0, lunare: 20, telare: 0 });
+  // Defensiv gegen kaputte Einträge: Normalisierung vor der Addition
+  // (gebrochene Werte werden auf die Ganzzahl abgerundet).
+  assert.deepEqual(vergibStartgeld({ solare: -4, lunare: 1.5, telare: 3 }), { solare: 0, lunare: 11, telare: 3 });
 });
 
 test('INT-000125: Inventar listet jedes Item einmal und führt Nachkäufe zusammen', () => {

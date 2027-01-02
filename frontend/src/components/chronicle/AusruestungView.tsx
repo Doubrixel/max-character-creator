@@ -24,6 +24,7 @@ import {
   readItemMerkmalStufenAngezeigt,
   readItemMindestattribute,
   readItemWaffenart,
+  vergibStartgeld,
   type Geldbeutel,
   type InventarEintrag,
   type ItemWaffenartDefinition,
@@ -50,6 +51,13 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
  * serialisiert, damit Read-modify-write-Schreibvorgänge sich nicht gegenseitig
  * überholen. Beim Mounten wird der frische Stand gelesen — so zeigt der Reiter
  * nach einem Reiterwechsel die gespeicherten Werte statt veralteter Kopien.
+ *
+ * Startgeld-Race-Fix (Review INT-000125): beim ersten Öffnen eines
+ * Bestandscharakters ohne Startgeld-Flag wird der gewährte Beutel beim
+ * Auslösen der startgeld-Anfrage optimistisch übernommen (vergibStartgeld)
+ * und der Geldbeutel bis zur Antwort gesperrt; schlägt die Anfrage fehl, wird
+ * der Bonus zurückgenommen. Manuelle Geldeinträge können so die einmaligen
+ * 10 Lunare nicht mehr überschreiben.
  */
 
 interface BibliothekItem {
@@ -140,6 +148,12 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
   const [verkaufAnzahl, setVerkaufAnzahl] = useState('1')
 
   const [busy, setBusy] = useState(false)
+  // Startgeld-Race-Fix (Review INT-000125): Solange der Frisch-Stand lädt bzw.
+  // die einmalige startgeld-Anfrage läuft, ist der Geldbeutel gesperrt. Ein
+  // manueller Eintrag in diesem Fenster baut sonst auf dem alten Stand auf und
+  // würde als ganzer Beutel zurückgeschrieben — die 10 Lunare gingen verloren.
+  // Initial gesperrt, bis der Mount-Effekt den gespeicherten Stand geladen hat.
+  const [beutelGesperrt, setBeutelGesperrt] = useState(true)
   const montiert = useRef(true)
   // Aktionen werden serialisiert: jede Anfrage wartet auf die vorherige, damit
   // die serverseitigen Read-modify-write-Schreibvorgänge in Reihenfolge bleiben.
@@ -188,6 +202,9 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
   // --- Frischer Stand beim Mounten (Reiterwechsel zeigt keine veralteten Kopien) ---
   useEffect(() => {
     let abgebrochen = false
+    // Geldbeutel sperren, bis der gespeicherte Stand geladen ist (und ggf. das
+    // Startgeld vergeben wurde) — siehe beutelGesperrt oben.
+    setBeutelGesperrt(true)
     fetch(`${API_BASE}/api/characters/${characterId}/state`)
       .then(async r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
@@ -196,22 +213,41 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
       .then((data) => {
         if (abgebrochen) return
         const frisch = (data.state ?? {}) as Record<string, unknown>
-        setGeldbeutel(normalisiereGeldbeutel(frisch.geldbeutel))
+        const frischerBeutel = normalisiereGeldbeutel(frisch.geldbeutel)
+        setGeldbeutel(frischerBeutel)
         setInventar(normalisiereInventar(frisch.inventar))
         setRessourcenBestand(normiereRessourcenBestand((frisch.ressourcen ?? {}) as Record<string, number>))
         // Startgeld (Antwort „3a“): genau einmalig 10 Lunare. Neu erstellte
         // Charaktere haben das Flag bereits; Bestandscharaktere erhalten das
         // Startgeld beim ersten Öffnen dieses Reiters — danach nie wieder.
         if (frisch.startgeldVergeben !== true) {
+          // Race-Fix (Review INT-000125): der gewährte Beutel wird beim
+          // Auslösen optimistisch übernommen (dieselbe Rechnung wie server-
+          // seitig, vergibStartgeld). Bis zur Antwort bleibt der Beutel
+          // gesperrt — spätere manuelle Einträge bauen damit garantiert auf
+          // dem gewährten Stand auf und überschreiben die 10 Lunare nicht.
+          setGeldbeutel(vergibStartgeld(frischerBeutel))
           void sendeAktion({ aktion: 'startgeld' }).then((ergebnis) => {
             if (abgebrochen) return
-            if (ergebnis.ok && ergebnis.antwort) uebernehmeAntwort(ergebnis.antwort)
-            else if (ergebnis.fehler) reportApiError(ergebnis.fehler)
+            if (ergebnis.ok && ergebnis.antwort) {
+              uebernehmeAntwort(ergebnis.antwort)
+            } else {
+              // Fehlgeschlagen: den optimistischen Bonus zurücknehmen, damit
+              // die Anzeige dem Serverstand entspricht; das Flag bleibt
+              // unvergeben und der nächste Mount versucht es erneut.
+              setGeldbeutel(frischerBeutel)
+              if (ergebnis.fehler) reportApiError(ergebnis.fehler)
+            }
+            setBeutelGesperrt(false)
           })
+        } else {
+          setBeutelGesperrt(false)
         }
       })
       .catch(() => {
-        if (!abgebrochen) reportApiError('Ausrüstungsstand konnte nicht geladen werden')
+        if (abgebrochen) return
+        reportApiError('Ausrüstungsstand konnte nicht geladen werden')
+        setBeutelGesperrt(false)
       })
 
     // Shop: Bibliothek → Items; nur Items mit eindeutig numerischem Preis sind
@@ -273,6 +309,9 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
 
   // --- Geldbeutel ---
   const geldAenderung = (feld: keyof Geldbeutel, roh: string) => {
+    // Während Laden/Startgeld ist der Beutel gesperrt (Race-Fix, siehe oben);
+    // die frühe Rückkehr verhindert zusätzlich jeden Schreibzugriff.
+    if (beutelGesperrt) return
     // Negative und nicht numerische Eingaben werden abgewiesen (TC-AUSR-03):
     // das Feld behält seinen bisherigen Wert und es wird nichts gespeichert.
     if (!/^\d*$/.test(roh)) return
@@ -534,6 +573,7 @@ export default function AusruestungView({ characterId }: AusruestungViewProps) {
                   inputMode="numeric"
                   style={styles.geldEingabe}
                   value={String(geldbeutel[feld])}
+                  disabled={beutelGesperrt}
                   onChange={e => geldAenderung(feld, e.target.value)}
                 />
               </div>

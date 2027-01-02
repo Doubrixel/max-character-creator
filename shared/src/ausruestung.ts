@@ -45,6 +45,21 @@ export function startGeldbeutel(): Geldbeutel {
 }
 
 /**
+ * Vergibt das einmalige Startgeld auf einen bestehenden Geldbeutel: die 10
+ * Lunare werden dem aktuellen Stand hinzugerechnet, Solare und Telare bleiben
+ * unverändert (Review-Rework INT-000125, Startgeld-Race). Route (Aktion
+ * „startgeld") und Frontend (optimistische Übernahme beim Auslösen der
+ * Anfrage) nutzen denselben Helfer, damit beide Seiten den Beutel garantiert
+ * gleich aufbauen: Tippt der Nutzer, während die startgeld-Anfrage läuft,
+ * baut der Client manuelle Geldeinträge bereits auf dem gewährten Beutel auf
+ * und das nachgelagerte geld-Schreiben enthält die 10 Lunare.
+ */
+export function vergibStartgeld(beutel: Geldbeutel): Geldbeutel {
+  const stand = normalisiereGeldbeutel(beutel)
+  return { ...stand, lunare: stand.lunare + STARTGELD_LUNARE }
+}
+
+/**
  * Liest einen gespeicherten Geldbeutel defensiv: nicht-numerische und
  * negative Eingaben ergeben 0, gebrochene Zahlen werden auf die Ganzzahl
  * abgerundet — die Felder bleiben ganzzahlig und nicht-negativ, es geht
