@@ -217,6 +217,16 @@
     unknown-value message. Covered by six new automated tests in
     `backend/src/items/item-import.test.ts`; QA on 2027-01-01 passed all 6
     cases TC-SF33-115-01 to TC-SF33-115-06; PR #75 was merged on 2027-01-01.
+    It also covers the re-checked „Nachbearbeitet" hook (INT-000116): setting
+    the hook re-checks the entry against the same completeness rule, based on
+    the current server state (a delivered value counts, even an explicit
+    null); a still-incomplete entry is rejected — no flag is stored and the
+    marking with the note stays, also after reloading — while a complete
+    entry gets the permanent flag as before, and an existing marking survives
+    saving the entry in the form. Covered by five new automated tests in
+    `backend/src/items/item-nachbearbeitet-ablauf.test.ts`; QA on 2027-01-02
+    passed all 7 cases TC-INT116-01 to TC-INT116-07; PR #77 was merged on
+    2027-01-02.
 - [`docs/anwenderhandbuch.md`](docs/anwenderhandbuch.md) – User manual (German):
   using the „Zufällig ausfüllen" test-mode button, choosing culture alternatives
   during character creation, reading the derived value „Geschwindigkeit" (GES),
@@ -376,7 +386,14 @@
     single asterisks („Teilbar(*)“) are preserved, and a text line before the
     first category line („Name: Waffenliste“) is reported in the message
     list instead of being imported. QA passed all 6 cases TC-SF33-115-01 to
-    TC-SF33-115-06 on 2027-01-01.
+    TC-SF33-115-06 on 2027-01-01. It also explains the re-checked
+    „Nachbearbeitet" hook (INT-000116): clicking the hook re-checks the
+    entry's completeness based on the saved server state — a still-incomplete
+    entry keeps its marking with a short note that nothing was stored (also
+    after reloading), a complete entry removes marking and hook immediately
+    and permanently, and an existing marking survives saving the entry in the
+    form until the hook is set. QA passed all 7 cases TC-INT116-01 to
+    TC-INT116-07 on 2027-01-02.
 - [`docs/KULTUREDITOR-REGELN.md`](docs/KULTUREDITOR-REGELN.md) – Technical rules and
   validation of the library culture editor (talent/strength limits, Entweder/Oder
   alternatives, all message texts).
